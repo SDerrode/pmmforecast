@@ -1,0 +1,39 @@
+# Pour recompiler la doc après des changements:
+# >> mkdocs build
+
+# test
+site_name: Stéphane Derrode 
+copyright: 'Copyright ©2020-2024 Stéphane Derrode'
+site_url: http://perso.ec-lyon.fr/derrode.stephane/
+
+theme:
+    name: readthedocs
+    language: fr
+    nav_style: dark
+    hljs_languages:
+        - bash
+
+nav:
+    - Home: 'README.md'
+
+markdown_extensions:
+    - smarty
+    - toc:
+        permalink: True
+    - sane_lists
+    - toc
+
+extra_javascript:
+  - javascripts/config.js
+  - https://polyfill.io/v3/polyfill.min.js?features=es6
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+  
+plugins:
+    - search:
+        lang: fr
+    
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/SDerrode
+      name: Stéphane Derrode on GitHub 
