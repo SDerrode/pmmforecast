@@ -1,3 +1,20 @@
+######################### PROJECT FILES
+
+# Mac Specific
+.DS_Store
+
+# vscodium
+*.code-workspace
+
+*.txt
+*.xlsx
+data/
+
+prg/*.png
+prg/*.txt
+
+
+######################### PYTHON FILES
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

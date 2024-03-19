@@ -3,7 +3,7 @@
 
 # test
 site_name: Stéphane Derrode 
-copyright: 'Copyright ©2020-2024 Stéphane Derrode'
+copyright: 'Copyright ©2024- Stéphane Derrode'
 site_url: http://perso.ec-lyon.fr/derrode.stephane/
 
 theme:
@@ -31,9 +31,3 @@ extra_javascript:
 plugins:
     - search:
         lang: fr
-    
-extra:
-  social:
-    - icon: fontawesome/brands/github
-      link: https://github.com/SDerrode
-      name: Stéphane Derrode on GitHub 
