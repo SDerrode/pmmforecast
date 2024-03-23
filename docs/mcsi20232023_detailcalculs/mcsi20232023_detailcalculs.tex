@@ -1,0 +1,78 @@
+\documentclass[twoside, onecolumn, 11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}  
+\usepackage[T1]{fontenc}
+\usepackage[english,francais]{babel}
+
+%\usepackage{palatino}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{xspace}
+
+\usepackage{dsfont}
+\usepackage{graphicx}%,graphics,epsfig,subfigure}
+\usepackage{lscape, comment, rotating}
+\usepackage{fixme} %[index]nomargin,footnote
+\usepackage[config, labelfont={sf,bf}, textfont=sf]{caption,subfig}
+\usepackage[switch,running]{lineno} %,modulo,displaymath
+%\usepackage{mathrsfs}
+%\usepackage{pstricks, pst-node, pst-tree, pstcol}
+%\usepackage{multirow, array, subfigure, hhline}
+%\usepackage{natbib, pifont,array}
+%\usepackage{showkeys}
+\usepackage{url, pifont}
+\DeclareGraphicsExtensions{.pdf,.png}
+
+\input{./Macros.tex}
+\input{./Macros1.tex}
+
+\graphicspath{{./Figures/}}
+\setcounter{tocdepth} {2} \setcounter{secnumdepth} {3}%
+
+\title{
+    \vspace{1cm}
+    \LARGE{Détails de calculs et simulmations concernant le papier MCSI'23} \\%
+    %\vspace{0.2cm}
+    %\Large{Simulation report}
+    \vspace{1cm}
+}
+\author{S. Derrode}
+
+\begin{document}
+\linenumbers
+
+\maketitle%
+\vspace*{-0.5cm}\begin{abstract}
+
+Ce rapport détaille certaines étapes de calcul concernant le papier~\cite{bouyahiaCostEffectiveMotorwayTraffic2021}.
+
+
+TODO LIST:
+\begin{itemize}
+	\item To do
+\end{itemize}
+\end{abstract}
+
+%\clearpage
+\tableofcontents
+\clearpage%
+\input{./Sections/Section1.tex}
+\clearpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% References
+\addcontentsline{toc}{section}{\large{\textbf{References}}}
+\bibliographystyle{plain}
+\bibliography{mcsi20232023_detailcalculs}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Liste des figures, des tableaux et des fixmes
+%\clearpage
+\addcontentsline{toc}{section}{\large{\textbf{List of figures, tables and fixmes}}}
+\listoffigures
+%\clearpage
+\listoftables
+%\clearpage
+\listoffixmes
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{document}

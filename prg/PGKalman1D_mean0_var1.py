@@ -17,9 +17,11 @@ from settings.plot_settings import *
 from settings.constantes    import *
 
 import tools.read_file         as rf
+from tools.Param_PGKalman1D_mean0_var1 import Param_PGKalman1D_mean0_var1
 
 
-class Simul:
+
+class PGKalman1D_mean0_var1:
 
     def __init__(self, racine, repobase, verbose):
 
@@ -31,21 +33,11 @@ class Simul:
         # print('self.plot_dir=', self.plot_dir)
 
 
-def uneExperience(Bundle, verbose=False):
-
-    pass
-
-    # On lance l'expérience
-    # df_result, result_files, conf_matrix = Bundle.runTestSamples()
-    # print(df_result.head())
-
-   
-
 
 if __name__ == '__main__':
 
     #-------------------------- PARSER d'OTPION -----------------------#
-    parser = argparse.ArgumentParser(description='Simul data to forecast.')
+    parser = argparse.ArgumentParser(description='Pariwise Gaussion Kalman Filter - 1D, mean 0, var 1.')
     addParseToParser(parser, ['repobase'])
     args = parser.parse_args()
 
@@ -54,20 +46,34 @@ if __name__ == '__main__':
     verbose  = args.verbose
     if verbose>1 : print('args=', args)
     plot     = args.plot
-    # if plot>0: PlotCM          = True
-    # if plot>1: PlotEventResult = True
-    
-    
+ 
     #--------------------------- ALGORITHM ----------------------#
 
     # répertoire de données
-    data_dir                  = os.path.join(racine, repobase)
+    data_dir  = os.path.join(racine, repobase)
     print('data_dir=', data_dir)
    
-    # Main object for running the pipeline
-    if verbose>0: print('CLASSIF CLASSIF CLASSIF.....')
-    Bundle = Simul(racine, repobase,  verbose)
+    # Paramètres des figures 2 et 3
+    a = 0.9
+    b = -0.2
+    c = a*b*b
+    d = a*b
+    e = a*b-0.4
 
-    # realise la classification
-    uneExperience(Bundle, verbose=verbose)
+    # Paramètres des figures 4 et 5
+    # a = 0.9
+    # b = -0.2
+    # c = a*b*b
+    # d = a*b-0.2 # seule différence ici
+    # e = a*b-0.4
+    
+    # Paramètres erronés
+    # a, b, c, d, e = 10, 0, 0, -3., 0
+    
+    # Model paramerters
+    Param_PGK_PMM = Param_PGKalman1D_mean0_var1(a=a, b=b, c=c, d=d, e=e, verbose=verbose)
+    # print(Param_PGK_PMM)
+    # pp.pprint(Param_PGK_PMM.get_A())
+    # print('HMM ? ', Param_PGK_PMM.is_MatCov_HMM())
+
     
