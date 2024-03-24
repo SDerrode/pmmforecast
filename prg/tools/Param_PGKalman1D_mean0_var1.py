@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import sys
+import path
+
+# directory reach
+directory = path.Path(__file__).abspath()
+# setting path
+sys.path.append(directory.parent.parent)
+
 import typing
 
 import numpy as np
+from scipy.linalg import sqrtm
 # np.set_printoptions(formatter={'float': "{0:0.2e}".format})
 
 import pprint
 pp = pprint.PrettyPrinter(width=40)
 
+from settings.constantes    import EPS
 
 # classe gérant la matrice de corrélation d'un PMM
 # cas particulier de variances unités et de signaux 1D
@@ -26,17 +36,24 @@ class Param_PGKalman1D_mean0_var1:
         self.__set_Gamma()
         self.__set_A_BBt()
         self.__set_initial_law()
+        self.__set_noiseUV()
 
     def get_Gamma(self) -> np.ndarray:
         return self.__Gamma
     def get_A(self) -> np.ndarray:
         return self.__A
+    def get_B(self) -> np.ndarray:
+        return self.__B
     def get_BBt(self) -> np.ndarray:
         return self.__BBt
     def get_Mu0(self) -> np.ndarray:
         return self.__Mu0
     def get_Gamma0(self) -> np.ndarray:
         return self.__Gamma0
+    def get_MuNoise(self) -> np.ndarray:
+        return self.__MuNoise
+    def get_GammaNoise(self) -> np.ndarray:
+        return self.__GammaNoise
     
     def is_MatCov_HMM(self) -> bool:
         return self.__check_if_HMM()
@@ -48,18 +65,27 @@ class Param_PGKalman1D_mean0_var1:
         if not self.__check_CovMatrix():
             print('Gamma matrix = ')
             pp.pprint(self.__Gamma)
-            print('Gamma matrix is not a covaraince matrix!')
+            print('Gamma matrix is not a covariance matrix!')
             exit(1)
             
     def __set_initial_law(self) -> None:
-        self.__Mu0    = np.array([[0., 0.]])
-        self.__Gamma0 = np.array([[1., 0.], [0., 1.]])
+        self.__Mu0    = np.array([0., 0.])
+        self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1]])
+    def __set_noiseUV(self) -> None:
+        self.__MuNoise    = np.array([0., 0.])
+        self.__GammaNoise = np.array([[1., 0.], [0., 1.]])
 
     def __set_A_BBt(self) -> None:
         Q1 = np.array([[self.__a, self.__e],[self.__d, self.__c]])
         Q2 = np.array([[1., self.__b],[self.__b, 1.]])
         self.__A   = Q1.dot(np.linalg.inv(Q2))
-        self.__BBt = Q2 - self.__A.dot(Q1)
+        self.__BBt = Q2 - self.__A.dot(Q1.T)
+        self.__B, errestfloat = sqrtm(self.__BBt, disp=False)
+        if errestfloat > EPS:
+            print('self.__BBt=', self.__BBt)
+            print('self.__B=', self.__B)
+            print('errestfloat=', errestfloat)
+            input('PB PB PB')
 
 
     def __check_if_HMM(self) -> bool:

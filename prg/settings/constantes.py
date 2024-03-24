@@ -4,6 +4,8 @@
 import os
 import numpy as np
 
+EPS = 1E-15
+
 def addParseToParser(parser, listOptions):
 
     # options toujours disponibles
@@ -15,9 +17,14 @@ def addParseToParser(parser, listOptions):
     for o in listOptions:
         
         if o == 'repobase':
-            parser.add_argument('--repobase', action='store', default='./', dest='repobase', 
+            parser.add_argument('--repobase', action='store', default='./data', dest='repobase', 
                         help='set the base repo for data read/write.')
             continue
+    
+        if o == 'nbsamples':
+            parser.add_argument('--nbsamples', action='store', type=int, default=100, dest='nbsamples',
+                        help='set the number of sample to process (default : 100)')
+    
     
 def execAndCheck(str):
     existStatus = os.system('python ' + str)

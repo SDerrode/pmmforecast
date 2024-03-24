@@ -14,6 +14,8 @@ from tools.Param_PGKalman1D_mean0_var1 import Param_PGKalman1D_mean0_var1
 
 
 if __name__ == '__main__':
+    
+    verbose = 1
 
     # Paramètres des figures 2 et 3
     a = 0.9
