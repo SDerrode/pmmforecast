@@ -24,7 +24,16 @@ def addParseToParser(parser, listOptions):
         if o == 'nbsamples':
             parser.add_argument('--nbsamples', action='store', type=int, default=100, dest='nbsamples',
                         help='set the number of sample to process (default : 100)')
-    
+            
+        if o == 'saveFigures':
+            parser.add_argument('--saveFigures', action='store_true', dest='saveFigures', 
+                        help='Save figures on disk (else show them)')
+            continue
+
+        if o == 'withou2sigma':
+            parser.add_argument('--withou2sigma', action='store_true', dest='withou2sigma', 
+                        help="Don't show confidence intervals on trajectory plots")
+            continue
     
 def execAndCheck(str):
     existStatus = os.system('python ' + str)
