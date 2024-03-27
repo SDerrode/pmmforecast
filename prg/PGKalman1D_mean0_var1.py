@@ -60,11 +60,11 @@ class PGKalman1D_mean0_var1:
         for n in range(1, nbsamples):
             xnp1, ynp1 = next(generatorSimul)
             # Parameters for Znp1 | Y1..n Gaussian law
-            m = A13*xfilternp1 + A24*ynp1                                             # Eq 2.6
+            m = A13*xfilternp1 + A24*ynp1                                              # Eq 2.6
             S = np.dot(A13, np.dot(sigma2filternp1, A13.T)) + paramPGKFilter.get_BBt() # Eq 2.7
             # Parameters for Xnp1 | Y1..n Gaussian law
-            xfilternp1      = S[0,1]/S[1,1]*(ynp1-m[1,0]) + m[0,0]                    # Eq 2.8
-            sigma2filternp1 = S[0,0]-S[0,1]/S[1,1]*S[1,0]                             # Eq 2.9
+            xfilternp1      = S[0,1]/S[1,1]*(ynp1-m[1,0]) + m[0,0]                     # Eq 2.8
+            sigma2filternp1 = S[0,0]-S[0,1]/S[1,1]*S[1,0]                              # Eq 2.9
             yield xfilternp1, sigma2filternp1, xnp1, ynp1
 
 def PlotX(t, x, xfilter, sigma2filter, y):

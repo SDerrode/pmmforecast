@@ -1,2 +1,86 @@
-\section{Retour sur les équations 15 à 19}\label{sec:un}
-\cite{@bouyahiaFilteringGaussianLinear2020}
+\section{Retour sur les équations de prédiction (15 à 19)}\label{sec:un}
+
+\subsection{Caculs préliminaires}
+
+On note $\Phi_{k>0}(Z_n) = \Ec{Z_\npk}{Z_n}$. En vertu de~\eqref{eq:modelecoupleZ}, on a 
+\begin{eqnarray}
+    \nonumber \Phi_{k=1}(Z_n) &= &A \; Z_n\\
+    \nonumber \Phi_{k=2}(Z_n) &= &\Ec{A\;Z_\npun+B\;W_\npdeux}{Z_n}=A\;\Ec{Z_\npun}{Z_n} = A\; \Phi_{k=1}(Z_n)= A^2\;Z_n,\\
+    \nonumber&\ldots\\
+    \Phi_{k>0}(Z_n) &= & A^k\;Z_n. \label{eq:espZn}
+\end{eqnarray}
+
+On note ensuite $\Psi_{k>0}(Z_n) = \Ec{Z^2_\npk}{Z_n}$. On a 
+\begin{eqnarray*}
+    &\Psi_{k=1}(Z_n) &= \Ec{Z_\npun\;Z^T\npun}{Z_n}=A\;Z^2_n\;A^T+BB^T,\\
+    &\Psi_{k=2}(Z_n) &= \Ec{Z_\npdeux\;Z^T_\npdeux}{Z_n}=\Ec{A\;Z_\npun\;Z^T_\npun\;A^T+BB^T}{Z_n}\\
+                    &&=A\;\Ec{Z_\npun\;Z^T_\npun}{Z_n}\;A^T+BB^T=A\;\Psi_{k=1}(Z_n)\;A^T+BB^T.
+\end{eqnarray*}
+Nous obtenons ainsi la formule de récurrence suivante:
+\begin{eqnarray}
+    &\Psi_{0}(Z_n)   &= \Ec{\Zn^2}{\Zn} = \Zn^2, \label{eq:esp2Znk=0}\\
+    &\Psi_{k}(Z_n) &= A\;\Psi_{k-1}(Z_n)\;A^T+BB^T, \quad \forall k>0.\label{eq:esp2Zn}
+\end{eqnarray}
+
+\vspace*{0.5cm}Par ailleurs, on notera pour la suite
+\begin{equation} \label{eq:Apowk}
+    \mathbf{A}^k = \begin{bmatrix}
+        a_{1,k} & a_{2,k}\\
+        a_{3,k} & a_{4,k}
+    \end{bmatrix}.
+\end{equation}
+
+\subsection{Espérance de prédiction à $k$ pas}
+
+On cherche à calculer $\Ec{X_\npk}{\yunn}$, à l'aide de sa ré-écriture suivante
+\begin{equation*}
+    \Ec{X_\npk}{\yunn} = \Ec{ \Ec{X_\npk}{X_n, \Yunn} }{\yunn}= \Ec{ \Ec{X_\npk}{Z_n} }{\yunn},
+\end{equation*}
+Nous obtenons ainsi grâce à l'éq.~\eqref{eq:espZn} et la notation~\eqref{eq:Apowk} :
+\begin{equation*}
+    \Ec{X_\npk}{Z_n} = a_{1,k} \; X_n + a_{2,k} \; \Yn,
+\end{equation*}
+et donc 
+\begin{equation}\label{eq:EspPred}
+    \boxed{\Ec{X_\npk}{\yunn} = a_{1,k} \; \Ec{X_n}{\yunn} + a_{2,k} \; \yn.}
+\end{equation}
+On note que $\Ec{X_n}{\yunn}=\mu_n$ est le terme de filtrage pour le modèle considéré, donné par l'éq.~\eqref{eq:munpun}.
+
+
+\subsection{Variance de prédiction à $k$ pas}
+De manière similaire, on cherche d'abord à calculer $\Ec{X^2_\npk}{\yunn}$, à l'aide de son expression suivante
+\begin{equation*}
+    \Ec{X^2_\npk}{\yunn} = \Ec{ \Ec{X^2_\npk}{X_n, \Yunn} }{\yunn}= \Ec{ \Ec{X^2_\npk}{Z_n} }{\yunn},
+\end{equation*}
+
+À partir de l'eq.~\eqref{eq:esp2Znk=0}, nous pouvons écrire
+\begin{equation*}
+    \Ec{\Psi_{0}(Z_n)}{\yunn} =  \Ec{\Zn^2}{\yunn} = \begin{bmatrix}
+        \Ec{\Xn^2}{\yunn} & \Ec{\Xn}{\yunn}\;\yn\\
+        \yn\;\Ec{\Xn}{\yunn} & \yn^2
+    \end{bmatrix} = \begin{bmatrix}
+        \Sigma_n + \mu^2_n & \mu_n\;\yn\\
+        \yn\;\mu_n & \yn^2
+    \end{bmatrix}
+\end{equation*}
+en utilisant les éq. de filtrage~\eqref{eq:munpun} et~\eqref{eq:sigmanpun}.
+
+À partir de l'éq.~\eqref{eq:esp2Zn}, les termes suivants ($k>0$) de la récursion s'écrivent:
+\begin{equation*}
+    \Ec{\Psi_{k}(Z_n)}{\yunn} =  A\;\Ec{\Psi_{k-1}(Z_n)}{\yunn}\;A^T+BB^T = \begin{bmatrix}
+        \psi_{k,1} & \psi_{k,2}\\
+        \psi_{k,3} & \psi_{k,4}
+    \end{bmatrix}.
+\end{equation*}
+
+Donc
+\begin{eqnarray}
+    \nonumber &\Ec{X^2_n}{\yunn}    &= \Sigma_n + \mu^2_n,\\
+    &\Ec{X^2_\npk}{\yunn} &= \psi_{k,1}, \quad \forall k>0.\label{eq:Esp2Pred}
+\end{eqnarray}
+
+Nous avons finalement, en utilisant~\eqref{eq:EspPred} et~\eqref{eq:Esp2Pred}, la variance de prédiction
+\begin{equation} \label{eq:VarPred}
+    \boxed{\Varc{X_\npk}{\yunn} = \Ec{X^2_\npk}{\yunn} - \Ecdeux{X_\npk}{\yunn}, \quad \forall k>0.}
+\end{equation}
+

@@ -1,7 +1,3 @@
-%!TEX root = /Users/MacBook/Documents/RapportsRecherche/Rapports/KalmanVect/KalmanVect.tex
-
-% OPERATOR
-\DeclareMathOperator{\asin}{asin}
 
 % TEXT
 \newcommand{\FIXME}[1]    {\colorbox{black}{\color{white} #1}}
@@ -14,124 +10,34 @@
 \def\Mtwo {Model 2\xspace}
 
 % MATH
-\newcommand{\bs}[1]    {\ensuremath{\boldsymbol{#1}}}
 \newcommand{\pdf}[1]   {\ensuremath{p\left( #1 \right)}}
+\newcommand{\pdfc}[2]  {\ensuremath{p\left( #1 \left| #2 \right.\right)}}
 \newcommand{\pdff}[1]  {\ensuremath{f\left( #1 \right)}}
 \newcommand{\pdfcf}[2] {\ensuremath{f_{#2} \left( #1 \right)}}
-\newcommand{\pdfc}[2]  {\ensuremath{p\left( #1 \left| #2 \right.\right)}}
+
 \newcommand{\Ec}[2]    {\ensuremath{\mathrm{E}\left[ #1 \left| #2 \right.\right]}}
+\newcommand{\Varc}[2]  {\ensuremath{\textrm{Var}\left[ #1 \left| #2 \right.\right]}}
+\newcommand{\Ecdeux}[2]{\ensuremath{\mathrm{E}^2\left[ #1 \left| #2 \right.\right]}}
 \newcommand{\EcT}[2]   {\ensuremath{\mathrm{E}^T\left[ #1 \left| #2 \right.\right]}}
-\newcommand{\Varc}[2]  {\ensuremath{\mathrm{Var}\left[ #1 \left| #2 \right.\right]}}
-\newcommand{\Var}[2]   {\ensuremath{\bs{\Gamma}_{#1}(#2)}}
-\newcommand{\Cov}[3]   {\ensuremath{\bs{\Gamma}_{#1#2}(#3)}}
-\newcommand{\trans}[1] {\ensuremath{\left( #1 \right)^T}}
+\newcommand{\npun}     {\ensuremath{{n+1}}}
+\newcommand{\npdeux}   {\ensuremath{{n+2}}}
+\newcommand{\npk}      {\ensuremath{{n+k}}}
+\newcommand{\Xn}       {\ensuremath{X_n}}
+\newcommand{\Yn}       {\ensuremath{Y_n}}
+\newcommand{\Zn}       {\ensuremath{Z_n}}
+\newcommand{\Xnpun}    {\ensuremath{X_\npun}}
+\newcommand{\Ynpun}    {\ensuremath{Y_\npun}}
 
-% NOTATIONS
-\newcommand{\Reel}   {\ensuremath{\mathds{R}}}
+\newcommand{\Znpun}    {\ensuremath{Z_\npun}}
+\newcommand{\Xnpdeux}  {\ensuremath{X_\npdeux}}
+\newcommand{\Ynpdeux}  {\ensuremath{Y_\npdeux}}
+\newcommand{\Znpdeux}  {\ensuremath{Z_\npdeux}}
+\newcommand{\Xnpk}     {\ensuremath{X_\npk}}
+\newcommand{\Ynpk}     {\ensuremath{Y_\npk}}
+\newcommand{\Znpk}     {\ensuremath{Z_\npk}}
 
-\newcommand{\T}      {\bs{\mathrm{T}}\xspace}
-\newcommand{\TN}     {\ensuremath{\T_1^N}}
-
-\newcommand{\Z}      {\bs{\mathrm{Z}}\xspace}
-\newcommand{\ZN}     {\ensuremath{\Z_1^N}}
-\newcommand{\Zn}     {\Z_{n}}
-\newcommand{\Znpun}  {\Z_{n+1}}
-\newcommand{\W}      {\bs{\mathrm{W}}\xspace}
-\newcommand{\WN}     {\ensuremath{\W_1^N}}
-\newcommand{\Wn}     {\W_{n}}
-\newcommand{\Wnpun}  {\W_{n+1}}
-\newcommand{\Unpun}  {\ensuremath{\bs{\mathrm{U}}_{n+1}}}
-\newcommand{\Vnpun}  {\ensuremath{\bs{\mathrm{V}}_{n+1}}}
-\newcommand{\Un}     {\ensuremath{\bs{\mathrm{U}}_{n}}}
-\newcommand{\Vn}     {\ensuremath{\bs{\mathrm{V}}_{n}}}
-
-\newcommand{\X}      {\bs{\mathrm{X}}\xspace}
-\newcommand{\XN}     {\X_1^N}
-\newcommand{\Xunn}   {\X_1^n}
-\newcommand{\Xn}     {\ensuremath{\X_{n}}}
-\newcommand{\Xnpun}  {\X_{n+1}}
-\newcommand{\xn}     {\ensuremath{\bs{\mathrm{x}}_n}}
-\newcommand{\xnpun}  {\ensuremath{\bs{\mathrm{x}}_{n+1}}}
-\newcommand{\xnnpun}  {\ensuremath{\bs{\mathrm{x}}_n^{n+1}}}
-\newcommand{\xunn}   {\ensuremath{\bs{\mathrm{x}}_1^{n}}}
-\newcommand{\xunN}   {\ensuremath{\bs{\mathrm{x}}_1^{N}}}
-\newcommand{\xunnpun}{\ensuremath{\bs{\mathrm{x}}_1^{n+1}}}
-
-\newcommand{\Y}      {\bs{\mathrm{Y}}\xspace}
-\newcommand{\YN}     {\ensuremath{\Y_1^N}}
-\newcommand{\Yunn}   {\Y_1^n}
-\newcommand{\Yn}     {\Y_{n}}
-\newcommand{\Ynpun}  {\Y_{n+1}}
-\newcommand{\Ynnpun} {\Y_n^{n+1}}
-\newcommand{\yn}     {\ensuremath{\bs{\mathrm{y}}_n}}
-\newcommand{\ynpun}  {\ensuremath{\bs{\mathrm{y}}_{n+1}}}
-\newcommand{\yunn}   {\ensuremath{\bs{\mathrm{y}}_1^{n}}}
-\newcommand{\yunN}   {\ensuremath{\bs{\mathrm{y}}_1^{N}}}
-\newcommand{\yunnpun}{\ensuremath{\bs{\mathrm{y}}_1^{n+1}}}
-\newcommand{\ynnpun} {\ensuremath{\bs{\mathrm{y}}_n^{n+1}}}
-
-\newcommand{\R}      {\bs{\mathrm{R}}\xspace}
-\newcommand{\RN}     {\ensuremath{\R_1^N}}
-\newcommand{\Rn}     {R_{n}}
-\newcommand{\Rnpun}  {R_{n+1}}
-\newcommand{\Runn}   {\R_1^n}
-\newcommand{\Rnnpun} {\R_n^{n+1}}
-\newcommand{\rn}     {\ensuremath{r_n}}
-\newcommand{\rnpun}  {\ensuremath{r_{n+1}}}
-\newcommand{\runn}   {\ensuremath{\bs{\mathrm{r}}_1^{n}}}
-\newcommand{\runN}   {\ensuremath{\bs{\mathrm{r}}_1^{N}}}
-\newcommand{\runnpun}{\ensuremath{\bs{\mathrm{r}}_1^{n+1}}}
-\newcommand{\rnnpun} {\ensuremath{\bs{\mathrm{r}}_n^{n+1}}}
-
-\newcommand{\Aonenpun}     {\ensuremath{\bs{\mathrm{A}}^{1}_{n+1}(\Rnpun)}}
-\newcommand{\Bonenpun}     {\ensuremath{\bs{\mathrm{B}}^{1}_{n+1}(\R_n^{n+1})}}
-\newcommand{\Atwonpun}     {\ensuremath{\bs{\mathrm{A}}^{2}_{n+1}(\R^{n+1}_n)}}
-\newcommand{\atwonpun}     {\ensuremath{\bs{\mathrm{A}}^{2}_{n+1}(\bs{r}^{n+1}_n)}}
-\newcommand{\Btwonpun}     {\ensuremath{\bs{\mathrm{B}}^{2}_{n+1}(\R^{n+1}_n)}}
-\newcommand{\btwonpun}     {\ensuremath{\bs{\mathrm{B}}^{2}_{n+1}(\bs{r}^{n+1}_n)}}
-\newcommand{\Ennpun}       {\ensuremath{\bs{\mathrm{E}}_{n+1}(\R_n^{n+1})}}
-\newcommand{\ennpun}       {\ensuremath{\bs{\mathrm{E}}_{n+1}(\bs{\mathrm{r}}_n^{n+1})}}
-\newcommand{\Qtwonpun}     {\ensuremath{\bs{\mathrm{Q}}_{n+1}(\R^{n+1}_n)}}
-\newcommand{\Qonetwonpun}  {\ensuremath{\bs{\mathrm{Q}}^1_{n+1}(\R^{n+1}_n)}}
-\newcommand{\Qtwotwonpun}  {\ensuremath{\bs{\mathrm{Q}}^2_{n+1}(\R^{n+1}_n)}}
-\newcommand{\Qthreetwonpun}{\ensuremath{\bs{\mathrm{Q}}^3_{n+1}(\R^{n+1}_n)}}
-\newcommand{\Qfourtwonpun} {\ensuremath{\bs{\mathrm{Q}}^4_{n+1}(\R^{n+1}_n)}}
-\newcommand{\qtwonpun}     {\ensuremath{\bs{\mathrm{Q}}_{n+1}(\bs{\mathrm{r}}^{n+1}_n)}}
-\newcommand{\qonetwonpun}  {\ensuremath{\bs{\mathrm{Q}}^1_{n+1}(\bs{\mathrm{r}}^{n+1}_n)}}
-\newcommand{\qtwotwonpun}  {\ensuremath{\bs{\mathrm{Q}}^2_{n+1}(\bs{\mathrm{r}}^{n+1}_n)}}
-\newcommand{\qthreetwonpun}{\ensuremath{\bs{\mathrm{Q}}^3_{n+1}(\bs{\mathrm{r}}^{n+1}_n)}}
-\newcommand{\qfourtwonpun} {\ensuremath{\bs{\mathrm{Q}}^4_{n+1}(\bs{\mathrm{r}}^{n+1}_n)}}
-
-\newcommand{\Anpun}        {\ensuremath{\bs{\mathrm{A}}_{n+1}(\Rnpun)}}
-\newcommand{\Atnpun}       {\ensuremath{\bs{\mathrm{A}}^T_{n+1}(\Rnpun)}}
-\newcommand{\Bnpun}        {\ensuremath{\bs{\mathrm{B}}_{n+1}(\Rnpun)}}
-\newcommand{\Cnpun}        {\ensuremath{\bs{\mathrm{C}}_{n+1}(\Rnpun)}}
-\newcommand{\Ctnpun}       {\ensuremath{\bs{\mathrm{C}}^T_{n+1}(\Rnpun)}}
-\newcommand{\Cnnpun}       {\ensuremath{\bs{\mathrm{C}}_{n+1}(\R_n^{n+1})}}
-\newcommand{\Ctnnpun}      {\ensuremath{\bs{\mathrm{C}}^T_{n+1}(\R_n^{n+1})}}
-\newcommand{\Dnpun}        {\ensuremath{\bs{\mathrm{D}}_{n+1}(\Rnpun)}}
-\newcommand{\anpun}        {\ensuremath{\bs{\mathrm{A}}_{n+1}(\rnpun)}}
-\newcommand{\atnpun}       {\ensuremath{\bs{\mathrm{A}}^T_{n+1}(\rnpun)}}
-\newcommand{\bnpun}        {\ensuremath{\bs{\mathrm{B}}_{n+1}(\rnpun)}}
-\newcommand{\cnpun}        {\ensuremath{\bs{\mathrm{C}}_{n+1}(\rnpun)}}
-\newcommand{\ctnpun}       {\ensuremath{\bs{\mathrm{C}}^T_{n+1}(\rnpun)}}
-\newcommand{\cnnpun}       {\ensuremath{\bs{\mathrm{C}}_{n+1}(\bs{r}_n^{n+1})}}
-\newcommand{\ctnnpun}      {\ensuremath{\bs{\mathrm{C}}^T_{n+1}(\bs{r}_n^{n+1})}}
-\newcommand{\dnpun}        {\ensuremath{\bs{\mathrm{D}}_{n+1}(\rnpun)}}
-
-\newcommand{\Fnpun}        {\ensuremath{\bs{\mathrm{F}}_{n+1}(\Rnnpun, \Ynnpun)}}
-\newcommand{\Gnpun}        {\ensuremath{\bs{\mathrm{G}}_{n+1}(\Rnnpun, \Ynnpun)}}
-\newcommand{\Hnpun}        {\ensuremath{\bs{\mathrm{H}}_{n+1}(\Rnnpun, \Ynnpun)}}
-\newcommand{\fnpun}        {\ensuremath{\bs{\mathrm{F}}_{n+1}(\rnnpun, \ynnpun)}}
-\newcommand{\gnpun}        {\ensuremath{\bs{\mathrm{G}}_{n+1}(\rnnpun, \ynnpun)}}
-\newcommand{\hnpun}        {\ensuremath{\bs{\mathrm{H}}_{n+1}(\rnnpun, \ynnpun)}}
-\newcommand{\ftnpun}       {\ensuremath{\bs{\mathrm{F}}^T_{n+1}(\rnnpun, \ynnpun)}}
-\newcommand{\gtnpun}       {\ensuremath{\bs{\mathrm{G}}^T_{n+1}(\rnnpun, \ynnpun)}}
-\newcommand{\htnpun}       {\ensuremath{\bs{\mathrm{H}}^T_{n+1}(\rnnpun, \ynnpun)}}
-
-\newcommand{\si}   {\ensuremath{\sigma_i^2}}
-\newcommand{\sj}   {\ensuremath{\sigma_j^2}}
-\newcommand{\ai}   {\ensuremath{a_i}}
-\newcommand{\aj}   {\ensuremath{a_j}}
-\newcommand{\bi}   {\ensuremath{b_i}}
-\newcommand{\bj}   {\ensuremath{b_j}}
+\newcommand{\ynpun}    {\ensuremath{y_\npun}}
+\newcommand{\yunn}     {\ensuremath{y_1^n}}
+\newcommand{\yn}       {\ensuremath{y_n}}
+\newcommand{\Yunn}     {\ensuremath{Y_1^n}}
+\newcommand{\yunnpun}  {\ensuremath{y_1^\npun}}
