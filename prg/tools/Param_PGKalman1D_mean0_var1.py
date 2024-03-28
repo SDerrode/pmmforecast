@@ -55,6 +55,14 @@ class Param_PGKalman1D_mean0_var1:
     def get_GammaNoise(self) -> np.ndarray:
         return self.__GammaNoise
     
+    # generatuer calculant la puissance kieme de la matrice A
+    def powerAg(self, nb : int) -> np.ndarray:
+        A = self.__A.copy()
+        yield A
+        for i in range(1, nb):
+            A = A.dot(self.__A)
+            yield A
+
     def is_MatCov_HMM(self) -> bool:
         return self.__check_if_HMM()
     def get_abcde_Gamma(self) -> tuple[float, float, float, float, float] :
