@@ -24,7 +24,11 @@ def addParseToParser(parser, listOptions):
         if o == 'nbsamples':
             parser.add_argument('--nbsamples', action='store', type=int, default=100, dest='nbsamples',
                         help='set the number of sample to process (default : 100)')
-            
+        
+        if o == 'nbpredict':
+            parser.add_argument('--nbpredict', action='store', type=int, default=90, dest='nbpredict',
+                        help='set the index to start the prediction. Should be <= nbsamples (default : 90)')
+        
         if o == 'nbExp':
             parser.add_argument('--nbExp', action='store', type=int, default=1, dest='nbExp',
                         help='set the number of sample to process (default : 1)')
