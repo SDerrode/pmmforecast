@@ -76,30 +76,37 @@ class PGKalman1D_mean0_var1:
                         paramPGKFilter: Param_PGKalman1D_mean0_var1, paramPGKPredict: Param_PGKalman1D_mean0_var1) \
                             -> tuple[float, float, float, float] :
 
-        # Generateur concernant la puissance de la matrice
-        generatorPowA = paramPGKPredict.powerAg(nbsamples-npredict-1)
-
-        # d'abord on filtre
-        cpt = 0
+        # generatorX2 = self.X2g()
+        
+        # on filtre jusqu'à l'indice npredict
         generatorFilter = self.filterg(nbsamples=nbsamples, paramPGKSimul=paramPGKSimul, paramPGKFilter=paramPGKFilter)
-        for i in range(nbsamples):
+        for i in range(npredict+1):
             xnp1, ynp1, xfilternp1, sigma2filternp1 = next(generatorFilter)
-            if i<=npredict : 
-                xpredictnp1      = xfilternp1
-                sigma2predictnp1 = sigma2filternp1
-            else:
-                Ak = next(generatorPowA)
-                cpt += 1
-                xpredictnp1      = Ak[0, 0] * xfilternp1 + Ak[0, 1] * ynp1
-                sigma2predictnp1 = sigma2filternp1
+            xpredictnp1      = xfilternp1       # a ce stade on recopie le filtrage
+            sigma2predictnp1 = sigma2filternp1  # a ce stade on recopie le filtrage
+            yield  xnp1, ynp1, xfilternp1, sigma2filternp1, xpredictnp1, sigma2predictnp1
+        # on conserve la trace du dernier filtré
+        ynp1_npredict            = ynp1
+        xfilternp1_npredict      = xfilternp1
+        sigma2filternp1_npredict = sigma2filternp1
+        
+        # ensuite on filtre et on prédit simultanément
+        generatorPowA = paramPGKPredict.powerAg(nbsamples-npredict-1)                # Generateur concernant la puissance de la matrice A
+        PSI = np.array([[sigma2filternp1+xfilternp1**2, xfilternp1*ynp1], [ynp1*xfilternp1, ynp1*ynp1]])
+        generatorPsi  = paramPGKPredict.Psig(nbsamples-npredict-1, PSI) # Generateur concernant PSI
+        for i in range(npredict+1, nbsamples):
+            Ak = next(generatorPowA)
+            xpredictnp1      = Ak[0, 0] * xfilternp1_npredict + Ak[0, 1] * ynp1_npredict # on implémente les formules du papier (revue dans le rapport)
+            sigma2predictnp1 = next(generatorPsi)-xpredictnp1**2
 
+            xnp1, ynp1, xfilternp1, sigma2filternp1 = next(generatorFilter)
             yield  xnp1, ynp1, xfilternp1, sigma2filternp1, xpredictnp1, sigma2predictnp1
 
 
 def PlotX(tab, dictFigure):
 
     nbsample, nbcols = tab.shape
-    
+
     x             = tab[:, 0]
     y             = tab[:, 1]
     xfilter       = []
@@ -117,22 +124,22 @@ def PlotX(tab, dictFigure):
     fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
     ax.plot(trange, x[trange],       label='Simulated x', color=colorcycle[0], linewidth=1.0)
     if len(xfilter)>0:
-        ax.plot(trange, xfilter[trange], label='Filtered x', color=colorcycle[1], linewidth=1.0)
+        ax.plot(trange, xfilter[trange], label=r'$\text{E}\left[ X_n \left  | y_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0)
         if not dictFigure['without2sigma']:
             miniStd = xfilter[trange]-2.*np.sqrt(sigma2filter[trange])
             maxiStd = xfilter[trange]+2.*np.sqrt(sigma2filter[trange])
-            ax.fill_between(trange, miniStd, maxiStd, alpha=0.2, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma$')
+            ax.fill_between(trange, miniStd, maxiStd, alpha=0.2, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_n \left  | y_1^n \right.\right]$')
         if dictFigure['msefilter'] != None:
             text = 'MSE filter='+'{}'.format(round(dictFigure['msefilter'], 3))
             ax.annotate(text, xy = (0.9, 0.1), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
     if len(xpredict)>0:
         trangePredict = trange[dictFigure['npredict']:]
-        ax.plot(trangePredict, xpredict[trangePredict], label='Predicted x', color=colorcycle[2], linewidth=1.0)
+        ax.plot(trangePredict, xpredict[trangePredict], label=r'$\text{E}\left[ X_{n+k} \left  | y_1^n \right.\right]$', color=colorcycle[2], linewidth=1.0)
         ax.axvline(trangePredict[0], 0, 1, color='k', linewidth=1, linestyle='dashed')
         if not dictFigure['without2sigma']:
             miniStd = xpredict[trangePredict]-2.*np.sqrt(sigma2predict[trangePredict])
             maxiStd = xpredict[trangePredict]+2.*np.sqrt(sigma2predict[trangePredict])
-            ax.fill_between(trangePredict, miniStd, maxiStd, alpha=0.2, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma$')
+            ax.fill_between(trangePredict, miniStd, maxiStd, alpha=0.2, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_{n+k} \left  | y_1^n \right.\right]$')
         if dictFigure['msepredict'] != None:
             text = 'MSE predict='+'{}'.format(round(dictFigure['msepredict'], 3))
             ax.annotate(text, xy = (0.9, 1.0), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
@@ -224,7 +231,7 @@ if __name__ == '__main__':
     if nbExp>1: plot = False
 
     t        = range(0, nbsamples)
-    npredict = nbsamples-nbsamples+10 #int(nbsamples/2)
+    npredict = nbsamples-10 #nbsamples-nbsamples+10 #int(nbsamples/2)
     print('nbsamples=', nbsamples)
     print('npredict =', npredict)
     print('nbExp    =', nbExp)
@@ -233,7 +240,7 @@ if __name__ == '__main__':
 
     # Paramètres des figures 2 et 3 du papier Escudier et al 2023
     a, b = 0.9, -0.2
-    c, d, e = a*b*b, a*b,  a*b-0.4
+    c, d, e = a*b*b, a*b, a*b-0.4
 
     # Paramètres des figures 4 et 5 du papier Escudier et al 2023
     # a, b = 0.9, -0.2
@@ -258,7 +265,7 @@ if __name__ == '__main__':
         ################################################################################################
         
         # 1. Model definition (set the parameters)
-        Param_PGK_PMM = Param_PGKalman1D_mean0_var1(a=a, b=b, c=c,     d=d,   e=e  )
+        Param_PGK_PMM = Param_PGKalman1D_mean0_var1(a=a, b=b, c=c, d=d, e=e)
         
         # 2. Simulation of data according to the model
         generatorSimul = aPGKalman1D_mean0_var1.simulg(nbsamples, paramPGKSimul=Param_PGK_PMM)

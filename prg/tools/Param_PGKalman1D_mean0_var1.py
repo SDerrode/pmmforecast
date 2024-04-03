@@ -63,6 +63,12 @@ class Param_PGKalman1D_mean0_var1:
             A = A.dot(self.__A)
             yield A
 
+    def Psig(self, nb : int, PSI: np.array)->float :
+        for i in range(0, nb):
+            PSI = self.__A.dot(PSI.dot(np.transpose(self.__A))) + self.__BBt
+            yield PSI[0, 0]
+
+
     def is_MatCov_HMM(self) -> bool:
         return self.__check_if_HMM()
     def get_abcde_Gamma(self) -> tuple[float, float, float, float, float] :
