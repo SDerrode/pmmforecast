@@ -21,7 +21,7 @@ from settings.constantes    import EPS
 
 # classe gérant la matrice de corrélation d'un PMM
 # cas particulier de variances unités et de signaux 1D
-class Param_PGKalman1D_mean0_var1:
+class Param_PMMKalman1D_mean0_var1:
 
     def __init__(self, a: float, b: float, c: float, d: float, e: float, verbose: str =1) -> None:
 
@@ -141,15 +141,15 @@ if __name__ == '__main__':
     # Paramètres erronés
     # a, b, c, d, e = 10, 0, 0, -3., 0
     
-    Param_PGK_PMM = Param_PGKalman1D_mean0_var1(a=a, b=b, c=c, d=d, e=e, verbose=verbose)
-    print(Param_PGK_PMM)
-    pp.pprint(Param_PGK_PMM.get_A())
-    print('HMM ? ', Param_PGK_PMM.is_MatCov_HMM())
-    print(Param_PGK_PMM.get_abcde_Gamma())
-    print(Param_PGK_PMM.get_Mu0().shape)
-    print(Param_PGK_PMM.get_Gamma0().shape)
+    Param_PMM_PMM = Param_PMMKalman1D_mean0_var1(a=a, b=b, c=c, d=d, e=e, verbose=verbose)
+    print(Param_PMM_PMM)
+    pp.pprint(Param_PMM_PMM.get_A())
+    print('HMM ? ', Param_PMM_PMM.is_MatCov_HMM())
+    print(Param_PMM_PMM.get_abcde_Gamma())
+    print(Param_PMM_PMM.get_Mu0().shape)
+    print(Param_PMM_PMM.get_Gamma0().shape)
     
-    # Param_PGK_HMM = Param_PGKalman1D_mean0_var1(a=a, b=b, c=a*b*b, d=a*b, e=a*b, verbose=verbose)
-    # print(Param_PGK_HMM)
-    # print('HMM ? ', Param_PGK_HMM.is_MatCov_HMM())
+    # Param_PMM_HMM = Param_PMMKalman1D_mean0_var1(a=a, b=b, c=a*b*b, d=a*b, e=a*b, verbose=verbose)
+    # print(Param_PMM_HMM)
+    # print('HMM ? ', Param_PMM_HMM.is_MatCov_HMM())
     

@@ -8,11 +8,14 @@
 \usepackage{xspace}
 
 \usepackage{dsfont}
-\usepackage{xcolor,graphicx}%,graphics,epsfig,subfigure}
+\usepackage{xcolor, graphicx}%,graphics,epsfig,subfigure}
 \usepackage{lscape, comment, rotating}
-\usepackage{fixme} %[index]nomargin,footnote
+\usepackage[nomargin, footnote]{fixme} %[index]
+\fxsetup{status=draft}
+\fxusetheme{colorsig}
 \usepackage[config, labelfont={sf,bf}, textfont=sf]{caption,subfig}
 \usepackage[switch,running]{lineno} %,modulo,displaymath
+\usepackage{tikz}
 %\usepackage{mathrsfs}
 %\usepackage{pstricks, pst-node, pst-tree, pstcol}
 %\usepackage{multirow, array, subfigure, hhline}
@@ -29,8 +32,8 @@
 
 \title{
     \vspace{1cm}
-    \LARGE{Détails de calculs et resultats de simulations \\
-    concernant le papier MCSI'23~\cite{escudierForecastingPairwiseGaussian2024}} \\%
+    \LARGE{Détails de calculs et résultats de simulations \\
+    pour la prédiction dans un modèle PMM~\cite{escudierForecastingPairwiseGaussian2024}} \\%
     %\vspace{0.2cm}
     %\Large{Simulation report}
     \vspace{1cm}
@@ -45,7 +48,7 @@
 
 Le modèle de Kalman couple 1D de moyenne nulle et de variance unité (stationnaire) est spécifié par la covariance de la distribution gaussienne de $\left(X_1, Y_1, X_2, Y_2\right)$, que l'on écrit ainsi :
 \begin{equation}
-    \Gamma_{PMM} = \begin{bmatrix} 1 & b & a & d\\ b & 1 &e & c \\ a & e & 1 & b\\ d & c & b & 1\end{bmatrix} \\
+    \mathbf{\Gamma}_{\PMM} = \begin{bmatrix} 1 & b & a & d\\ b & 1 &e & c \\ a & e & 1 & b\\ d & c & b & 1\end{bmatrix} \\
                  = \begin{bmatrix} \mathbf{Q}_1 & \mathbf{Q}_2^T \\ \mathbf{Q}_2 & \mathbf{Q}_1\end{bmatrix}.
 \end{equation}
 Plus classiquement, il est donné par 
@@ -63,22 +66,26 @@ avec
 \end{eqnarray}
 On notera également~\eqref{eq:modelecouple} de la manière suivante
 \begin{equation} \label{eq:modelecoupleZ}
-    \Znpun = \mathbf{A}  \; \Zn + \mathbf{B} \; W_\npun.
+    \Znpun = \mathbf{A}  \; \Zn + \mathbf{B} \; \mathbf{W}_\npun.
 \end{equation}
-\vspace*{0.5cm}Par ailleurs, on obtiens un modèle de Kalman classique en fixant:
+Le filtrage optimal de ce modèle (au sens de Kalman) est donné dans l'Annexe~\ref{sec:annexeun}.
+
+\vspace*{0.5cm}Par ailleurs, on obtient un modèle de Kalman classique en fixant:
 \begin{eqnarray}
     \nonumber c &= &ab^2,\\
     \nonumber d &= &ab, \\
-    e &= &ab.
+              e &= &ab.
 \end{eqnarray}
 
-La suite de rapport détaille certaines étapes de calcul concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} qui propose un algorithme pour établir les équations de prédiction à $k$ pas.
+La suite de rapport détaille certaines étapes de calcul concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} qui propose un algorithme pour établir les équations de prédiction à $k$ pas dans le modèle couple.
 \end{abstract}
 
-%\clearpage
-% \tableofcontents
-% \clearpage%
+\clearpage
+\tableofcontents
+\clearpage%
 \input{./Sections/Section1.tex}
+\clearpage%
+\input{./Sections/Section2.tex}
 \appendix
 \input{./Sections/Annexe1.tex}
 % \clearpage
@@ -92,13 +99,13 @@ La suite de rapport détaille certaines étapes de calcul concernant le papier~\
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Liste des figures, des tableaux et des fixmes
+\clearpage
+\addcontentsline{toc}{section}{\large{\textbf{List of figures, tables and fixmes}}}
+\listoffigures
 %\clearpage
-% \addcontentsline{toc}{section}{\large{\textbf{List of figures, tables and fixmes}}}
-% \listoffigures
+\listoftables
 % %\clearpage
-% \listoftables
-% %\clearpage
-% \listoffixmes
+\listoffixmes
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \end{document}

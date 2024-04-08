@@ -4,10 +4,8 @@
 \def\ie   {\emph{i.e.}\xspace}
 \def\cf   {\emph{cf.}\xspace}
 \def\eg   {\emph{e.g.}\xspace}
-\def\CG   {CGLSSM\xspace}
-\def\CM   {CMSHLM\xspace}
-\def\Mone {Model 1\xspace}
-\def\Mtwo {Model 2\xspace}
+\def\PMM  {\texttt{PMM}}
+\def\HMM  {\texttt{HMM}}
 
 % MATH
 \newcommand{\pdf}[1]   {\ensuremath{p\left( #1 \right)}}
@@ -15,29 +13,34 @@
 \newcommand{\pdff}[1]  {\ensuremath{f\left( #1 \right)}}
 \newcommand{\pdfcf}[2] {\ensuremath{f_{#2} \left( #1 \right)}}
 
+\newcommand{\E}[1]     {\ensuremath{\mathrm{E}\left[ #1 \right]}}
 \newcommand{\Ec}[2]    {\ensuremath{\mathrm{E}\left[ #1 \left| #2 \right.\right]}}
+\newcommand{\Eci}[3]   {\ensuremath{\mathrm{E}^{#1}\left[ #2 \left| #3 \right.\right]}}
 \newcommand{\Varc}[2]  {\ensuremath{\textrm{Var}\left[ #1 \left| #2 \right.\right]}}
 \newcommand{\Ecdeux}[2]{\ensuremath{\mathrm{E}^2\left[ #1 \left| #2 \right.\right]}}
 \newcommand{\EcT}[2]   {\ensuremath{\mathrm{E}^T\left[ #1 \left| #2 \right.\right]}}
 \newcommand{\npun}     {\ensuremath{{n+1}}}
+\newcommand{\nmun}     {\ensuremath{{n-1}}}
 \newcommand{\npdeux}   {\ensuremath{{n+2}}}
 \newcommand{\npk}      {\ensuremath{{n+k}}}
 \newcommand{\Xn}       {\ensuremath{X_n}}
-\newcommand{\Yn}       {\ensuremath{Y_n}}
-\newcommand{\Zn}       {\ensuremath{Z_n}}
 \newcommand{\Xnpun}    {\ensuremath{X_\npun}}
-\newcommand{\Ynpun}    {\ensuremath{Y_\npun}}
-
-\newcommand{\Znpun}    {\ensuremath{Z_\npun}}
 \newcommand{\Xnpdeux}  {\ensuremath{X_\npdeux}}
-\newcommand{\Ynpdeux}  {\ensuremath{Y_\npdeux}}
-\newcommand{\Znpdeux}  {\ensuremath{Z_\npdeux}}
 \newcommand{\Xnpk}     {\ensuremath{X_\npk}}
+\newcommand{\Yn}       {\ensuremath{Y_n}}
+\newcommand{\Yi}       {\ensuremath{Y_i}}
+\newcommand{\Ynpun}    {\ensuremath{Y_\npun}}
+\newcommand{\Ynpdeux}  {\ensuremath{Y_\npdeux}}
 \newcommand{\Ynpk}     {\ensuremath{Y_\npk}}
-\newcommand{\Znpk}     {\ensuremath{Z_\npk}}
+\newcommand{\Wnpdeux}  {\ensuremath{\mathbf{W}_\npdeux}}
+
+\newcommand{\Zn}       {\ensuremath{\mathbf{Z}_n}}
+\newcommand{\Znpun}    {\ensuremath{\mathbf{Z}_\npun}}
+\newcommand{\Znpdeux}  {\ensuremath{\mathbf{Z}_\npdeux}}
+\newcommand{\Znpk}     {\ensuremath{\mathbf{Z}_\npk}}
 
 \newcommand{\ynpun}    {\ensuremath{y_\npun}}
-\newcommand{\yunn}     {\ensuremath{y_1^n}}
+\newcommand{\yunn}     {\ensuremath{\mathbf{y}_1^n}}
 \newcommand{\yn}       {\ensuremath{y_n}}
-\newcommand{\Yunn}     {\ensuremath{Y_1^n}}
-\newcommand{\yunnpun}  {\ensuremath{y_1^\npun}}
+\newcommand{\Yunn}     {\ensuremath{\mathbf{Y}_1^n}}
+\newcommand{\yunnpun}  {\ensuremath{\mathbf{y}_1^\npun}}

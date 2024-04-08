@@ -1,0 +1,211 @@
+\section{Retour sur les équations de calcul de l'erreur th. (éq. 20 à 28)}\label{sec:deux}
+
+Cette sections détaille les calculs concernant l'erreur théorique (MSE : \textit{Mean Square Error}) comparée entre le modèle couple et le modèle classique.
+
+On note $n$ l'indice qui indique le moment où est déclenchée la prédiction, et $k>0$ l'horizon de prédiction. La relation initiale, donnée par~\cite[éq. (20)]{escudierForecastingPairwiseGaussian2024}, est rappelée ici
+\begin{eqnarray} \label{Eq:MSEgenerale}
+    \nonumber
+    &\E{\Vert \Xnpk - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2 } = &\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 } +\\ && \E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2}.
+\end{eqnarray}
+\'Etant donné que $\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 }$ est donné par la variance de prédiction~\eqref{eq:VarPred}, nous cherchons à calculer $\E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{\Xnpk}{\Yunn} \Vert^2 }$ pour obtenir~\eqref{Eq:MSEgenerale}. On distingue le calcul lors du filtrage, du calcul lors de la prédiction.
+ 
+\vspace*{0.5cm}Par ailleurs, on notera pour la suite
+\begin{equation} \label{eq:ABBt}
+    \mathbf{A} = \begin{bmatrix}
+        \alpha_1 & \alpha_2\\
+        \alpha_3 & \alpha_4
+    \end{bmatrix}, \quad \mathbf{BB}^T = \begin{bmatrix}
+        \beta_1 & \beta_2\\
+        \beta_3 & \beta_4
+    \end{bmatrix}.
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Erreur théorique de filtrage}
+
+Nous avons ici $k=0$. La relation suivante
+\begin{equation}\label{eq:21}
+    \E{\left \Vert \Eci{\PMM}{ \Xn}{\Yunn} - \Eci{\HMM}{ \Xn}{\Yunn} \right \Vert^2 } = 
+    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n}^{\PMM}-\gamma_{i,n}^{\HMM} \right) \Yi} \right \Vert^2 }
+\end{equation}
+permet proposer un calcul itératif pour les 2 grandeurs $\gamma_{i,n}$. Les calculs ci-après sont uniquement donnés pour le modèle $\PMM$, ceux concernant le modèle $\HMM$ s'en déduiront. Le temps des calculs, nous oublierons l'exposant $\PMM$ pour simplifier les écritures.
+
+\paragraph{Calcul de $\gamma_{n,n}$ (pour $i=n$)\\}
+Pour $n=1$, nous avons \fxfatal{Calculer~\eqref{eq:gamma11}}
+\begin{equation} \label{eq:gamma11}
+    \gamma_{1,1} = ?,
+\end{equation}
+et pour $n>1$
+\begin{equation}\label{eq:gammann}
+    \gamma_{n, n} = \frac{\alpha_1\alpha_3 \; \Sigma_{\nmun}+ \beta_2}{\alpha_3^2 \; \Sigma_{\nmun} + \beta_3},
+\end{equation}
+avec $\Sigma_{\nmun}$ la variance de filtrage donnée par l'éq.~\eqref{eq:sigmanpun}.
+
+\paragraph{Calcul de $\gamma_{n-1,n}$ (pour $i=n-1$)\\}
+Pour $n>1$, nous avons
+\begin{equation}\label{eq:gammanm1n}
+    \gamma_{n-1, n} = \left( \alpha_1 - \alpha_3 \; \gamma_{n, n} \right)\gamma_{n-1, n-1} + \alpha_2 - \alpha_4 \; \gamma_{n, n}.
+\end{equation} 
+
+\paragraph{Calcul de $\gamma_{i,n}$ (pour $i\in\left[1; n-2 \right]$)\\}
+Pour $n>2$ et $i\in\left[1; n-2 \right]$, nous avons
+\begin{equation}\label{eq:gammain}
+    \gamma_{i, n} = \left( \alpha_1 - \alpha_3 \; \gamma_{n, n} \right)\gamma_{i, n-1}.
+\end{equation} 
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Erreur théorique de prédiction}
+
+Nous avons ici $i=n$ fixé, et l'indice $k>0$ représente l'horizon de prédiction. La relation suivante
+\begin{equation}\label{eq:25}
+    \E{\left \Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \right \Vert^2 } = 
+    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n+k}^{\PMM}-\gamma_{i,n+k}^{\HMM} \right) \Yi} \right \Vert^2 }
+\end{equation}
+permet proposer un calcul itératif comme précédemment.
+
+\paragraph{Calcul de $\gamma_{n,n+k}$ (pour $i=n$)\\}
+\begin{equation}\label{eq:gammannpk}
+    \gamma_{n, n+k} = \alpha_{1, k}\; \gamma_{n, n} + \alpha_{2, k}.
+\end{equation}
+
+\paragraph{Calcul de $\gamma_{i,n+k}$ (pour $i\in\left[ 1; n-1 \right]$)\\}
+Pour $n>2$ et $i\in\left[1; n-1 \right]$, nous avons
+\begin{equation}\label{eq:gammainpk}
+    \gamma_{i,n+k} = \alpha_{1, k}\; \gamma_{i, n} .
+\end{equation}
+
+\begin{figure}[!htb]
+    \caption{Algorithme de calcul des coefficients $\gamma$ pour le filtrage (pour $n=4$), puis pour la prédiction ($k>0$). Les numéros cerclés correspondent aux numéros des équations à appliquer. Les flèches correspondent aux dépendances dans le calcul (cela permet de préciser l'ordre de remplissage de la matrice, comme indiqué dans le texte associé à cette figure).\label{fig:algoGamma}}
+    \begin{center}
+        \tikzstyle{C18}=[circle,draw,fill=yellow!50,text=blue]
+        \tikzstyle{C19}=[circle,draw,fill=yellow!50,text=blue]
+        \tikzstyle{C20}=[circle,draw,fill=green!50,text=blue]
+        \tikzstyle{C21}=[circle,draw,fill=gray!50,text=blue]
+        \tikzstyle{C23}=[circle,draw,fill=blue!20,text=blue]
+        \tikzstyle{C24}=[circle,draw,fill=red!20,text=blue]
+        \tikzstyle{fleche}=[->, >=latex, thick]
+        \begin{tikzpicture}
+            
+            \draw [very thin, gray!20] (-0.5,-0.5) grid [step=2cm] (14.5,8.5);
+            \draw[fleche] (-0.5,8) -- (14.5,8)  ;
+            \draw[fleche] (0,8.5) -- (0,-0.5)  ;
+            % les indice colonnes
+            \draw (1, 8) node[above]{$1$} ;
+            \draw (3, 8) node[above]{$2$} ;
+            \draw (5, 8) node[above]{$3$} ;
+            \draw (7, 8) node[above]{$n=4$} ;
+            \draw (9, 8) node[above]{$k=1$} ;
+            \draw (11, 8) node[above]{$k=2$} ;
+            \draw (13, 8) node[above]{$k=3$} ;
+            % les indice lignes
+            \draw (0, 7) node[left]{$1$} ;
+            \draw (0, 5) node[left]{$2$} ;
+            \draw (0, 3) node[left]{$3$} ;
+            \draw (0, 1) node[left]{$4$} ;
+            \draw (0, 0) node[left]{$i$} ;
+
+            % 1ere colonne
+            \node[C18] (N11) at (1, 7) {\ref{eq:gamma11}} ;
+            % 2ieme colonne
+            \node[C20] (N12) at (3, 7) {\ref{eq:gammanm1n}} ;
+            \node[C19] (N22) at (3, 5) {\ref{eq:gammann}} ;
+
+            % 3ieme colonne
+            \node[C21] (N13) at (5, 7) {\ref{eq:gammain}} ;
+            \node[C20] (N23) at (5, 5) {\ref{eq:gammanm1n}} ;
+            \node[C19] (N33) at (5, 3) {\ref{eq:gammann}} ;
+
+            % n=4ieme colonne
+            \node[C21] (N14) at (7, 7) {\ref{eq:gammain}} ;
+            \node[C21] (N24) at (7, 5) {\ref{eq:gammain}} ;
+            \node[C20] (N34) at (7, 3) {\ref{eq:gammanm1n}} ;
+            \node[C19] (N44) at (7, 1) {\ref{eq:gammann}} ;
+
+            % 5ieme colonne (k=1)
+            \node[C23] (N15) at (9, 7) {\ref{eq:gammainpk}} ;
+            \node[C23] (N25) at (9, 5) {\ref{eq:gammainpk}} ;
+            \node[C23] (N35) at (9, 3) {\ref{eq:gammainpk}} ;
+            \node[C24] (N45) at (9, 1) {\ref{eq:gammannpk}} ;
+            % 6ieme colonne (k=2)
+            \node[C23] (N16) at (11, 7) {\ref{eq:gammainpk}} ;
+            \node[C23] (N26) at (11, 5) {\ref{eq:gammainpk}} ;
+            \node[C23] (N36) at (11, 3) {\ref{eq:gammainpk}} ;
+            \node[C24] (N46) at (11, 1) {\ref{eq:gammannpk}} ;
+            % 7ieme colonne (k=3)
+            \node[C23] (N17) at (13, 7) {\ref{eq:gammainpk}} ;
+            \node[C23] (N27) at (13, 5) {\ref{eq:gammainpk}} ;
+            \node[C23] (N37) at (13, 3) {\ref{eq:gammainpk}} ;
+            \node[C24] (N47) at (13, 1) {\ref{eq:gammannpk}} ;
+
+
+            % 2ieme colonne
+            \draw[fleche] (N12) edge[bend left] (N11) 
+                                edge[bend left] (N22);
+            % 3ième colonne
+            \draw[fleche] (N23) edge[bend left] (N22) 
+                                edge[bend left] (N33);
+            \draw[fleche] (N13) edge[bend left] (N12) 
+                                edge[bend left] (N33);
+            % 4ième colonne
+            \draw[fleche] (N14) edge[bend left] (N13) 
+                                edge[bend left] (N44);
+            \draw[fleche] (N24) edge[bend left] (N23) 
+                                edge[bend left] (N44);
+            \draw[fleche] (N34) edge[bend left] (N33) 
+                                edge[bend left] (N44);
+
+            % 5ième colonne
+            \draw[fleche] (N15) edge[bend left] (N14);
+            \draw[fleche] (N25) edge[bend left] (N24);
+            \draw[fleche] (N35) edge[bend left] (N34);
+            \draw[fleche] (N45) edge[bend left] (N44);
+            % 6ième colonne
+            \draw[fleche] (N16) edge[bend left] (N14);
+            \draw[fleche] (N26) edge[bend left] (N24);
+            \draw[fleche] (N36) edge[bend left] (N34);
+            \draw[fleche] (N46) edge[bend left] (N44);
+            % 7ième colonne
+            \draw[fleche] (N17) edge[bend left] (N14);
+            \draw[fleche] (N27) edge[bend left] (N24);
+            \draw[fleche] (N37) edge[bend left] (N34);
+            \draw[fleche] (N47) edge[bend left] (N44);
+            
+    \end{tikzpicture}
+    \end{center}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Synthèse des calculs}
+
+L'algorithme de calcul des coefficients $\gamma$ se schématise daans le digramme de la figure~\ref{fig:algoGamma}, avec $n=4$. Ainsi, en résumé, 
+\begin{itemize}
+    \item[\textbf{Pour la partie filtrage}] Il nous faut 
+    \begin{enumerate}
+        \item d'abord calculer la diagonale avec les éq.~\eqref{eq:gamma11} et~\eqref{eq:gammann}, 
+        \item puis la petite diagonale supérieure avec l'éq.~\eqref{eq:gammanm1n}, et 
+        \item enfin le reste, colonne par colonne, en utilisant l'éq.~\eqref{eq:gammain}.
+    \end{enumerate}
+    \item[\textbf{Pour la partie prédiction}] Il nous faut, colone par colone, calculer~\eqref{eq:gammannpk} et~\eqref{eq:gammainpk}.
+\end{itemize}
+
+Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle $\PMM$ que pour le modèle $\HMM$ en adaptant les matrices $\mathbf{A}$ et $\mathbf{BB}^T$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
+\begin{equation} \label{eq:ABBt_HMM}
+    \mathbf{A} = \begin{bmatrix}
+        a  & 0\\
+        ab & 0
+    \end{bmatrix}, \quad \mathbf{BB}^T = \begin{bmatrix}
+        1-a^2 & b(1-a^2)\\
+        b(1-a^2) & 1-a^2b^2
+    \end{bmatrix}.
+\end{equation}
+
+Finbalement les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} et dans~\eqref{eq:25} sont calculées de la manière suivante:
+\begin{itemize}
+    \item [\textbf{Pour $i=j$},] $\E{Y_i^2}=1$,
+    \item [\textbf{Pour $i\neq j$},] $\E{Y_i\;Y_j} = b\;\alpha_{3, |i-j|}+\alpha_{4, |i-j|}$.
+\end{itemize}
+

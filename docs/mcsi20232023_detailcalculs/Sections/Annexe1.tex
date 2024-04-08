@@ -1,17 +1,10 @@
 \section{Annexe 1}\label{sec:annexeun}
 
-\subsection{Équation de Filtrage}
+\subsection{Équations de Filtrage (espérance et variance)}
 
 Les équations de filtrage proviennent de~\cite[page 5]{abbassiFiltrageStatistiqueOptimal2014}. Nous cherchons à calculer les paramètres $\left(\mu_\npun, \Sigma_\npun \right)$ de la loi gausienne $\Xnpun \left| y_1^\npun \right.$ à partir des  paramètres $\left(\mu_n, \Sigma_n \right)$ de la loi gausienne $X_n \left| \yunn \right.$ et de $\ynpun$.
 
-Notons
-\begin{equation*}
-    \mathbf{A} = \mathbf{A}^1 = \begin{bmatrix}
-        a_{1,1} & a_{2,1}\\
-        a_{3,1} & a_{4,1}
-    \end{bmatrix},
-\end{equation*}
-les termes de la matrice $\mathbf{A}$ de l'éq.~\eqref{eq:A}. Pour $\yunn$ fixés, nous avons
+En utilisant la notation de la matrice $\mathbf{A}$~\eqref{eq:ABBt}, pour $\yunn$ fixés, nous avons
 \begin{equation*}
     \begin{bmatrix}
         \Xnpun\\\Ynpun
@@ -23,7 +16,7 @@ les termes de la matrice $\mathbf{A}$ de l'éq.~\eqref{eq:A}. Pour $\yunn$ fixé
         U_\npun\\V_\npun
     \end{bmatrix}.
 \end{equation*}
-Donc, la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ a pour moyenne et variance :
+Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ de moyenne et variance :
 \begin{eqnarray*}
     &\begin{bmatrix}
         m_\npun^X\\
