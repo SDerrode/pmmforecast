@@ -11,7 +11,7 @@ sys.path.append(directory.parent.parent)
 import typing
 
 import numpy as np
-from scipy.linalg import sqrtm
+import scipy as sc
 # np.set_printoptions(formatter={'float': "{0:0.2e}".format})
 
 import pprint
@@ -58,9 +58,14 @@ class Param_PMMKalman1D_mean0_var1:
     # generatuer calculant la puissance kieme de la matrice A
     def powerAg(self, nb : int) -> np.ndarray:
         A = self.__A.copy()
+        # print('A^1=', A)
+        # input('A power')
         yield A
         for i in range(1, nb):
             A = A.dot(self.__A)
+            # print('A^('+str(i+1)+')=',A)
+            # print('A^('+str(i+1)+')=',np.linalg.matrix_power(self.__A, i+1))
+            # input('A power')
             yield A
 
     def Psig(self, nb : int, PSI: np.array)->float :
@@ -92,10 +97,10 @@ class Param_PMMKalman1D_mean0_var1:
     def __set_A_BBt(self) -> None:
         Q1 = np.array([[self.__a, self.__e],[self.__d, self.__c]])
         Q2 = np.array([[1., self.__b],[self.__b, 1.]])
-        self.__A   = Q1.dot(np.linalg.inv(Q2))
-        self.__BBt = Q2 - self.__A.dot(Q1.T)
-        self.__B, errestfloat = sqrtm(self.__BBt, disp=False)
-        if errestfloat > EPS:
+        self.__A      = Q1.dot(sc.linalg.inv(Q2,check_finite=True))
+        self.__BBt    = Q2 - self.__A.dot(Q1.T)
+        self.__B, err = sc.linalg.sqrtm(self.__BBt, disp=False)
+        if err > EPS:
             print('self.__BBt=', self.__BBt)
             print('self.__B=', self.__B)
             print('errestfloat=', errestfloat)

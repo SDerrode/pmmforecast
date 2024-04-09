@@ -21,9 +21,9 @@ def PlotInstant(plot_dir, string, indStartPredict, strparam, PMM_PMM_PMM_tabMSEI
     trange = range(len(PMM_PMM_PMM_tabMeanMSEInstant))
     fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
     
-    ax.plot(trange, PMM_PMM_PMM_tabMeanMSEInstant, label='PMM simul, PMM filter, PMM predict', color=colorcycle[1], linewidth=1.0)
-    ax.plot(trange, PMM_PMM_HMM_tabMeanMSEInstant, label='PMM simul, PMM filter, HMM predict', color=colorcycle[2], linewidth=1.0)
-    ax.plot(trange, PMM_HMM_HMM_tabMeanMSEInstant, label='PMM simul, HMM filter, HMM predict', color=colorcycle[3], linewidth=1.0)
+    ax.plot(trange, PMM_PMM_PMM_tabMeanMSEInstant, label='PMM simul, PMM filter, PMM predict', color=colorcycle[1], linewidth=1.0, linestyle='dashed')
+    ax.plot(trange, PMM_PMM_HMM_tabMeanMSEInstant, label='PMM simul, PMM filter, HMM predict', color=colorcycle[2], linewidth=1.0, linestyle='dotted')
+    ax.plot(trange, PMM_HMM_HMM_tabMeanMSEInstant, label='PMM simul, HMM filter, HMM predict', color=colorcycle[3], linewidth=1.0, linestyle='dashdot')
     ax.axvline(indStartPredict, 0., 1., color='m', linewidth=1, linestyle='dashed')
     if indStartPredict<=trange[-1]:
         ax.annotate('k=0', xy = (indStartPredict, -0.065), ha='center', annotation_clip=False, color='m')
@@ -60,10 +60,10 @@ def PlotX(tab, dictFigure, strparam):
 
     trange = dictFigure['tWindow']
     fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
-    ax.plot(trange, x[trange],       label='Simulated x', color=colorcycle[0], linewidth=1.0)
+    ax.plot(trange, x[trange],       label='Simulated x', color=colorcycle[0], linewidth=1.0, linestyle='dashed')
     ax.axhline(0., 0, 1, color='k', linewidth=0.5, linestyle='dashed')
     if len(xfilter)>0:
-        ax.plot(trange, xfilter[trange], label=r'$\text{E}\left[ X_n \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0)
+        ax.plot(trange, xfilter[trange], label=r'$\text{E}\left[ X_n \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0, linestyle='dotted')
         if not dictFigure['without2sigma']:
             miniStd = xfilter[trange]-2.*np.sqrt(sigma2filter[trange])
             maxiStd = xfilter[trange]+2.*np.sqrt(sigma2filter[trange])
@@ -73,7 +73,7 @@ def PlotX(tab, dictFigure, strparam):
             ax.annotate(text, xy = (0.9, 0.1), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
     if len(xpredict)>0:
         trangePredict = trange[dictFigure['indStartPredict']:]
-        ax.plot(trangePredict, xpredict[trangePredict], label=r'$\text{E}\left[ X_{n+k} \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[2], linewidth=1.0)
+        ax.plot(trangePredict, xpredict[trangePredict], label=r'$\text{E}\left[ X_{n+k} \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
         ax.axvline(dictFigure['indStartPredict'], 0., 1., color='m', linewidth=1, linestyle='dashed')
         if dictFigure['indStartPredict']/trange[-1]<1.:
             ax.annotate('k=0', xy = (dictFigure['indStartPredict']/trange[-1], -0.065), xycoords='axes fraction',  ha='center', annotation_clip=False, color='m')
