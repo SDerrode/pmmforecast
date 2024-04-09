@@ -30,7 +30,6 @@ class PMMKalman1D_mean0_var1:
         # print('self.data_dir=', self.data_dir)
         # print('self.plot_dir=', self.plot_dir)
 
-
     def reinitSeed(self):
         # On stocke le seed secret generé aléatoirement
         self.__seed = secrets.randbits(128)
