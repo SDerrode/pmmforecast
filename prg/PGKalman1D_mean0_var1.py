@@ -117,7 +117,7 @@ class PMMKalman1D_mean0_var1:
             yield  xnp1, ynp1, xfilternp1, sigma2filternp1, xpredictnp1, sigma2predictnp1
 
 
-def Experiment(paramSimul:Param_PMMKalman1D_mean0_var1, paramFilter:Param_PMMKalman1D_mean0_var1, paramPredict:Param_PMMKalman1D_mean0_var1, \
+def Experiment(aPMMKalman1D_mean0_var1:PMMKalman1D_mean0_var1, paramSimul:Param_PMMKalman1D_mean0_var1, paramFilter:Param_PMMKalman1D_mean0_var1, paramPredict:Param_PMMKalman1D_mean0_var1, \
                     nbsamples:int, indStartPredict:int, numExp:int, plot: bool, strparam:str, verbose: int) -> tuple[float, float]:
     
     strSimul   = 'PMM'
@@ -232,14 +232,9 @@ if __name__ == '__main__':
     strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab,e=ab-0.4$'
 
     # Paramètres des figures 4 et 5 du papier Escudier et al 2023
-    a, b = 0.9, -0.2
-    c, d, e = a*b*b, a*b-0.2, a*b-0.4
-    strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab-0.2,e=ab-0.4$'
-    
-    # Paramètres des figures 4 et 5 du papier Escudier et al 2023
-    a, b = 0.9, -0.8
-    c, d, e = a*b*b, a*b, a*b
-    strparam = r'$a=0.9,b=-0.8,c=ab^2,d=ab,e=ab$'
+    # a, b = 0.9, -0.2
+    # c, d, e = a*b*b, a*b-0.2, a*b-0.4
+    # strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab-0.2,e=ab-0.4$'
 
     # Modèle HMM
     # a, b = 0.9, -0.2
@@ -280,13 +275,13 @@ if __name__ == '__main__':
 
         # print('AAAAAAAA')
         PMM_PMM_PMM_mseFilter, PMM_PMM_PMM_msePredict, PMM_PMM_PMM_tabMSEInstantFilter[numExp, :], PMM_PMM_PMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(Param_PMM, Param_PMM, Param_PMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_PMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
         # print('BBBBBBBB')
         PMM_PMM_HMM_mseFilter, PMM_PMM_HMM_msePredict, PMM_PMM_HMM_tabMSEInstantFilter[numExp, :], PMM_PMM_HMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(Param_PMM, Param_PMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
         # print('CCCCCCC')
         PMM_HMM_HMM_mseFilter, PMM_HMM_HMM_msePredict, PMM_HMM_HMM_tabMSEInstantFilter[numExp, :], PMM_HMM_HMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(Param_PMM, Param_HMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_HMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
 
         list_PMM_PMM_PMM_mseFilter.append( PMM_PMM_PMM_mseFilter)
         list_PMM_PMM_PMM_msePredict.append(PMM_PMM_PMM_msePredict)
@@ -296,12 +291,12 @@ if __name__ == '__main__':
         list_PMM_HMM_HMM_msePredict.append(PMM_HMM_HMM_msePredict)
     
     if nbExp>1:
-        print('mean PMM_PMM_PMM_mseFilter  = ', np.mean(list_PMM_PMM_PMM_mseFilter ))
-        print('mean PMM_PMM_PMM_msePredict = ', np.mean(list_PMM_PMM_PMM_msePredict))
-        print('mean PMM_PMM_HMM_mseFilter  = ', np.mean(list_PMM_PMM_HMM_mseFilter ))
-        print('mean PMM_PMM_HMM_msePredict = ', np.mean(list_PMM_PMM_HMM_msePredict))
-        print('mean PMM_HMM_HMM_mseFilter  = ', np.mean(list_PMM_HMM_HMM_mseFilter ))
-        print('mean PMM_HMM_HMM_msePredict = ', np.mean(list_PMM_HMM_HMM_msePredict))
+        print('mean PMM_PMM_PMM_mseFilter  = ', round(np.mean(list_PMM_PMM_PMM_mseFilter ), 2))
+        print('mean PMM_PMM_PMM_msePredict = ', round(np.mean(list_PMM_PMM_PMM_msePredict), 2))
+        print('mean PMM_PMM_HMM_mseFilter  = ', round(np.mean(list_PMM_PMM_HMM_mseFilter ), 2))
+        print('mean PMM_PMM_HMM_msePredict = ', round(np.mean(list_PMM_PMM_HMM_msePredict), 2))
+        print('mean PMM_HMM_HMM_mseFilter  = ', round(np.mean(list_PMM_HMM_HMM_mseFilter ), 2))
+        print('mean PMM_HMM_HMM_msePredict = ', round(np.mean(list_PMM_HMM_HMM_msePredict), 2))
 
     data_dir = os.path.normpath(os.path.join(racine, repobase))
     plot_dir = rf.set_dir(data_dir, 'Plot')

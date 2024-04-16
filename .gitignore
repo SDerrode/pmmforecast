@@ -12,6 +12,7 @@ data/
 
 prg/*.png
 prg/*.txt
+docs/mcsi20232023_detailcalculs/Figures/*.png
 
 ######################### PYTHON FILES
 LATEX

@@ -44,7 +44,7 @@ Nous obtenons ainsi grâce à l'éq.~\eqref{eq:espZn} et la notation~\eqref{eq:A
 \end{equation*}
 et donc 
 \begin{equation}\label{eq:EspPred}
-    \boxed{\Ec{\Xnpk}{\yunn} = \alpha_{1,k} \; \Ec{X_n}{\yunn} + \alpha_{2,k} \; \yn.}
+    \boxed{\forall k>0, \quad \Ec{\Xnpk}{\yunn} = \alpha_{1,k} \; \Ec{X_n}{\yunn} + \alpha_{2,k} \; \yn.}
 \end{equation}
 On note que $\Ec{X_n}{\yunn}=\mu_n$ est le terme de filtrage pour le modèle considéré, donné par l'éq.~\eqref{eq:munpun}.
 
@@ -82,13 +82,13 @@ Donc
 
 Nous avons finalement, en utilisant~\eqref{eq:EspPred} et~\eqref{eq:Esp2Pred}, la variance de prédiction
 \begin{equation} \label{eq:VarPred}
-    \boxed{\Varc{\Xnpk}{\yunn} = \Ec{\Xnpk^2}{\yunn} - \Ecdeux{\Xnpk}{\yunn}, \quad \forall k>0.}
+    \boxed{\forall k>0, \quad \Varc{\Xnpk}{\yunn} = \Ec{\Xnpk^2}{\yunn} - \Ecdeux{\Xnpk}{\yunn}.}
 \end{equation}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Simulations de filtrage et de prédiction}
 
-On considère le modèle PMM du papier ($a=0.9$, $b = -0.2$, $c=a*b*b$, $d=a*b$, $e = a*b-0.4$), et on simule $N=50$ données avec une prédiction que l'on déclenche au temps $n=10$. Puis :
+On considère le modèle PMM du papier ($a=0.9$, $b = -0.2$, $c=a*b*b$, $d=a*b$, $e = a*b-0.4$), et on simule $N=60$ données que l'on filtre jusqu'au temps d'indice $n=20$, à partir duquel on déclenche la prédiction. On considère 3 cas de figure:
 \begin{itemize}
     \item en filtrant par HMM et en prédisant par HMM, on obtient la figure~\ref{fig:PMM-HMM-HMM}.
     \item en filtrant par PMM et en prédisant par HMM, on obtient la figure~\ref{fig:PMM-PMM-HMM}.
@@ -97,45 +97,43 @@ On considère le modèle PMM du papier ($a=0.9$, $b = -0.2$, $c=a*b*b$, $d=a*b$,
 
 \begin{figure}[p] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterHMM_PredictHMM_50_0.png} 
+    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterHMM_PredictHMM_60_0.png} 
     \caption{Simulation : PMM ; Filtrage : HMM ; Prédiction : HMM.}
     \label{fig:PMM-HMM-HMM}
 \end{figure}
 
 \begin{figure}[p] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictHMM_50_0.png} 
+    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictHMM_60_0.png} 
     \caption{Simulation : PMM ; Filtrage : PMM ; Prédiction : HMM.}
     \label{fig:PMM-PMM-HMM}
 \end{figure}
 
 \begin{figure}[p] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_50_0.png} 
+    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_60_0.png} 
     \caption{Simulation : PMM ; Filtrage : PMM ; Prédiction : PMM.}
     \label{fig:PMM-PMM-PMM}
 \end{figure}
 
-En répétant la même expérience 500 fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}.
+En répétant la même expérience 5000  fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure\ref{fig:MSEInstant} montre le MSE moyen instantannée.
 
-\begin{table}[!ht]
+\begin{table}[tbhp]
 \begin{center}
     \caption{Résultats de MSE dans les 3 cas de figures considérés.}
     \label{Tab:Experiment}
     \begin{tabular}{r|c|c|}
                       & MSE filter & MSE predict \\ \hline
-        PMM\_PMM\_PMM & 0.18       & 0.61\\
-        PMM\_PMM\_HMM & 0.18       & 0.68\\
-        PMM\_HMM\_HMM & 0.21       & 0.77\\
+        PMM\_PMM\_PMM & 0.11       & 0.88\\
+        PMM\_PMM\_HMM & 0.11       & 0.9\\
+        PMM\_HMM\_HMM & 0.43       & 0.92\\
 \end{tabular}
 \end{center}
 \end{table}
 
-La figure suivante, montre le MSE moyen instantannée.
-
-\begin{figure}[htb] 
+\begin{figure}[tbhp] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_50_0.png} 
-    \caption{Simulation : PMM ; Filtrage : PMM ; Prédiction : PMM.}
-    \label{fig:PMM-PMM-PMM}
+    \includegraphics[width=0.80\linewidth]{./Figures/InstantMeanMSE_Predict_60_5000.png} 
+    \caption{MSE instantanée (moyenne de 5000 expériences), dans les conditions décrites dans le texte.}
+    \label{fig:MSEInstant}
 \end{figure}

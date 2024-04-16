@@ -9,9 +9,9 @@ En utilisant la notation de la matrice $\mathbf{A}$~\eqref{eq:ABBt}, pour $\yunn
     \begin{bmatrix}
         \Xnpun\\\Ynpun
     \end{bmatrix} = \begin{bmatrix}
-        a_{1,1}\\a_{3,1}
+        \alpha_{1}\\ \alpha_{3}
     \end{bmatrix} X_n + \begin{bmatrix}
-        a_{2,1}\\a_{4,1}
+        \alpha_{2}\\ \alpha_{4}
     \end{bmatrix} y_n + \mathbf{B} \begin{bmatrix}
         U_\npun\\V_\npun
     \end{bmatrix}.
@@ -23,22 +23,22 @@ Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdf
         m_\npun^Y
     \end{bmatrix}&=
     \begin{bmatrix}
-        a_{1,1}\\
-        a_{3,1}
+        \alpha_{1}\\
+         \alpha_{3}
     \end{bmatrix} \mu_n + \begin{bmatrix}
-        a_{2,1}\\
-        a_{4,1}
+        \alpha_{2}\\
+         \alpha_{4}
     \end{bmatrix} y_n,\\
     &\begin{bmatrix}
         S_\npun^{XX} & S_\npun^{XY}\\
         S_\npun^{YX} & S_\npun^{YY}
     \end{bmatrix}&=
     \begin{bmatrix}
-        a_{1,1}\\
-        a_{3,1}
+        \alpha_{1}\\
+         \alpha_{3}
     \end{bmatrix} \Sigma_{n} \begin{bmatrix}
-        a_{1,1}\\
-        a_{3,1}
+        \alpha_{1}\\
+         \alpha_{3}
     \end{bmatrix}^T + \mathbf{B} \mathbf{B}^T.
 \end{eqnarray*}
 

@@ -30,12 +30,23 @@ Nous avons ici $k=0$. La relation suivante
 \end{equation}
 permet proposer un calcul itératif pour les 2 grandeurs $\gamma_{i,n}$. Les calculs ci-après sont uniquement donnés pour le modèle $\PMM$, ceux concernant le modèle $\HMM$ s'en déduiront. Le temps des calculs, nous oublierons l'exposant $\PMM$ pour simplifier les écritures.
 
-\paragraph{Calcul de $\gamma_{n,n}$ (pour $i=n$)\\}
+\paragraph{Calcul de $\gamma_{n,n}$ (pour $i=n$)\\} 
 Pour $n=1$, nous avons \fxfatal{Calculer~\eqref{eq:gamma11}}
+\begin{equation*}
+    \Ec{\Xun}{\Yun}= \gamma_{1,1} \; \Yun +\eta,
+\end{equation*}
+avec pour solution optimale
+\begin{eqnarray*}
+    &\gamma_{1,1} &= C_{X_1, Y_1} \; C^{-1}_{Y_1} = b\\
+    &\eta         &= \E{X_1} - \gamma_{1,1}\;  \E{Y_1}= 0
+\end{eqnarray*}
+Donc
 \begin{equation} \label{eq:gamma11}
-    \gamma_{1,1} = ?,
+    \gamma_{1,1} = b,
 \end{equation}
-et pour $n>1$
+
+
+Pour $n>1$
 \begin{equation}\label{eq:gammann}
     \gamma_{n, n} = \frac{\alpha_1\alpha_3 \; \Sigma_{\nmun}+ \beta_2}{\alpha_3^2 \; \Sigma_{\nmun} + \beta_3},
 \end{equation}
@@ -181,18 +192,18 @@ Pour $n>2$ et $i\in\left[1; n-1 \right]$, nous avons
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Synthèse des calculs}
 
-L'algorithme de calcul des coefficients $\gamma$ se schématise daans le digramme de la figure~\ref{fig:algoGamma}, avec $n=4$. Ainsi, en résumé, 
+L'algorithme de calcul des coefficients $\gamma$ est schématisé dans le diagramme de la figure~\ref{fig:algoGamma}, avec $n=4$. Ainsi, en résumé, 
 \begin{itemize}
-    \item[\textbf{Pour la partie filtrage}] Il nous faut 
+    \item[\textbf{Pour la partie filtrage}] Nous travaillerons colonne par colonne
     \begin{enumerate}
-        \item d'abord calculer la diagonale avec les éq.~\eqref{eq:gamma11} et~\eqref{eq:gammann}, 
-        \item puis la petite diagonale supérieure avec l'éq.~\eqref{eq:gammanm1n}, et 
-        \item enfin le reste, colonne par colonne, en utilisant l'éq.~\eqref{eq:gammain}.
+        \item On calcule d'abord l'élément diagonale avec les éq.~\eqref{eq:gamma11} (pour $n=1$) et~\eqref{eq:gammann} (pour $n>1$).
+        \item Puis on calcule l'élément de la petite diagonale supérieure avec l'éq.~\eqref{eq:gammanm1n} (pour $i=n-1$).
+        \item Enfin, on calcule le reste des éléments de la colonne en utilisant l'éq.~\eqref{eq:gammain} (pour $i=n-2$ à $i=1$).
     \end{enumerate}
     \item[\textbf{Pour la partie prédiction}] Il nous faut, colone par colone, calculer~\eqref{eq:gammannpk} et~\eqref{eq:gammainpk}.
 \end{itemize}
 
-Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle $\PMM$ que pour le modèle $\HMM$ en adaptant les matrices $\mathbf{A}$ et $\mathbf{BB}^T$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
+\noindent\textbf{Remarque : } Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle $\PMM$ que pour le modèle $\HMM$ en adaptant les matrices $\mathbf{A}$ et $\mathbf{BB}^T$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
 \begin{equation} \label{eq:ABBt_HMM}
     \mathbf{A} = \begin{bmatrix}
         a  & 0\\
@@ -203,7 +214,7 @@ Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\e
     \end{bmatrix}.
 \end{equation}
 
-Finbalement les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} et dans~\eqref{eq:25} sont calculées de la manière suivante:
+Finalement les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} et dans~\eqref{eq:25} sont calculées de la manière suivante:
 \begin{itemize}
     \item [\textbf{Pour $i=j$},] $\E{Y_i^2}=1$,
     \item [\textbf{Pour $i\neq j$},] $\E{Y_i\;Y_j} = b\;\alpha_{3, |i-j|}+\alpha_{4, |i-j|}$.
