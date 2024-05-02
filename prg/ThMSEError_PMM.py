@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import os
+import sys
+from glob import glob
+from itertools import product
+
+import typing
+import argparse
+import pickle
+import operator
+
+from tqdm import tqdm
+import concurrent.futures
+
+import pprint
+pp = pprint.PrettyPrinter()
+
+import numpy  as np
+
+import tools.read_file as rf
+from   PMM_Filter1D    import PMM_Filter_1D
+from   PMM_Predict1D   import PMM_Predict_1D
+from   settings.parser import *
+from   tools.plot      import *
+from   tools.Param_PMM import Param_PMM
+
+class ThMSE_PMM_Gamma:
+
+    def __init__(self, paramPMM:Param_PMM, nbsamples:int, indStartPredict:int) -> None:
+
+        self.nbsamples       = nbsamples
+        self.paramPMM        = paramPMM
+        self.indStartPredict = indStartPredict
+        
+        ######################################
+        # Pour la partie filtrage
+        self.__A       = paramPMM.get_A()
+        self.__BBt     = paramPMM.get_BBt()
+        self.__b       = paramPMM.get_b()
+        self.__alpha_1 = self.__A[0, 0]
+        self.__alpha_2 = self.__A[0, 1]
+        self.__alpha_3 = self.__A[1, 0]
+        self.__alpha_4 = self.__A[1, 1]
+        self.__beta_2  = self.__BBt[0, 1]
+        self.__beta_3  = self.__BBt[1, 1]
+        
+        ######################################@
+        # Pour la partie prediction
+        # generateur puissance de A (prediction)
+        self.__generatorPowA = self.paramPMM.powerAg(self.nbsamples-self.indStartPredict-1)
+        
+    def computeGammann(self, generatorVarFilter): # EQUATION #19
+        VARfilternm1 = next(generatorVarFilter)
+        A = self.__alpha_3*self.__alpha_3*VARfilternm1+self.__beta_3
+        if A == 0:
+            print(self.__alpha_3)
+            print(VARfilternm1)
+            print(self.__beta_3)
+        return (self.__alpha_1*self.__alpha_3*VARfilternm1+self.__beta_2) / (self.__alpha_3*self.__alpha_3*VARfilternm1+self.__beta_3)
+
+    def computeGammannm1(self, gamma_n_n, gamma_nm1_nm1): # EQUATION #20
+        return (self.__alpha_1-self.__alpha_3*gamma_n_n)*gamma_nm1_nm1+self.__alpha_2-self.__alpha_4*gamma_n_n
+
+    def computeGammain(self, gamma_n_n, gamma_i_nm1): # EQUATION #21
+        return (self.__alpha_1-self.__alpha_3*gamma_n_n)*gamma_i_nm1
+
+    def computeGammannpk(self, gamma_n_n): # EQUATION #23
+        Ak = next(self.__generatorPowA)
+        return Ak[0,0] * gamma_n_n + Ak[0, 1], Ak[0,0]
+
+    def computeGammainpk(self, gamma_n_n, A1k): # EQUATION #24
+        return A1k * gamma_n_n
+
+    def computeGamma(self):
+
+        # Objet réunissant tous les calculs filtre sur un PMM 1D de moyenne 0 et variance 1
+        aPMM_Filter_1D    = PMM_Filter_1D()
+        # generateur pour la variance sur la partie filtrage V[X_{n-1} | Y_0^{n-1}]
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg(min(self.nbsamples, self.indStartPredict+1)-1, self.paramPMM)
+
+        tabGamma = np.zeros(shape=(min(self.nbsamples, self.indStartPredict+1), self.nbsamples))
+
+        for colonne in range(0, min(self.nbsamples, self.indStartPredict+1)):
+            if colonne == 0:
+                ligne = colonne
+                tabGamma[ligne, colonne] = self.__b # EQUATION #18
+            else:
+                ligne = colonne
+                tabGamma[ligne, colonne] = self.computeGammann(generatorVarFilter) # EQUATION #19
+                ligne = colonne-1
+                tabGamma[ligne, colonne] = self.computeGammannm1(tabGamma[colonne, colonne], tabGamma[ligne, colonne-1])  # EQUATION #20
+                for ligne in range(colonne-2, -1, -1):
+                    tabGamma[ligne, colonne] = self.computeGammain(tabGamma[colonne, colonne], tabGamma[ligne, colonne-1]) # EQUATION #21
+        
+        for colonne in range(min(self.nbsamples, self.indStartPredict+1), self.nbsamples):
+            ligne = self.indStartPredict
+            tabGamma[ligne, colonne], A1k = self.computeGammannpk(tabGamma[ligne, self.indStartPredict])     # EQUATION 23
+            for ligne in range(self.indStartPredict-1, -1, -1):
+                tabGamma[ligne, colonne] = self.computeGammainpk(tabGamma[ligne, self.indStartPredict], A1k) # EQUATION 24
+
+        return tabGamma
+
+    def computeInstantMSE(self, tabDiffGamma):
+        
+        diffTh_PMM_HMM = np.zeros(shape=(self.nbsamples))
+
+        ############ Partie Filtrage
+        for colonne in range(0, min(self.nbsamples, self.indStartPredict+1)):
+       
+            sumcolonne = 0
+            for i in range(0, colonne+1):
+                for j in range(0, colonne+1):
+                    if i == j:
+                        Espij = 1.
+                    else:
+                        Apowij = np.linalg.matrix_power(self.__A, abs(i-j))
+                        Espij  = self.__b*Apowij[1, 0] + Apowij[1, 1]
+                    sumcolonne += tabDiffGamma[i, colonne]*tabDiffGamma[j, colonne] * Espij
+
+            diffTh_PMM_HMM[colonne] = sumcolonne
+
+        ############ Partie Prédiction
+        for colonne in range(min(self.nbsamples, self.indStartPredict+1), self.nbsamples):
+                
+            sumcolonne = 0
+            for i in range(0, self.indStartPredict+1):
+                for j in range(0, self.indStartPredict+1):
+                    if i == j:
+                        Espij = 1.
+                    else:
+                        Apowij = np.linalg.matrix_power(self.__A, abs(i-j))
+                        Espij  = self.__b*Apowij[1, 0] + Apowij[1, 1]
+                    sumcolonne += tabDiffGamma[i, colonne]*tabDiffGamma[j, colonne] * Espij
+
+            diffTh_PMM_HMM[colonne] = sumcolonne
+
+        return diffTh_PMM_HMM
+
+    def compute_ThMSE_ForPMM(self):
+
+        # tableau recevant le résultat des calculs
+        thMSE_forPMM = np.zeros(shape=(self.nbsamples))
+
+        ############ Partie Filtrage
+        # Filtre et générateur de Variance
+        aPMM_Filter_1D     = PMM_Filter_1D()
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg(min(self.nbsamples, self.indStartPredict+1), self.paramPMM)
+
+        for colonne in range(0, min(self.nbsamples, self.indStartPredict+1)):
+            thMSE_forPMM[colonne] = next(generatorVarFilter)
+
+        ############ Partie Prédiction
+        if self.nbsamples>self.indStartPredict:
+            VARfilternp1_indStartPredict = thMSE_forPMM[min(self.nbsamples, self.indStartPredict+1)-1]
+            # Prédicteur et générateur de Variance
+            aPMM_Predict_1D     = PMM_Predict_1D()
+            generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.nbsamples-(self.indStartPredict+1), self.paramPMM, VARfilternp1_indStartPredict)
+
+            for colonne in range(min(self.nbsamples, self.indStartPredict+1), self.nbsamples):
+                thMSE_forPMM[colonne] = next(generatorVARPredict)
+            
+        return thMSE_forPMM
+
+
+def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot):
+
+    # Modele HMM
+    a, b, _, _, _ = aParam_PMM.get_abcde()
+    aParam_HMM    = Param_PMM(a, b, a*b*b, a*b, a*b)
+
+    ###################################################
+    # Calcul coeff Gamma pour PMM et HMM
+    ###################################################
+
+    # Calcul des coefficients gamma pour un HMM
+    aThMSE_HMM_HMM_Gamma = ThMSE_PMM_Gamma(aParam_HMM, nbsamples, indStartPredict)
+    tabGamma_HMM_HMM     = aThMSE_HMM_HMM_Gamma.computeGamma()
+
+    # Calcul des coefficients gamma pour un PMM
+    aThMSE_PMM_PMM_Gamma = ThMSE_PMM_Gamma(aParam_PMM, nbsamples, indStartPredict)
+    tabGamma_PMM_PMM     = aThMSE_PMM_PMM_Gamma.computeGamma()
+    
+    ###################################################
+    # Calcul Diff MSE Th et comparaison avec les résultats Num s'ils existent
+    ###################################################
+
+    # Calcul de la diff entre les MSE th à partir de la diff des 2 tableaux gamma
+    diffTh_PMM_HMM = aThMSE_PMM_PMM_Gamma.computeInstantMSE(tabGamma_PMM_PMM - tabGamma_HMM_HMM)
+    thMSE_forPMM   = aThMSE_PMM_PMM_Gamma.compute_ThMSE_ForPMM()
+    thMSE_forHMM   = thMSE_forPMM + diffTh_PMM_HMM
+    
+    # Calcul des caractéristiques de prédiction
+    diffNormTh_PMM_HMM = diffTh_PMM_HMM/thMSE_forPMM
+    surfNormThFilter   = np.sum(diffNormTh_PMM_HMM[0:min(indStartPredict+1, nbsamples)])
+    surfNormThPredict  = np.sum(diffNormTh_PMM_HMM[min(indStartPredict+1, nbsamples)-1:])
+    
+    # recherche de l'indice qui franchit le seuil
+    indSeuil = -1
+    for colonne in range(min(nbsamples, indStartPredict+1), nbsamples):
+        if diffNormTh_PMM_HMM[colonne]<seuilPredict :
+            indSeuil = colonne-min(nbsamples, indStartPredict+1)
+            break
+
+    ###################################################
+    # PLOTS
+    
+    # Lecture diff entre les MSE Num s'il existent
+    numpy_dir     = os.path.join(data_dir,  'Numpy')
+    filenameglob  = os.path.join(numpy_dir, 'NumInstantDiffMSE_FilterPredict_*'+f'_{indStartPredict}_*.npy')
+    listefichiers = sorted(glob(filenameglob))
+
+    # Plot Th MSE for PMM and HMM
+    aPlot.PlotInstant_ThMSE('ThInstantMSE_PMM', 'PMM_PMM_tabMeanMSEInstantFilterPredict', 'PMM_PMM_tabStdMSEInstantFilterPredict', thMSE_forPMM, listefichiers, color=1)
+    aPlot.PlotInstant_ThMSE('ThInstantMSE_HMM', 'PMM_HMM_tabMeanMSEInstantFilterPredict', 'PMM_HMM_tabStdMSEInstantFilterPredict', thMSE_forHMM, listefichiers, color=2)
+    # Plot des Diff MSE Th et Num
+    aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
+    
+    return (surfNormThFilter, surfNormThPredict, indSeuil, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
+    
+
+if __name__ == '__main__':
+    
+    """
+    python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --plot
+    python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --gridsamples 11
+    """
+
+    #-------------------------- PARSER d'OPTIONS -----------------------#
+    parser = argparse.ArgumentParser(description='Theoretical MSE for PMM - 1D, mean 0, var 1.')
+    addParseToParser(parser, ['repobase', 'nbsamples', 'indStartPredict', 'gridsamples', 'seuilPredict', 'with2sigma'])
+    args   = parser.parse_args()
+
+    racine          = ''
+    repobase        = args.repobase
+    nbsamples       = args.nbsamples
+    gridsamples     = args.gridsamples
+    plot            = args.plot
+    with2sigma      = args.with2sigma
+    indStartPredict = args.indStartPredict
+    seuilPredict    = args.seuilPredict
+    verbose         = args.verbose
+    if verbose>1: print('args=', args)
+    if gridsamples !=0: plot = False
+
+    if nbsamples<1:
+        print("The number of samples should be at least 1! --> EXIT")
+        exit(1)
+    if nbsamples==1: # pas de dessin possible
+        plot = False
+    if indStartPredict<0:
+        print("The index for starting prediction must be >= 0! --> EXIT")
+        exit(1)
+
+    
+    data_dir = os.path.normpath(os.path.join(racine, repobase))
+
+    # print('nbsamples       =', nbsamples)
+    # print('indStartPredict =', indStartPredict)
+    # print('verbose         =', verbose)
+
+    #--------------------------- ALGORITHM ----------------------#
+
+    if gridsamples == 0:
+        # ListeTupleToConsider = [(0.8, 0.6, 0.2, 0.0, 0.6)] # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.288, 0.480, 0.480)
+        # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
+        
+        # ListeTupleToConsider = [(0.8, 0.4, 0.128, 0.32, 0.32)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
+        ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
+
+    else:
+        # sampling 
+        start, stop = 0., 1.
+        gridparam   = np.linspace(start, stop, num=gridsamples+1, dtype=float)[:-1] # on exclus ainsi 1
+        ListeTupleToConsider = product(gridparam, repeat=5)
+
+    listParamPMM = []
+    for tupleparam in list(ListeTupleToConsider):
+        aParam_PMM = Param_PMM(*(tupleparam))
+        a, b       = tupleparam[0], tupleparam[1]
+        aParam_HMM    = Param_PMM(a, b, a*b*b, a*b, a*b)
+        if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+            listParamPMM.append(aParam_PMM)
+        strparamValue = ''
+        if len(list(ListeTupleToConsider)) == 1:
+            strparamValue = aParam_PMM.get_abcde_Str()
+    
+
+    # pour les plots
+    data_dir      = os.path.normpath(os.path.join(racine, repobase))
+    plot_dir      = rf.set_dir(data_dir, 'Plot')
+    aPlot         = Plots(plot, plot_dir, strparamValue, indStartPredict, with2sigma=with2sigma)
+
+    listResults = []
+    with tqdm(total=len(listParamPMM)) as pbar:
+        with concurrent.futures.ProcessPoolExecutor() as executor:
+            
+            future_to_exp = {executor.submit(oneExperiment, aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot): aParam_PMM for i, aParam_PMM in enumerate(listParamPMM)}
+            for future in concurrent.futures.as_completed(future_to_exp):
+                aParam_PMM = future_to_exp[future]
+                try:
+                    tupleResult = future.result()
+                    pbar.update(1)
+                except Exception as exc:
+                    print('%r generated an exception: %s' % (aParam_PMM, exc))
+                else:
+                    listResults.append(tupleResult)
+        
+    # On trie sur l'erreur de prédiction (second élement du tuple)
+    listResultsSorted = sorted(listResults, key=operator.itemgetter(1, 2, 0), reverse=True)
+    print('listResultsSorted=', listResultsSorted)
+    # sauvegarde sur le disque
+    prg_dir  = os.path.normpath(os.path.join(racine, 'prg'))
+    filename = os.path.join(prg_dir, 'listResultsSorted_'+str(gridsamples)+'.txt')
+    print('filename=', filename)
+    with open(filename, 'wt') as f:
+        for item in listResultsSorted:
+            # write each item on a new line
+            f.write("%s\n" % ', '.join([str(i) for i in item]))

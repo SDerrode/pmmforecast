@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import os
-import numpy as np
+import argparse
 
 EPS = 1E-15
 
@@ -11,10 +11,18 @@ def addParseToParser(parser, listOptions):
     # options toujours disponibles
     parser.add_argument('--verbose', action='store', type=int, choices=range(0, 3), default=1, dest='verbose',
                 help='set the verbose level (from 0 to 2)')
-    parser.add_argument('--plot', action='store', type=int, choices=range(0, 4), default=1, dest='plot',
-                help='set the graphic plot level (from 0-no plot to 3-sample individual plots)')
+    parser.add_argument('--plot', action='store_true', dest='plot', 
+                        help="Save plots on disk")
 
     for o in listOptions:
+
+        if o == 'seuilPredict':
+            parser.add_argument('--seuilPredict', action='store', type=float, default=0.01, dest='seuilPredict',
+                        help='set the predict threshold (default:0.01)')
+        
+        if o == 'gridsamples':
+            parser.add_argument('--gridsamples', action='store', type=int, default=0, dest='gridsamples',
+                        help='set the number of grid samples (0, 5, 11, 21, 31, ... default:0)')
         
         if o == 'repobase':
             parser.add_argument('--repobase', action='store', default='./data', dest='repobase', 
@@ -26,20 +34,15 @@ def addParseToParser(parser, listOptions):
                         help='set the number of sample to process (default : 100)')
         
         if o == 'indStartPredict':
-            parser.add_argument('--indStartPredict', action='store', type=int, default=90, dest='indStartPredict',
-                        help='set the index to start the prediction. Should be <= nbsamples (default : 90)')
+            parser.add_argument('--indStartPredict', action='store', type=int, default=10, dest='indStartPredict',
+                        help='set the index to start the prediction (default : 10)')
         
         if o == 'nbExp':
             parser.add_argument('--nbExp', action='store', type=int, default=1, dest='nbExp',
                         help='set the number of sample to process (default : 1)')
-            
-        if o == 'saveFigures':
-            parser.add_argument('--saveFigures', action='store_true', dest='saveFigures', 
-                        help='Save figures on disk (else show them)')
-            continue
 
-        if o == 'without2sigma':
-            parser.add_argument('--without2sigma', action='store_true', dest='without2sigma', 
+        if o == 'with2sigma':
+            parser.add_argument('--with2sigma', action='store_true', dest='with2sigma', 
                         help="Don't show confidence intervals on trajectory plots")
             continue
     

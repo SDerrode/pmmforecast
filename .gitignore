@@ -14,6 +14,8 @@ prg/*.png
 prg/*.txt
 docs/mcsi20232023_detailcalculs/Figures/*.png
 
+SAVE/
+
 ######################### PYTHON FILES
 LATEX
 ## Core latex/pdflatex auxiliary files:

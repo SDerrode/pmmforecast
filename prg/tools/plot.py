@@ -4,191 +4,212 @@
 import os
 import numpy  as np
 
-import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator
+import warnings
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore",category=DeprecationWarning)
+    import matplotlib.pyplot as plt
 
+from matplotlib.ticker      import MaxNLocator
 from settings.plot_settings import *
 
-def PlotInstantRatio(plot_dir, string, indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstant, PMM_HMM_HMM_tabMSEInstant):
-    
-    nbExp, nbsamples = PMM_PMM_PMM_tabMSEInstant.shape
+class Plots:
 
-    PMM_PMM_PMM_tabMeanMSEInstant = np.mean(PMM_PMM_PMM_tabMSEInstant, axis=0)
-    PMM_HMM_HMM_tabMeanMSEInstant = np.mean(PMM_HMM_HMM_tabMSEInstant, axis=0)
-    ratio_PMM_HMM = [b/a for a, b in zip(PMM_PMM_PMM_tabMeanMSEInstant, PMM_HMM_HMM_tabMeanMSEInstant)]
-    
-    trange = range(len(PMM_PMM_PMM_tabMeanMSEInstant))
-    fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
-    ax.plot(trange, ratio_PMM_HMM, label='Ratio PMM/HMM', color='k', linewidth=0.5)
-    ax.axvline(indStartPredict, 0., 1., color='m', linewidth=1, linestyle='dashed')
-    # if indStartPredict<=trange[-1]:
-    #     ax.annotate('k=0', xy = (indStartPredict, -0.065), ha='center', annotation_clip=False, color='m')
-    ax.axhline(1.0, 0., 1., color='k', linewidth=0.5, linestyle='dashed')
-    ax.set_xlim([trange[0], trange[-1]])
-    
-    # fill the 2 regions
-    one1 = np.ones(shape=(indStartPredict+1))
-    ax.fill_between(trange[0:indStartPredict+1], one1, ratio_PMM_HMM[0:indStartPredict+1], facecolor=colorcycle[2], alpha=0.2, label='filled region (filter)')
-    text = np.round(np.mean(ratio_PMM_HMM[0:indStartPredict+1]-one1), 3)
-    ax.annotate(text, xy = ((indStartPredict-1)/nbsamples, 0.9), xycoords='axes fraction', ha='center', color=colorcycle[2], bbox=dict(boxstyle="square", fc=colorcycle[2], alpha=0.2, ec="k", lw=1))
-    one2 = np.ones(shape=(nbsamples-indStartPredict))
-    ax.fill_between(trange[indStartPredict:], one2, ratio_PMM_HMM[indStartPredict:], facecolor=colorcycle[3], alpha=0.2, label='filled region (predict)')
-    text = np.round(np.mean(ratio_PMM_HMM[indStartPredict:]-one2), 3)
-    ax.annotate(text, xy = ((indStartPredict+2)/nbsamples, 0.9), xycoords='axes fraction', ha='center', color=colorcycle[3], bbox=dict(boxstyle="square", fc=colorcycle[3], alpha=0.2, ec="k", lw=1))
+    def __init__(self, plot, plot_dir, strparamValue, indStartPredict=10E100, with2sigma=True, nbExp=-1):
 
-    
-    ax.legend()
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    plt.subplots_adjust(top=0.85)
-    plt.title('Instantaneous MSE ration between PMM and HMM', y=1.15, fontsize=BIGGER_SIZE)
-    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
-    
-    fullnamefig = os.path.join(plot_dir, string+f'_{nbsamples}_'+str(nbExp)+'.png',)
-    plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
-    plt.close()
+        self.plot            = plot
+        self.plot_dir        = plot_dir
+        self.strparamValue   = strparamValue
+        self.indStartPredict = indStartPredict
+        self.nbExp           = nbExp
+        self.with2sigma   = with2sigma
+
+    def __fillTwoRegions(self, ax, Tab):
+        nbsamples = Tab.shape[0]
+        trange    = range(nbsamples)
+        
+        zero1 = np.zeros(shape=(min(nbsamples, self.indStartPredict+1)))
+        ax.fill_between(trange[0:self.indStartPredict+1], zero1, Tab[0:self.indStartPredict+1], facecolor=colorcycle[2], alpha=0.1)
+        text = np.round(np.sum(Tab[0:self.indStartPredict+1]), 3)
+        ax.annotate(text, xy = ((min(self.indStartPredict, nbsamples))-1, 0.), xycoords='data', \
+            ha='right', color=colorcycle[2], bbox=dict(boxstyle="square", fc=colorcycle[2], alpha=0.1, ec="k", lw=1))
+        
+        if self.indStartPredict+1<=nbsamples:
+            zero2 = np.zeros(shape=(nbsamples-self.indStartPredict))
+            ax.fill_between(trange[self.indStartPredict:], zero2, Tab[self.indStartPredict:], facecolor=colorcycle[3], alpha=0.1)
+            text = np.round(np.sum(Tab[self.indStartPredict:]), 3)
+            ax.annotate(text, xy = ((min(self.indStartPredict, nbsamples))+1, 0.), xycoords='data', \
+                ha='left', color=colorcycle[3], bbox=dict(boxstyle="square", fc=colorcycle[3], alpha=0.1, ec="k", lw=1))
+
+    def __drawNum(self, ax, listefichiers, mean_numerical_str, std_numerical_str=None, color=0):
+
+        maxinum = 0
+        for i, filename in enumerate(listefichiers):
+            nbExp   = int(os.path.splitext(filename)[0].split('_')[-1])
+            f       = open(filename, 'rb')
+            npzfile = np.load(f)
+            mean_numerical = npzfile[mean_numerical_str]
+            if std_numerical_str!=None:
+                std_numerical  = npzfile[std_numerical_str]
+            maxinum = max(maxinum, max(mean_numerical))
+            trange  = range(mean_numerical.shape[0])
+            ax.plot(trange, mean_numerical,  label='Numerical - '+str(nbExp)+' Exp',  color=colorcycle[color], linewidth=1, linestyle='dashed')
+            if std_numerical_str!=None and self.with2sigma:
+                miniStd = mean_numerical[trange]-2.*std_numerical[trange]
+                maxiStd = mean_numerical[trange]+2.*std_numerical[trange]
+                ax.fill_between(trange, miniStd, maxiStd, alpha=0.1, color=colorcycle[color], linewidth=0.5, label=r'$\pm 2 \sigma$')
+
+            f.close()
+        return maxinum
+
+    def __openFigure(self, nbsamples):
+        trange  = range(0, nbsamples)
+        fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
+        ax.set_xlim([trange[0], trange[-1]])
+        return nbsamples, trange, ax
+
+    def __closeFigure(self, ax, title, fullnamefig):
+        ax.legend()
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        plt.subplots_adjust(top=0.85)
+        plt.title(title, y=1.15, fontsize=BIGGER_SIZE)
+        plt.suptitle('Original model: '+self.strparamValue, fontsize=MEDIUM_SIZE)
+        plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
+        plt.close()
+
+    def __plotk0line(self, ax, trange, nbsamples):
+        ax.axvline(self.indStartPredict, 0., 1., color='m', linewidth=1, linestyle='dashed')
+        if self.indStartPredict<=trange[-1]:
+            ax.annotate('k=0', xy = (self.indStartPredict/nbsamples, -0.03), xycoords = 'axes fraction', \
+                          ha='center', va='center', annotation_clip=False, color='m')
+
+    def PlotInstant_ThMSE(self, string, mean_numerical, std_numerical, thMSE, listefichiers, color):
+        if not self.plot: return
+
+        # open figure
+        nbsamples, trange, ax = self.__openFigure(thMSE.shape[0])
+
+        # Dessin des approx numériques en fonction du nombre d'expériences pour calculer la moyenne
+        maxinum = self.__drawNum(ax, listefichiers, mean_numerical, std_numerical, color)
+        # ax.set_ylim([-0.1, max(maxinum, max(thMSE))])
+        # ax.set_ylim([0.95, max(maxinum, max(thMSE))])
+
+        # Dessin du théorique
+        ax.plot(trange, thMSE,  label='Theoretical', linewidth=1, alpha=0.2, color=colorcycle[color])
+        ax.axhline(1., 0, 1, color='k', linewidth=0.5, linestyle='dashed')
+        self.__plotk0line(ax, trange, nbsamples)
+
+        # fill the 2 regions
+        self.__fillTwoRegions(ax, thMSE)
+
+        # close figure
+        title       = 'Computation of theoretical MSE for ' + string.split('_')[1]+'\nComparison with numerical estimation'
+        fullnamefig = os.path.join(self.plot_dir, string+f'_{nbsamples}_{self.indStartPredict}.png')
+        self.__closeFigure(ax, title, fullnamefig)
+
+    def PlotInstantDiff_ThMSE(self, string, strdata, diffTh_PMM_HMM, listefichiers=[]):
+        if not self.plot: return
+
+        # open figure
+        nbsamples, trange, ax = self.__openFigure(diffTh_PMM_HMM.shape[0])
+
+        # Dessin des approx numériques en fonction du nombre d'expériences pour calculer la moyenne
+        maxinum = self.__drawNum(ax, listefichiers, strdata)
+
+        # Dessin du théorique
+        ax.plot(trange, diffTh_PMM_HMM,  label='Theoretical',  color='k', linewidth=1,  alpha=0.2)
+        self.__plotk0line(ax, trange, nbsamples)
+
+        # fill the 2 regions
+        self.__fillTwoRegions(ax, diffTh_PMM_HMM)
+
+        # close figure
+        title       = r'Computation of $E\left[ \left|\left| E_{\text{PMM}}\left[X_{n+k} \left| Y_1^n\right.\right] - E_{\text{HMM}}\left[X_{n+k} \left| Y_1^n\right. \right]\right|\right|^2\right]$'+'\nComparison with numerical estimation'
+        fullnamefig = os.path.join(self.plot_dir, string+f'_{nbsamples}_{self.indStartPredict}.png')
+        self.__closeFigure(ax, title, fullnamefig)
+
+    def PlotInstantDiff_NumMSE(self, string, tabInstantDiffMSE):
+        if not self.plot: return
+
+        # open figure
+        nbsamples, trange, ax = self.__openFigure(tabInstantDiffMSE.shape[0])
+        
+        # draws
+        ax.plot(trange, tabInstantDiffMSE, label='Diff MSE HMM-PMM', color='k', linewidth=1, linestyle='dashed')
+        self.__plotk0line(ax, trange, nbsamples)
+        
+        # close figure
+        title       = 'Empirical MSE Difference between PMM and HMM'
+        fullnamefig = os.path.join(self.plot_dir, string+f'_{nbsamples}_{self.indStartPredict}_'+str(self.nbExp)+'.png')
+        self.__closeFigure(ax, title, fullnamefig)
 
 
-def PlotInstant(plot_dir, string, indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstant, PMM_PMM_HMM_tabMSEInstant, PMM_HMM_HMM_tabMSEInstant):
-    
-    nbExp, nbsamples = PMM_PMM_PMM_tabMSEInstant.shape
+    def PlotInstant_NumMSE(self, string, PMM_PMM_tabMeanMSEInstant, PMM_PMM_tabStdMSEInstant, PMM_HMM_tabMeanMSEInstant, PMM_HMM_tabStdMSEInstant):
+        if not self.plot: return
+        
+        # open figure
+        nbsamples, trange, ax = self.__openFigure(PMM_PMM_tabMeanMSEInstant.shape[0])
+        # ax.set_ylim([0, max(max(PMM_PMM_tabMeanMSEInstant), max(PMM_HMM_tabMeanMSEInstant))])
+        
+        # draws
+        ax.plot(trange, PMM_HMM_tabMeanMSEInstant, label='PMM simul, HMM filter and predict', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
+        if self.with2sigma:
+            miniStd = PMM_HMM_tabMeanMSEInstant[trange]-2.*PMM_HMM_tabStdMSEInstant
+            maxiStd = PMM_HMM_tabMeanMSEInstant[trange]+2.*PMM_HMM_tabStdMSEInstant
+            ax.fill_between(trange, miniStd, maxiStd, alpha=0.1, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma$')
+        
+        ax.plot(trange, PMM_PMM_tabMeanMSEInstant, label='PMM simul, filter and predict', color=colorcycle[1], linewidth=1.0, linestyle='dashed')
+        if self.with2sigma:
+            miniStd = PMM_PMM_tabMeanMSEInstant[trange]-2.*PMM_PMM_tabStdMSEInstant
+            maxiStd = PMM_PMM_tabMeanMSEInstant[trange]+2.*PMM_PMM_tabStdMSEInstant
+            ax.fill_between(trange, miniStd, maxiStd, alpha=0.1, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma$')
+            
+        # ax.axhline(1., 0, 1, color='k', linewidth=1, linestyle='dashed')
+        self.__plotk0line(ax, trange, nbsamples)
 
-    PMM_PMM_PMM_tabMeanMSEInstant = np.mean(PMM_PMM_PMM_tabMSEInstant, axis=0)
-    PMM_PMM_HMM_tabMeanMSEInstant = np.mean(PMM_PMM_HMM_tabMSEInstant, axis=0)
-    PMM_HMM_HMM_tabMeanMSEInstant = np.mean(PMM_HMM_HMM_tabMSEInstant, axis=0)
-    
-    trange = range(len(PMM_PMM_PMM_tabMeanMSEInstant))
-    fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
-    
-    ax.plot(trange, PMM_PMM_PMM_tabMeanMSEInstant, label='PMM simul, PMM filter, PMM predict', color=colorcycle[1], linewidth=1.0, linestyle='dashed')
-    ax.plot(trange, PMM_PMM_HMM_tabMeanMSEInstant, label='PMM simul, PMM filter, HMM predict', color=colorcycle[2], linewidth=1.0, linestyle='dotted')
-    ax.plot(trange, PMM_HMM_HMM_tabMeanMSEInstant, label='PMM simul, HMM filter, HMM predict', color=colorcycle[3], linewidth=1.0, linestyle='dashdot')
-    ax.axvline(indStartPredict, 0., 1., color='m', linewidth=1, linestyle='dashed')
-    if indStartPredict<=trange[-1]:
-        ax.annotate('k=0', xy = (indStartPredict, -0.065), ha='center', annotation_clip=False, color='m')
-    ax.axhline(1.0, 0., 1., color='k', linewidth=0.5, linestyle='dashed')
-    
-    ax.set_xlim([trange[0], trange[-1]])
-    ax.set_ylim([0, 1.2])
-    ax.legend()
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    plt.subplots_adjust(top=0.85)
-    plt.title('Mean instantaneous MSE', y=1.15, fontsize=BIGGER_SIZE)
-    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
-    
-    fullnamefig = os.path.join(plot_dir, string+f'_{nbsamples}_'+str(nbExp)+'.png',)
-    plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
-    plt.close()
+        # close figure
+        title       = 'Mean instantaneous MSE'
+        fullnamefig = os.path.join(self.plot_dir, string+f'_{nbsamples}_{self.indStartPredict}_'+str(self.nbExp)+'.png')
+        self.__closeFigure(ax, title, fullnamefig)
 
-def PlotX(tab, dictFigure, strparam, strparamValue):
+    def PlotX(self, filename, titleFigure, tabFilterPredict, msefilter, msepredict):
+        if not self.plot: return
 
-    nbsample, nbcols = tab.shape
+        x      = tabFilterPredict[:, 0]
+        y      = tabFilterPredict[:, 1]
+        Esp    = tabFilterPredict[:, 2]
+        sigma2 = tabFilterPredict[:, 3]
 
-    x             = tab[:, 0]
-    y             = tab[:, 1]
-    xfilter       = []
-    sigma2filter  = []
-    xpredict      = []
-    sigma2predict = []
-    if nbcols >= 4: # alors il y a filtrage
-        xfilter       = tab[:, 2]
-        sigma2filter  = tab[:, 3]
-    if nbcols >= 6 :# alors il y a prediction
-        xpredict      = tab[:, 4]
-        sigma2predict = tab[:, 5]
-
-    trange = dictFigure['tWindow']
-    fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
-    ax.plot(trange, x[trange],       label='Simulated x', color=colorcycle[0], linewidth=1.0, linestyle='dashed')
-    ax.axhline(0., 0, 1, color='k', linewidth=0.5, linestyle='dashed')
-    if len(xfilter)>0:
-        ax.plot(trange, xfilter[trange], label=r'$\text{E}\left[ X_n \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0, linestyle='dotted')
-        if not dictFigure['without2sigma']:
-            miniStd = xfilter[trange]-2.*np.sqrt(sigma2filter[trange])
-            maxiStd = xfilter[trange]+2.*np.sqrt(sigma2filter[trange])
-            ax.fill_between(trange, miniStd, maxiStd, alpha=0.2, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_n \left  | \mathbb{y}_1^n \right.\right]$')
-        if dictFigure['msefilter'] != None:
-            text = 'MSE filter='+'{}'.format(round(dictFigure['msefilter'], 3))
+        # open figure
+        nbsamples, trange, ax = self.__openFigure(tabFilterPredict.shape[0])
+        
+        ax.plot(trange, x[trange], label='Simulated x', color=colorcycle[0], linewidth=1.0, linestyle='dashed')
+        ax.axhline(0., 0, 1, color='k', linewidth=0.5, linestyle='dashed')
+        self.__plotk0line(ax, trange, nbsamples)
+        
+        trangeFilter = range(0, min(self.indStartPredict+1, nbsamples))
+        ax.plot(trangeFilter, Esp[trangeFilter], label=r'$\text{E}\left[ X_n \left  | \mathbf{y}_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0, linestyle='dotted')
+        if self.with2sigma:
+            miniStd = Esp[trangeFilter]-2.*np.sqrt(sigma2[trangeFilter])
+            maxiStd = Esp[trangeFilter]+2.*np.sqrt(sigma2[trangeFilter])
+            ax.fill_between(trangeFilter, miniStd, maxiStd, alpha=0.1, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_n \left  | \mathbf{y}_1^n \right.\right]$')
+        if msefilter != None:
+            text = 'MSE filter='+'{}'.format(round(msefilter, 3))
             ax.annotate(text, xy = (0.9, 0.1), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
-    if len(xpredict)>0:
-        trangePredict = trange[dictFigure['indStartPredict']:]
-        ax.plot(trangePredict, xpredict[trangePredict], label=r'$\text{E}\left[ X_{n+k} \left  | \mathbb{y}_1^n \right.\right]$', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
-        ax.axvline(dictFigure['indStartPredict'], 0., 1., color='m', linewidth=1, linestyle='dashed')
-        if dictFigure['indStartPredict']/trange[-1]<1.:
-            ax.annotate('k=0', xy = (dictFigure['indStartPredict']/trange[-1], -0.065), xycoords='axes fraction',  ha='center', annotation_clip=False, color='m')
-        if not dictFigure['without2sigma']:
-            miniStd = xpredict[trangePredict]-2.*np.sqrt(sigma2predict[trangePredict])
-            maxiStd = xpredict[trangePredict]+2.*np.sqrt(sigma2predict[trangePredict])
-            ax.fill_between(trangePredict, miniStd, maxiStd, alpha=0.2, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_{n+k} \left  | \mathbb{y}_1^n \right.\right]$')
-        if dictFigure['msepredict'] != None:
-            text = 'MSE predict='+'{}'.format(round(dictFigure['msepredict'], 3))
+        
+        if self.indStartPredict<=trange[-1]:
+            trangePredict = range(min(self.indStartPredict+1, nbsamples)-1, nbsamples)
+            ax.plot(trangePredict, Esp[trangePredict], label=r'$\text{E}\left[ X_{n+k} \left  | \mathbf{y}_1^n \right.\right]$', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
+            text = 'MSE predict='+'{}'.format(round(msepredict, 3))
             ax.annotate(text, xy = (0.9, 1.0), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
+            if self.with2sigma:
+                miniStd = Esp[trangePredict]-2.*np.sqrt(sigma2[trangePredict])
+                maxiStd = Esp[trangePredict]+2.*np.sqrt(sigma2[trangePredict])
+                ax.fill_between(trangePredict, miniStd, maxiStd, alpha=0.1, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_{n+k} \left  | \mathbf{y}_1^n \right.\right]$')
+            
+        # close figure
+        fullnamefig = os.path.join(self.plot_dir, filename)
+        self.__closeFigure(ax, titleFigure, fullnamefig)
 
-    ax.set_xlim([trange[0], trange[-1]])
-    ax.legend()
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    plt.subplots_adjust(top=0.85)
-    plt.title(dictFigure['title'], y=1.15, fontsize=BIGGER_SIZE)
-    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
-    if not dictFigure['save']:
-        plt.show()
-    else:
-        fullnamefig = os.path.join(dictFigure['plot_dir'], dictFigure['filename'])
-        plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
-    plt.close()
-
-def PlotXY(tab, dictFigure):
-
-    nbsample, nbcols = tab.shape
-    
-    x             = tab[:, 0]
-    y             = tab[:, 1]
-    xfilter       = []
-    sigma2filter  = []
-    xpredict      = []
-    sigma2predict = []
-    if nbcols >= 4: # alors il y a filtrage
-        xfilter       = tab[:, 2]
-        sigma2filter  = tab[:, 3]
-    if nbcols >= 6 :# alors il y a prediction
-        xpredict      = tab[:, 4]
-        sigma2predict = tab[:, 5]
-
-    trange = dictFigure['tWindow']
-    fig, ax = plt.subplots(2, 1, figsize=(6,4), facecolor=facecolor, sharex=True)
-    ax[0].plot(trange, y[trange], label='Simulated y', color='g', linewidth=1.0)
-    ax[1].plot(trange, x[trange],       label='Simulated x', linewidth=1.0)
-    if len(xfilter)>0:
-        ax[1].plot(trange, xfilter[trange], label='Filtered x',  linewidth=1.0)
-        if not dictFigure['without2sigma']:
-            miniStd = xfilter[trange]-2.*np.sqrt(sigma2filter[trange])
-            maxiStd = xfilter[trange]+2.*np.sqrt(sigma2filter[trange])
-            ax[1].fill_between(trange, miniStd, maxiStd, alpha=0.2, color='orange', linewidth=0.5, label=r'$\pm 2 \sigma$')
-        if dictFigure['msefilter'] != None:
-            text = 'MSE filter='+'{}'.format(round(dictFigure['msefilter'], 3))
-            ax[1].annotate(text, xy = (0.9, 0.1), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
-    if len(xpredict)>0:
-        trangePredict = trange[dictFigure['indStartPredict']:]
-        ax[1].plot(trangePredict, xpredict[trangePredict], label='Predicted x',  linewidth=1.0)
-        if not dictFigure['without2sigma']:
-            miniStd = xpredict[trangePredict]-2.*np.sqrt(sigma2predict[trangePredict])
-            maxiStd = xpredict[trangePredict]+2.*np.sqrt(sigma2predict[trangePredict])
-            ax[1].fill_between(trangePredict, miniStd, maxiStd, alpha=0.2, color='green', linewidth=0.5, label=r'$\pm 2 \sigma$')
-        if dictFigure['msepredict'] != None:
-            text = 'MSE predict='+'{}'.format(round(dictFigure['msepredict'], 3))
-            ax[1].annotate(text, xy = (0.9, 1.0), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
-
-    ax[0].set_xlim([trange[0], trange[-1]])
-    ax[1].set_xlim([trange[0], trange[-1]])
-    ax[0].legend()
-    ax[1].legend()
-    ax[1].xaxis.set_major_locator(MaxNLocator(integer=True))
-    fig.suptitle(dictFigure['title'], fontsize='xx-large')
-    if not dictFigure['save']:
-        plt.show()
-    else:
-        fullnamefig = os.path.join(dictFigure['plot_dir'], dictFigure['filename'])
-        plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
-    plt.close()
 
 if __name__ == "__main__":
     

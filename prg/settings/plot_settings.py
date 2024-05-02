@@ -4,7 +4,7 @@
 import matplotlib
 import matplotlib.pyplot as plt
 
-dpi       = 250
+dpi       = 150
 facecolor = '#AAAAAA'
 colorcycle = plt.rcParams['axes.prop_cycle'].by_key()['color']
 

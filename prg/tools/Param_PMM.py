@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import os
+import sys
+import path
+import pickle
+
+# directory reach
+directory = path.Path(__file__) #.absolute()
+# setting path
+sys.path.append(directory.parent.parent)
+
+import typing
+
+import numpy as np
+import scipy as sc
+from numpy import linalg as LA
+
+import warnings
+warnings.filterwarnings('error')
+
+import pprint
+pp = pprint.PrettyPrinter(width=40)
+
+from settings.parser    import EPS
+
+# classe gérant la matrice de corrélation d'un PMM
+# cas particulier de moyennes nulles, de variances unités et de signaux 1D
+class Param_PMM:
+
+    def __init__(self, a: float, b: float, c: float, d: float, e: float) -> None:
+
+        self.__a = a
+        self.__b = b
+        self.__c = c
+        self.__d = d
+        self.__e = e
+
+        self.__ModeleOK = True
+
+        # impossible a cause  des calculs $Q_2^{-1}$ (on doit diviser par $1-b^2$)
+        if self.__b == 1. or self.__b == -1.:
+             self.__ModeleOK = False
+             return
+        # impossible pour le calcul MSE car cela entraine $alpha_3=beta_3=0$ 
+        if self.__c == 1. or self.__c == -1.:
+             self.__ModeleOK = False
+             return 
+        
+        # modele PMM
+        self.__ModeleOK = self.__set_Gamma()
+        if self.__ModeleOK == False:
+            return
+        self.__set_initial_law()
+        self.__set_noiseUV()
+        self.__set_A_BBt()
+
+    def get_b(self) -> float:
+        return self.__b
+    def get_Gamma(self) -> np.ndarray:
+        return self.__Gamma
+    def get_A(self) -> np.ndarray:
+        return self.__A
+    def get_B(self) -> np.ndarray:
+        return self.__B
+    def get_BBt(self) -> np.ndarray:
+        return self.__BBt
+    def get_Mu0(self) -> np.ndarray:
+        return self.__Mu0
+    def get_Gamma0(self) -> np.ndarray:
+        return self.__Gamma0
+    def get_MuNoise(self) -> np.ndarray:
+        return self.__MuNoise
+    def get_GammaNoise(self) -> np.ndarray:
+        return self.__GammaNoise
+    def get_alpha_3(self):
+        return self.__A[1, 0]
+    def get_beta_3(self):
+        return self.__BBt[1, 1]
+
+    # generateur calculant la puissance kieme de la matrice A
+    def powerAg(self, nb : int) -> np.ndarray:
+        # le premier
+        A = self.__A.copy()
+        yield A
+        # les suivants
+        for i in range(1, nb):
+            A = A.dot(self.__A)
+            yield A
+
+    def is_GammaOK(self):
+        return self.__ModeleOK
+    def is_MatCov_HMM(self) -> bool:
+        return self.__check_if_HMM()
+    def get_abcde_Str(self) -> str :
+        return f'a={round(self.__a,2)}, b={round(self.__b,2)}, c={round(self.__c,2)}, d={round(self.__d,2)}, e={round(self.__e, 2)}'
+    def get_abcde(self) -> tuple[float, float, float, float, float] :
+        return self.__a, self.__b, self.__c, self.__d, self.__e
+    def __set_Gamma(self) -> bool:
+        self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
+        return self.__check_CovMatrix()
+    def __set_initial_law(self) -> None:
+        self.__Mu0    = np.array([0., 0.])
+        self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1]])
+    def __set_noiseUV(self) -> None:
+        self.__MuNoise    = np.array([0., 0.])
+        self.__GammaNoise = np.array([[1., 0.], [0., 1.]])
+
+    def __set_A_BBt(self) -> None:
+        if not self.__ModeleOK: return
+        
+        Q1 = np.array([[self.__a, self.__e],[self.__d, self.__c]])
+        Q2 = np.array([[1., self.__b],[self.__b, 1.]])
+        
+        # A matrix
+        try:
+            self.__A = Q1.dot(sc.linalg.inv(Q2, check_finite=True))
+        except LA.LinAlgError as inst: # singular matrix
+            self.__ModeleOK = False
+            return
+        except Warning:
+            self.__ModeleOK = False
+            return
+        
+        # BBt matrix
+        self.__BBt = Q2 - self.__A.dot(Q1.T)
+        
+        # B matrix
+        try:
+            self.__B, err = sc.linalg.sqrtm(self.__BBt, disp=False)
+            if err > EPS:
+                self.__ModeleOK = False
+                return
+        except Warning:
+            self.__ModeleOK = False
+            return
+
+    def __check_if_HMM(self) -> bool:
+        if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b and self.__e == self.__a*self.__b: 
+            return True
+        return False
+
+    def __check_CovMatrix(self) -> bool:
+        w, v = np.linalg.eig(self.__Gamma)
+        if np.all(np.logical_not(np.iscomplex(w))) == False or np.all(w>0.) == False:
+            return False
+        return True
+
+    def __repr__(self) -> str:
+        S ='MatCov = ' + pp.pformat(self.__Gamma) + '\nA = ' + pp.pformat(self.__A) + '\nBBT = ' + pp.pformat(self.__BBt)
+        return S
+
+
+# classe gérant un générateur de models PMM (sous forme de liste de leur 5 parametres : a, b, c, d, e)
+class Generator_Param_PMM:
+
+    def __init__(self, filename=None, param=(None, None, None, None, None), paramsetnumber=None):
+        self.filename       = filename
+        self.param          = param
+        self.paramsetnumber = paramsetnumber
+
+    def get_nbProcessedModels(self) -> int: 
+        if self.param != (None, None, None, None, None):
+            return 1
+        elif self.paramsetnumber != None:
+            return 1
+        elif self.filename != None:
+            with open(self.filename, 'rb') as f:
+                dicoPickle = pickle.load(f)
+            return len(dicoPickle['ListeTupleOK'])
+        else:
+            return 0
+
+
+    def __paramset(self):
+        a, b, c, d, e = 0., 0., 0., 0., 0.
+        if self.paramsetnumber==0:
+            a, b    = 0.9, -0.2
+            c, d, e = a*b*b, a*b, a*b-0.4
+        elif self.paramsetnumber==1:
+            a, b    = 0.9, -0.2
+            c, d, e = a*b*b, a*b-0.2, a*b-0.4
+        return a, b, c, d, e
+    
+    def getnextparams(self):
+
+        if self.param != (None, None, None, None, None):
+            # print('self.param=', self.param)
+            yield Param_PMM(*(self.param))
+        elif self.paramsetnumber != None:
+            # print('self.__paramset()=', self.__paramset())
+            yield Param_PMM(*(self.__paramset()))
+        elif self.filename != None:
+            with open(self.filename, 'rb') as f:
+                dicoPickle = pickle.load(f)
+            ListeTupleOK = dicoPickle['ListeTupleOK']
+            # print('len ListeTupleOK=', len(ListeTupleOK))
+            for i in range(len(ListeTupleOK)-1):
+                yield Param_PMM(*(ListeTupleOK[i]))
+            yield Param_PMM(*(ListeTupleOK[-1]))
+        else:
+            yield none
+
+
+if __name__ == '__main__':
+
+    """
+    /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 prg/tools/Param_PMM.py
+    """
+
+    racine   = ''
+    repobase = './data'
+    data_dir   = os.path.join(os.path.join(racine, repobase))
+    
+    ###################################################################
+    # Utilisation avec un jeu de paramètres
+    iParamPMM    = Generator_Param_PMM(paramsetnumber=0) 
+    geniParamPMM = iParamPMM.getnextparams()
+    aParam_PMM   = next(geniParamPMM)
+
+    pp.pprint(aParam_PMM.get_A())
+    print('HMM ? ', aParam_PMM.is_MatCov_HMM())
+    print(aParam_PMM.get_abcde())
+    print(aParam_PMM.get_Mu0().shape)
+    print(aParam_PMM.get_Gamma0().shape)
+    
+    a, b, c, d, e = aParam_PMM.get_abcde()
+    iParamHMM    = Generator_Param_PMM(param=(a, b, a*b*b, a*b, a*b))
+    geniParamHMM = iParamHMM.getnextparams()
+    aParam_HMM   = next(geniParamHMM)
+    print(aParam_HMM)
+    print('HMM ? ', aParam_HMM.is_MatCov_HMM())
+
+    # ####################################################################
+    # # Utilisation avec un générateur de paramètres (depuis données lues dans un fichier)
+
+    # # Modele PMM avec generateur sur fichier de tuples
+    # pickle_dir = os.path.join(data_dir, 'Pickle')
+    # filename   = 'Acceptable_PMM_Param_5.pkl'
+    # # filename   = 'Acceptable_PMM_Param_11.pkl'
+    # # filename   = 'Acceptable_PMM_Param_21.pkl'
+
+    # fullfilename = os.path.join(pickle_dir, filename)
+    # iParamPMM    = Generator_Param_PMM(filename=fullfilename)
+    # geniParamPMM = iParamPMM.getnextparams()
+    # aParam_PMM   = next(geniParamPMM)
+    # while aParam_PMM != None:
+
+    #     #pp.pprint(aParam_PMM.get_A())
+    #     print('HMM ? ', aParam_PMM.is_MatCov_HMM())
+
+    #     # prochiane iteration
+    #     aParam_PMM = next(geniParamPMM)

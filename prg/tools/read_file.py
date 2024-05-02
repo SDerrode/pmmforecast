@@ -3,25 +3,14 @@
 
 import os
 import sys
-import re
-import pprint
-import math
 import path
-pp = pprint.PrettyPrinter(width=200)
-
-import pickle
 import shutil
 
 # directory reach
-directory = path.Path(__file__).abspath()
+directory = path.Path(__file__) #.absolute()
 # setting path
 sys.path.append(directory.parent.parent)
 
-import pandas as pd
-import numpy as np
-
-from settings.plot_settings import *
-from settings.constantes    import *
 
 
 def set_dir(repo, file, destroy=False):
