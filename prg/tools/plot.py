@@ -9,8 +9,46 @@ from matplotlib.ticker import MaxNLocator
 
 from settings.plot_settings import *
 
+def PlotInstantRatio(plot_dir, string, indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstant, PMM_HMM_HMM_tabMSEInstant):
+    
+    nbExp, nbsamples = PMM_PMM_PMM_tabMSEInstant.shape
 
-def PlotInstant(plot_dir, string, indStartPredict, strparam, PMM_PMM_PMM_tabMSEInstant, PMM_PMM_HMM_tabMSEInstant, PMM_HMM_HMM_tabMSEInstant):
+    PMM_PMM_PMM_tabMeanMSEInstant = np.mean(PMM_PMM_PMM_tabMSEInstant, axis=0)
+    PMM_HMM_HMM_tabMeanMSEInstant = np.mean(PMM_HMM_HMM_tabMSEInstant, axis=0)
+    ratio_PMM_HMM = [b/a for a, b in zip(PMM_PMM_PMM_tabMeanMSEInstant, PMM_HMM_HMM_tabMeanMSEInstant)]
+    
+    trange = range(len(PMM_PMM_PMM_tabMeanMSEInstant))
+    fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=facecolor)
+    ax.plot(trange, ratio_PMM_HMM, label='Ratio PMM/HMM', color='k', linewidth=0.5)
+    ax.axvline(indStartPredict, 0., 1., color='m', linewidth=1, linestyle='dashed')
+    # if indStartPredict<=trange[-1]:
+    #     ax.annotate('k=0', xy = (indStartPredict, -0.065), ha='center', annotation_clip=False, color='m')
+    ax.axhline(1.0, 0., 1., color='k', linewidth=0.5, linestyle='dashed')
+    ax.set_xlim([trange[0], trange[-1]])
+    
+    # fill the 2 regions
+    one1 = np.ones(shape=(indStartPredict+1))
+    ax.fill_between(trange[0:indStartPredict+1], one1, ratio_PMM_HMM[0:indStartPredict+1], facecolor=colorcycle[2], alpha=0.2, label='filled region (filter)')
+    text = np.round(np.mean(ratio_PMM_HMM[0:indStartPredict+1]-one1), 3)
+    ax.annotate(text, xy = ((indStartPredict-1)/nbsamples, 0.9), xycoords='axes fraction', ha='center', color=colorcycle[2], bbox=dict(boxstyle="square", fc=colorcycle[2], alpha=0.2, ec="k", lw=1))
+    one2 = np.ones(shape=(nbsamples-indStartPredict))
+    ax.fill_between(trange[indStartPredict:], one2, ratio_PMM_HMM[indStartPredict:], facecolor=colorcycle[3], alpha=0.2, label='filled region (predict)')
+    text = np.round(np.mean(ratio_PMM_HMM[indStartPredict:]-one2), 3)
+    ax.annotate(text, xy = ((indStartPredict+2)/nbsamples, 0.9), xycoords='axes fraction', ha='center', color=colorcycle[3], bbox=dict(boxstyle="square", fc=colorcycle[3], alpha=0.2, ec="k", lw=1))
+
+    
+    ax.legend()
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    plt.subplots_adjust(top=0.85)
+    plt.title('Instantaneous MSE ration between PMM and HMM', y=1.15, fontsize=BIGGER_SIZE)
+    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
+    
+    fullnamefig = os.path.join(plot_dir, string+f'_{nbsamples}_'+str(nbExp)+'.png',)
+    plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
+    plt.close()
+
+
+def PlotInstant(plot_dir, string, indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstant, PMM_PMM_HMM_tabMSEInstant, PMM_HMM_HMM_tabMSEInstant):
     
     nbExp, nbsamples = PMM_PMM_PMM_tabMSEInstant.shape
 
@@ -35,13 +73,13 @@ def PlotInstant(plot_dir, string, indStartPredict, strparam, PMM_PMM_PMM_tabMSEI
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     plt.subplots_adjust(top=0.85)
     plt.title('Mean instantaneous MSE', y=1.15, fontsize=BIGGER_SIZE)
-    plt.suptitle(strparam, fontsize=MEDIUM_SIZE)
+    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
     
     fullnamefig = os.path.join(plot_dir, string+f'_{nbsamples}_'+str(nbExp)+'.png',)
     plt.savefig(fullnamefig, bbox_inches='tight', dpi=dpi, facecolor=facecolor)
     plt.close()
 
-def PlotX(tab, dictFigure, strparam):
+def PlotX(tab, dictFigure, strparam, strparamValue):
 
     nbsample, nbcols = tab.shape
 
@@ -90,7 +128,7 @@ def PlotX(tab, dictFigure, strparam):
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     plt.subplots_adjust(top=0.85)
     plt.title(dictFigure['title'], y=1.15, fontsize=BIGGER_SIZE)
-    plt.suptitle(strparam, fontsize=MEDIUM_SIZE)
+    plt.suptitle(strparam+'\n'+strparamValue, fontsize=MEDIUM_SIZE)
     if not dictFigure['save']:
         plt.show()
     else:

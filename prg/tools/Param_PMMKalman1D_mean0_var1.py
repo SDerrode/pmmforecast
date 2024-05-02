@@ -12,7 +12,10 @@ import typing
 
 import numpy as np
 import scipy as sc
-# np.set_printoptions(formatter={'float': "{0:0.2e}".format})
+from numpy import linalg as LA
+
+import warnings
+warnings.filterwarnings('error')
 
 import pprint
 pp = pprint.PrettyPrinter(width=40)
@@ -33,7 +36,7 @@ class Param_PMMKalman1D_mean0_var1:
         self.verbose = verbose
         
         # modele PMM
-        self.__set_Gamma()
+        self.__ModeleOK = self.__set_Gamma()
         self.__set_A_BBt()
         self.__set_initial_law()
         self.__set_noiseUV()
@@ -73,19 +76,24 @@ class Param_PMMKalman1D_mean0_var1:
             PSI = self.__A.dot(PSI.dot(np.transpose(self.__A))) + self.__BBt
             yield PSI[0, 0]
 
-
+    def is_GammaOK(self):
+        return self.__ModeleOK
     def is_MatCov_HMM(self) -> bool:
         return self.__check_if_HMM()
+    def get_abcde_Str(self) -> str :
+        return f'a={round(self.__Gamma[0,2],2)}, b={round(self.__Gamma[0,1],2)}, c={round(self.__Gamma[1,3],2)}, d={round(self.__Gamma[0,3],2)}, e={round(self.__Gamma[1,2], 2)}'
+        
     def get_abcde_Gamma(self) -> tuple[float, float, float, float, float] :
         return self.__Gamma[0,2], self.__Gamma[0,1], self.__Gamma[1,3], self.__Gamma[0,3], self.__Gamma[1,2]
 
-    def __set_Gamma(self) -> None:
+    def __set_Gamma(self) -> bool:
         self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
-        if not self.__check_CovMatrix():
-            print('Gamma matrix = ')
-            pp.pprint(self.__Gamma)
-            print('Gamma matrix is not a covariance matrix!')
-            exit(1)
+        return self.__check_CovMatrix()
+        # if not self.__check_CovMatrix():
+            # print('Gamma matrix = ')
+            # pp.pprint(self.__Gamma)
+            # print('Gamma matrix is not a covariance matrix!')
+            # exit(1)
             
     def __set_initial_law(self) -> None:
         self.__Mu0    = np.array([0., 0.])
@@ -95,17 +103,37 @@ class Param_PMMKalman1D_mean0_var1:
         self.__GammaNoise = np.array([[1., 0.], [0., 1.]])
 
     def __set_A_BBt(self) -> None:
+        if not self.__ModeleOK: return
         Q1 = np.array([[self.__a, self.__e],[self.__d, self.__c]])
         Q2 = np.array([[1., self.__b],[self.__b, 1.]])
-        self.__A      = Q1.dot(sc.linalg.inv(Q2,check_finite=True))
+        try:
+            self.__A      = Q1.dot(sc.linalg.inv(Q2, check_finite=True))
+        except LA.LinAlgError as inst: # singular matrix
+            self.__ModeleOK = False
+            return
+            # print(type(inst))    # the exception type
+            # print(inst.args)     # arguments stored in .args
+            # print(inst)
+            # input('attente')
+        except Warning:
+            self.__ModeleOK = False
+            return
+            # print('inv : Warning was raised as an exception!')
         self.__BBt    = Q2 - self.__A.dot(Q1.T)
-        self.__B, err = sc.linalg.sqrtm(self.__BBt, disp=False)
-        if err > EPS:
-            print('self.__BBt=', self.__BBt)
-            print('self.__B=', self.__B)
-            print('errestfloat=', errestfloat)
-            input('PB PB PB')
-
+        try:
+            self.__B, err = sc.linalg.sqrtm(self.__BBt, disp=False)
+            if err > EPS:
+                self.__ModeleOK = False
+            return
+                # print('self.__BBt=', self.__BBt)
+                # print('self.__B=', self.__B)
+                # print('errestfloat=', errestfloat)
+                # input('PB PB PB')
+        except Warning:
+            self.__ModeleOK = False
+            return
+            # print('sqrtm : Warning was raised as an exception!')
+        
 
     def __check_if_HMM(self) -> bool:
         a, b, c, d, e = self.get_abcde_Gamma()

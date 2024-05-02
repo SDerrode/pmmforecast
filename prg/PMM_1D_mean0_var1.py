@@ -118,7 +118,7 @@ class PMMKalman1D_mean0_var1:
 
 
 def Experiment(aPMMKalman1D_mean0_var1:PMMKalman1D_mean0_var1, paramSimul:Param_PMMKalman1D_mean0_var1, paramFilter:Param_PMMKalman1D_mean0_var1, paramPredict:Param_PMMKalman1D_mean0_var1, \
-                    nbsamples:int, indStartPredict:int, numExp:int, plot: bool, strparam:str, verbose: int) -> tuple[float, float]:
+                    nbsamples:int, indStartPredict:int, numExp:int, plot: bool, strparam:str, strparamValue:str, verbose: int) -> tuple[float, float]:
     
     strSimul   = 'PMM'
     if paramSimul.is_MatCov_HMM():   strSimul   = 'HMM'
@@ -145,7 +145,7 @@ def Experiment(aPMMKalman1D_mean0_var1:PMMKalman1D_mean0_var1, paramSimul:Param_
     #         'msefilter'       : None,
     #         'msepredict'      : None,
     #         'indStartPredict' : None}
-    #     PlotX(tabSimul, dictFigure, strparam)
+    #     PlotX(tabSimul, dictFigure, strparam, strparamValue)
     
     # # 3. Simulation and filtering of data according to the model
     # generatorFilter = aPMMKalman1D_mean0_var1.filterg(nbsamples, paramSimul=paramSimul, paramFilter=paramFilter)
@@ -165,7 +165,7 @@ def Experiment(aPMMKalman1D_mean0_var1:PMMKalman1D_mean0_var1, paramSimul:Param_
     #         'msefilter'       : mseFilter,
     #         'msepredict'      : None,
     #         'indStartPredict' : None}
-    #     PlotX(tabFilter, dictFigure, strparam)
+    #     PlotX(tabFilter, dictFigure, strparam, strparamValue)
 
     # 4. Simulation, filtering and prediction of data according to the model
     generatorPrediction = aPMMKalman1D_mean0_var1.predictg(nbsamples, indStartPredict, paramSimul=paramSimul, paramFilter=paramFilter, paramPredict=paramPredict)
@@ -195,8 +195,8 @@ def Experiment(aPMMKalman1D_mean0_var1:PMMKalman1D_mean0_var1, paramSimul:Param_
 
 if __name__ == '__main__':
     
-    # python prg/PMMKalman1D_mean0_var1.py --nbsamples 100 --indStartPredict 90 --saveFigures --without2sigma  --verbose 2
-    # python prg/PMMKalman1D_mean0_var1.py --nbsamples 100 --indStartPredict 90 --saveFigures  --verbose 0 --nbExp 500
+    # python prg/PMM_1D_mean0_var1.py --nbsamples 100 --indStartPredict 90 --saveFigures --without2sigma  --verbose 2
+    # python prg/PMM_1D_mean0_var1.py --nbsamples 100 --indStartPredict 90 --saveFigures  --verbose 0 --nbExp 500
 
     #-------------------------- PARSER d'OPTIONS -----------------------#
     parser = argparse.ArgumentParser(description='Pairwise Gaussion Kalman Filter - 1D, mean 0, var 1.')
@@ -232,14 +232,15 @@ if __name__ == '__main__':
     strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab,e=ab-0.4$'
 
     # Paramètres des figures 4 et 5 du papier Escudier et al 2023
-    # a, b = 0.9, -0.2
-    # c, d, e = a*b*b, a*b-0.2, a*b-0.4
-    # strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab-0.2,e=ab-0.4$'
+    a, b = 0.9, -0.2
+    c, d, e = a*b*b, a*b-0.2, a*b-0.4
+    strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab-0.2,e=ab-0.4$'
 
     # Modèle HMM
-    # a, b = 0.9, -0.2
-    # c, d, e = a*b*b, a*b, a*b
-    # strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab,e=ab$'
+    a, b = 0.9, -0.2
+    c, d, e = a*b*b, a*b+0.1, a*b-0.4
+    strparam = r'$a=0.9,b=-0.2,c=ab^2,d=ab+0.1,e=ab-0.4$'
+    
 
     # tableaux pour les stats et les plot
     PMM_PMM_PMM_tabMSEInstantFilter  = np.zeros(shape=(nbExp, nbsamples))
@@ -255,33 +256,36 @@ if __name__ == '__main__':
     list_PMM_HMM_HMM_mseFilter  = []
     list_PMM_HMM_HMM_msePredict = []
 
-    # 1. Models definition (set the parameters)
+    # 1. Models definition (set the parameters) an verification
     Param_PMM = Param_PMMKalman1D_mean0_var1(a=a, b=b, c=c,     d=d,   e=e)
     Param_HMM = Param_PMMKalman1D_mean0_var1(a=a, b=b, c=a*b*b, d=a*b, e=a*b)
+    if Param_PMM.is_GammaOK()==False or Param_HMM.is_GammaOK()==False:
+        print('Unacceptable model! --> EXIT')
+        exit(1)
+    strparamValue = Param_PMM.get_abcde_Str()
 
-    # Objet réunissant tous les calculs sur un PMMalman 1D de moyenne 0 et variance 1
+    # Objet réunissant tous les calculs sur un PMM 1D de moyenne 0 et variance 1
     aPMMKalman1D_mean0_var1 = PMMKalman1D_mean0_var1(racine, repobase, saveFigures, verbose)
 
-    # boucle sur les experiences
+    # Loop on experiments for mean results
     for numExp in range(nbExp):
         if verbose>0: print('Exp #'+str(numExp+1)+'/'+str(nbExp))
 
-        # ré-init de la seed du generateur alétoire pour avoir surement des séries différentes dans la boucle
+        # ré-init de la seed du generateur alétoire pour garantir des séries différentes
         aPMMKalman1D_mean0_var1.reinitSeed()
 
         ################################################################################################
         # Filtering/predicting of data according to the model
         ################################################################################################
 
-        # print('AAAAAAAA')
         PMM_PMM_PMM_mseFilter, PMM_PMM_PMM_msePredict, PMM_PMM_PMM_tabMSEInstantFilter[numExp, :], PMM_PMM_PMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_PMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
-        # print('BBBBBBBB')
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_PMM, nbsamples, indStartPredict, numExp, plot, strparam, strparamValue, verbose)
+
         PMM_PMM_HMM_mseFilter, PMM_PMM_HMM_msePredict, PMM_PMM_HMM_tabMSEInstantFilter[numExp, :], PMM_PMM_HMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
-        # print('CCCCCCC')
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_PMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, strparamValue, verbose)
+
         PMM_HMM_HMM_mseFilter, PMM_HMM_HMM_msePredict, PMM_HMM_HMM_tabMSEInstantFilter[numExp, :], PMM_HMM_HMM_tabMSEInstantPredict[numExp, :] = \
-                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_HMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, verbose)
+                            Experiment(aPMMKalman1D_mean0_var1, Param_PMM, Param_HMM, Param_HMM, nbsamples, indStartPredict, numExp, plot, strparam, strparamValue, verbose)
 
         list_PMM_PMM_PMM_mseFilter.append( PMM_PMM_PMM_mseFilter)
         list_PMM_PMM_PMM_msePredict.append(PMM_PMM_PMM_msePredict)
@@ -301,6 +305,7 @@ if __name__ == '__main__':
     data_dir = os.path.normpath(os.path.join(racine, repobase))
     plot_dir = rf.set_dir(data_dir, 'Plot')
     # plot instantaneous Mean MSE for filter
-    PlotInstant(plot_dir, 'InstantMeanMSE_Filter',  indStartPredict, strparam, PMM_PMM_PMM_tabMSEInstantFilter,  PMM_PMM_HMM_tabMSEInstantFilter,  PMM_HMM_HMM_tabMSEInstantFilter)
+    PlotInstant(plot_dir, 'InstantMeanMSE_Filter',  indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstantFilter,  PMM_PMM_HMM_tabMSEInstantFilter,  PMM_HMM_HMM_tabMSEInstantFilter)
     # plot instantaneous Mean MSE for prediction
-    PlotInstant(plot_dir, 'InstantMeanMSE_Predict', indStartPredict, strparam, PMM_PMM_PMM_tabMSEInstantPredict, PMM_PMM_HMM_tabMSEInstantPredict, PMM_HMM_HMM_tabMSEInstantPredict)
+    PlotInstant(plot_dir, 'InstantMeanMSE_Predict', indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstantPredict, PMM_PMM_HMM_tabMSEInstantPredict, PMM_HMM_HMM_tabMSEInstantPredict)
+    PlotInstantRatio(plot_dir, 'InstantRatioMSE_Predict', indStartPredict, strparam, strparamValue, PMM_PMM_PMM_tabMSEInstantPredict, PMM_HMM_HMM_tabMSEInstantPredict)
