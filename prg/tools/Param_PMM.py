@@ -62,6 +62,10 @@ class Param_PMM:
         return self.__Gamma
     def get_A(self) -> np.ndarray:
         return self.__A
+    def get_A13(self) -> np.ndarray:
+        return self.__A[:, 0][:, np.newaxis]
+    def get_A24(self) -> np.ndarray:
+        return self.__A[:, 1][:, np.newaxis]
     def get_B(self) -> np.ndarray:
         return self.__B
     def get_BBt(self) -> np.ndarray:
@@ -81,10 +85,8 @@ class Param_PMM:
 
     # generateur calculant la puissance kieme de la matrice A
     def powerAg(self, nb : int) -> np.ndarray:
-        # le premier
         A = self.__A.copy()
         yield A
-        # les suivants
         for i in range(1, nb):
             A = A.dot(self.__A)
             yield A
@@ -97,6 +99,7 @@ class Param_PMM:
         return f'a={round(self.__a,2)}, b={round(self.__b,2)}, c={round(self.__c,2)}, d={round(self.__d,2)}, e={round(self.__e, 2)}'
     def get_abcde(self) -> tuple[float, float, float, float, float] :
         return self.__a, self.__b, self.__c, self.__d, self.__e
+    
     def __set_Gamma(self) -> bool:
         self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
         return self.__check_CovMatrix()
@@ -137,7 +140,7 @@ class Param_PMM:
             return
 
     def __check_if_HMM(self) -> bool:
-        if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b and self.__e == self.__a*self.__b: 
+        if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b == self.__e: 
             return True
         return False
 
@@ -172,7 +175,6 @@ class Generator_Param_PMM:
         else:
             return 0
 
-
     def __paramset(self):
         a, b, c, d, e = 0., 0., 0., 0., 0.
         if self.paramsetnumber==0:
@@ -186,19 +188,15 @@ class Generator_Param_PMM:
     def getnextparams(self):
 
         if self.param != (None, None, None, None, None):
-            # print('self.param=', self.param)
             yield Param_PMM(*(self.param))
         elif self.paramsetnumber != None:
-            # print('self.__paramset()=', self.__paramset())
             yield Param_PMM(*(self.__paramset()))
         elif self.filename != None:
             with open(self.filename, 'rb') as f:
                 dicoPickle = pickle.load(f)
             ListeTupleOK = dicoPickle['ListeTupleOK']
-            # print('len ListeTupleOK=', len(ListeTupleOK))
-            for i in range(len(ListeTupleOK)-1):
+            for i in range(len(ListeTupleOK)):
                 yield Param_PMM(*(ListeTupleOK[i]))
-            yield Param_PMM(*(ListeTupleOK[-1]))
         else:
             yield none
 

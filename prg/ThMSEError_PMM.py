@@ -43,7 +43,7 @@ class ThMSE_PMM_Gamma:
         self.__alpha_2 = self.__A[0, 1]
         self.__alpha_3 = self.__A[1, 0]
         self.__alpha_4 = self.__A[1, 1]
-        self.__beta_2  = self.__BBt[0, 1]
+        self.__beta_2  = self.__BBt[1, 0]
         self.__beta_3  = self.__BBt[1, 1]
         
         ######################################@
@@ -52,12 +52,12 @@ class ThMSE_PMM_Gamma:
         self.__generatorPowA = self.paramPMM.powerAg(self.nbsamples-self.indStartPredict-1)
         
     def computeGammann(self, generatorVarFilter): # EQUATION #19
-        VARfilternm1 = next(generatorVarFilter)
-        A = self.__alpha_3*self.__alpha_3*VARfilternm1+self.__beta_3
-        if A == 0:
-            print(self.__alpha_3)
-            print(VARfilternm1)
-            print(self.__beta_3)
+        VARfilternm1, _ = next(generatorVarFilter)
+        # A = self.__alpha_3*self.__alpha_3*VARfilternm1+self.__beta_3
+        # if A == 0:
+        #     print(self.__alpha_3)
+        #     print(VARfilternm1)
+        #     print(self.__beta_3)
         return (self.__alpha_1*self.__alpha_3*VARfilternm1+self.__beta_2) / (self.__alpha_3*self.__alpha_3*VARfilternm1+self.__beta_3)
 
     def computeGammannm1(self, gamma_n_n, gamma_nm1_nm1): # EQUATION #20
@@ -66,19 +66,18 @@ class ThMSE_PMM_Gamma:
     def computeGammain(self, gamma_n_n, gamma_i_nm1): # EQUATION #21
         return (self.__alpha_1-self.__alpha_3*gamma_n_n)*gamma_i_nm1
 
-    def computeGammannpk(self, gamma_n_n): # EQUATION #23
-        Ak = next(self.__generatorPowA)
-        return Ak[0,0] * gamma_n_n + Ak[0, 1], Ak[0,0]
+    def computeGammannpk(self, gamma_n_n, Ak): # EQUATION #23
+        return Ak[0, 0] * gamma_n_n + Ak[0, 1]
 
-    def computeGammainpk(self, gamma_n_n, A1k): # EQUATION #24
-        return A1k * gamma_n_n
+    def computeGammainpk(self, gamma_i_n, Ak): # EQUATION #24
+        return Ak[0, 0] * gamma_i_n
 
     def computeGamma(self):
 
         # Objet réunissant tous les calculs filtre sur un PMM 1D de moyenne 0 et variance 1
         aPMM_Filter_1D    = PMM_Filter_1D()
         # generateur pour la variance sur la partie filtrage V[X_{n-1} | Y_0^{n-1}]
-        generatorVarFilter = aPMM_Filter_1D.VARfilterg(min(self.nbsamples, self.indStartPredict+1)-1, self.paramPMM)
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg(self.paramPMM, min(self.nbsamples, self.indStartPredict+1)-1)
 
         tabGamma = np.zeros(shape=(min(self.nbsamples, self.indStartPredict+1), self.nbsamples))
 
@@ -93,22 +92,20 @@ class ThMSE_PMM_Gamma:
                 tabGamma[ligne, colonne] = self.computeGammannm1(tabGamma[colonne, colonne], tabGamma[ligne, colonne-1])  # EQUATION #20
                 for ligne in range(colonne-2, -1, -1):
                     tabGamma[ligne, colonne] = self.computeGammain(tabGamma[colonne, colonne], tabGamma[ligne, colonne-1]) # EQUATION #21
-        
         for colonne in range(min(self.nbsamples, self.indStartPredict+1), self.nbsamples):
+            Ak    = next(self.__generatorPowA)
             ligne = self.indStartPredict
-            tabGamma[ligne, colonne], A1k = self.computeGammannpk(tabGamma[ligne, self.indStartPredict])     # EQUATION 23
+            tabGamma[ligne, colonne] = self.computeGammannpk(tabGamma[ligne, self.indStartPredict], Ak)     # EQUATION 23
             for ligne in range(self.indStartPredict-1, -1, -1):
-                tabGamma[ligne, colonne] = self.computeGammainpk(tabGamma[ligne, self.indStartPredict], A1k) # EQUATION 24
+                tabGamma[ligne, colonne] = self.computeGammainpk(tabGamma[ligne, self.indStartPredict], Ak) # EQUATION 24
 
         return tabGamma
 
     def computeInstantMSE(self, tabDiffGamma):
-        
         diffTh_PMM_HMM = np.zeros(shape=(self.nbsamples))
 
         ############ Partie Filtrage
         for colonne in range(0, min(self.nbsamples, self.indStartPredict+1)):
-       
             sumcolonne = 0
             for i in range(0, colonne+1):
                 for j in range(0, colonne+1):
@@ -146,21 +143,22 @@ class ThMSE_PMM_Gamma:
         ############ Partie Filtrage
         # Filtre et générateur de Variance
         aPMM_Filter_1D     = PMM_Filter_1D()
-        generatorVarFilter = aPMM_Filter_1D.VARfilterg(min(self.nbsamples, self.indStartPredict+1), self.paramPMM)
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg(self.paramPMM, min(self.nbsamples, self.indStartPredict+1)+1)
 
         for colonne in range(0, min(self.nbsamples, self.indStartPredict+1)):
-            thMSE_forPMM[colonne] = next(generatorVarFilter)
+            VARfilternp1, _       = next(generatorVarFilter)
+            thMSE_forPMM[colonne] = VARfilternp1
 
         ############ Partie Prédiction
-        if self.nbsamples>self.indStartPredict:
-            VARfilternp1_indStartPredict = thMSE_forPMM[min(self.nbsamples, self.indStartPredict+1)-1]
+        if self.indStartPredict+1 < self.nbsamples:
+            _, Snp1 = next(generatorVarFilter)
+            thMSE_forPMM[self.indStartPredict+1] = Snp1[0, 0]
             # Prédicteur et générateur de Variance
             aPMM_Predict_1D     = PMM_Predict_1D()
-            generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.nbsamples-(self.indStartPredict+1), self.paramPMM, VARfilternp1_indStartPredict)
-
-            for colonne in range(min(self.nbsamples, self.indStartPredict+1), self.nbsamples):
+            generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.nbsamples-(self.indStartPredict+1)-1, self.paramPMM, Snp1)
+            for colonne in range(self.indStartPredict+2, self.nbsamples):
                 thMSE_forPMM[colonne] = next(generatorVARPredict)
-            
+
         return thMSE_forPMM
 
 
@@ -181,7 +179,7 @@ def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir
     # Calcul des coefficients gamma pour un PMM
     aThMSE_PMM_PMM_Gamma = ThMSE_PMM_Gamma(aParam_PMM, nbsamples, indStartPredict)
     tabGamma_PMM_PMM     = aThMSE_PMM_PMM_Gamma.computeGamma()
-    
+
     ###################################################
     # Calcul Diff MSE Th et comparaison avec les résultats Num s'ils existent
     ###################################################
@@ -216,9 +214,9 @@ def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir
     aPlot.PlotInstant_ThMSE('ThInstantMSE_HMM', 'PMM_HMM_tabMeanMSEInstantFilterPredict', 'PMM_HMM_tabStdMSEInstantFilterPredict', thMSE_forHMM, listefichiers, color=2)
     # Plot des Diff MSE Th et Num
     aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
-    
+
     return (surfNormThFilter, surfNormThPredict, indSeuil, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
-    
+
 
 if __name__ == '__main__':
     
@@ -265,10 +263,10 @@ if __name__ == '__main__':
     if gridsamples == 0:
         # ListeTupleToConsider = [(0.8, 0.6, 0.2, 0.0, 0.6)] # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.288, 0.480, 0.480)
         # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
-        
         # ListeTupleToConsider = [(0.8, 0.4, 0.128, 0.32, 0.32)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-        ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-
+        # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
+        a, b = 0.9, -0.2
+        ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)] 
     else:
         # sampling 
         start, stop = 0., 1.
@@ -285,7 +283,6 @@ if __name__ == '__main__':
         strparamValue = ''
         if len(list(ListeTupleToConsider)) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()
-    
 
     # pour les plots
     data_dir      = os.path.normpath(os.path.join(racine, repobase))

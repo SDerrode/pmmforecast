@@ -28,14 +28,14 @@ class Plots:
         trange    = range(nbsamples)
         
         zero1 = np.zeros(shape=(min(nbsamples, self.indStartPredict+1)))
-        ax.fill_between(trange[0:self.indStartPredict+1], zero1, Tab[0:self.indStartPredict+1], facecolor=colorcycle[2], alpha=0.1)
+        ax.fill_between(trange[0:self.indStartPredict+1], zero1, Tab[0:self.indStartPredict+1], facecolor=colorcycle[7], alpha=0.1)
         text = np.round(np.sum(Tab[0:self.indStartPredict+1]), 3)
         ax.annotate(text, xy = ((min(self.indStartPredict, nbsamples))-1, 0.), xycoords='data', \
             ha='right', color=colorcycle[2], bbox=dict(boxstyle="square", fc=colorcycle[2], alpha=0.1, ec="k", lw=1))
         
         if self.indStartPredict+1<=nbsamples:
             zero2 = np.zeros(shape=(nbsamples-self.indStartPredict))
-            ax.fill_between(trange[self.indStartPredict:], zero2, Tab[self.indStartPredict:], facecolor=colorcycle[3], alpha=0.1)
+            ax.fill_between(trange[self.indStartPredict:], zero2, Tab[self.indStartPredict:], facecolor=colorcycle[8], alpha=0.1)
             text = np.round(np.sum(Tab[self.indStartPredict:]), 3)
             ax.annotate(text, xy = ((min(self.indStartPredict, nbsamples))+1, 0.), xycoords='data', \
                 ha='left', color=colorcycle[3], bbox=dict(boxstyle="square", fc=colorcycle[3], alpha=0.1, ec="k", lw=1))

@@ -23,88 +23,74 @@ class PMM_Filter_1D:
         self.aPMM_Simul_1D = PMM_Simul_1D()
 
     # generateur pour la variance
-    def VARfilterg(self, N, paramFilter):
-        A13 = paramFilter.get_A()[:, 0][:, np.newaxis] # orientation colonne
+    def VARfilterg(self, paramFilter, nbsamples):
+        A13 = paramFilter.get_A13() # orientation colonne
         BBt = paramFilter.get_BBt()
         
         # le premier
-        n=0
-        VARfilternp1 = paramFilter.get_Gamma0()[0, 0]
-        yield VARfilternp1
+        Snp1         = paramFilter.get_Gamma0()
+        VARfilternp1 = Snp1[0, 0]-Snp1[0, 1]/Snp1[1, 1]*Snp1[1, 0] #Snp1[0, 0]
+        yield VARfilternp1, Snp1
+        
         # les suivants
-        for n in range(1, N):
-            S = np.dot(A13, np.dot(VARfilternp1, A13.T)) + BBt    # Eq 2.7
-            VARfilternp1 = S[0,0]-S[0,1]/S[1,1]*S[1,0]
-            yield VARfilternp1
+        for n in range(1, nbsamples):
+            Snp1         = np.dot(A13, VARfilternp1*A13.T) + BBt    # Eq 2.7
+            VARfilternp1 = Snp1[0, 0]-Snp1[0, 1]/Snp1[1, 1]*Snp1[1, 0]
+            yield VARfilternp1, Snp1
 
-    def filterg(self, nbsamples: int, paramSimul: Param_PMM, paramFilter: Param_PMM) -> tuple[float, float, float, float]:
+    def filterg(self, paramSimul: Param_PMM, paramFilter: Param_PMM, nbsamples: int) -> tuple[float, float, float, float, np.ndarray]:
         
         # depuis la page 5 du papier http://www-public.int-evry.fr/~pieczyn/A61.pdf
-        generatorSimul = self.aPMM_Simul_1D.simulg(nbsamples, paramSimul)
-
-        A13 = paramFilter.get_A()[:, 0][:, np.newaxis] # orientation colonne
-        A24 = paramFilter.get_A()[:, 1][:, np.newaxis] # orientation colonne
+        A13 = paramFilter.get_A13() # orientation colonne
+        A24 = paramFilter.get_A24() # orientation colonne
         BBt = paramFilter.get_BBt()
         
+        # generateur sur le simulateur des données complètes
+        generatorSimul     = self.aPMM_Simul_1D.simulg(paramSimul, nbsamples)
         # generateur variance du filtre
-        generator_s2 = self.VARfilterg(nbsamples, paramFilter)
+        generatorVarFilter = self.VARfilterg(paramFilter, nbsamples)
 
         # the first
-        xnp1, ynp1   = next(generatorSimul)
-        Efilternp1   = paramFilter.get_Mu0()[0]
-        VARfilternp1 = next(generator_s2)
-        yield xnp1, ynp1, Efilternp1, VARfilternp1
+        m                  = paramFilter.get_Mu0()
+        xnp1, ynp1         = next(generatorSimul)
+        VARfilternp1, Snp1 = next(generatorVarFilter)
+        Efilternp1         = Snp1[0, 1]/Snp1[1, 1]*(ynp1-m[1]) + m[0]
+        yield xnp1, ynp1, Efilternp1, VARfilternp1, Snp1
         
         # the following
         for n in range(1, nbsamples):
-            # Parameters for Zn+1 | Y1^n Gaussian law (prediction)
-            m = A13*Efilternp1 + A24*ynp1                                              # Eq 2.6
-            S = np.dot(A13, np.dot(VARfilternp1, A13.T)) + BBt                      # Eq 2.7
-            # New  observation data ynp1 is arriving
-            xnp1, ynp1 = next(generatorSimul)
-            # Parameters for Xnp1 | Y1^np1 Gaussian law (filter)
-            Efilternp1      = S[0,1]/S[1,1]*(ynp1-m[1,0]) + m[0,0]                     # Eq 2.8
-            VARfilternp1 = next(generator_s2)
-            
-            yield xnp1, ynp1, Efilternp1, VARfilternp1
+            m                  = A13*Efilternp1 + A24*ynp1                                           # Eq 2.6
+            xnp1, ynp1         = next(generatorSimul)
+            VARfilternp1, Snp1 = next(generatorVarFilter)
+            Efilternp1         = Snp1[0, 1]/Snp1[1, 1]*(ynp1-m[1, 0]) + m[0, 0]                     # Eq 2.8
+            yield xnp1, ynp1, Efilternp1, VARfilternp1, Snp1
 
-def Experiment(aPMM_Filter_1D:PMM_Filter_1D, paramSimul:Param_PMM, paramFilter:Param_PMM, \
-                    nbsamples:int, numExp:int, verbose: int) -> tuple[float, float]:
-    
+def Experiment(aPMM_Filter_1D:PMM_Filter_1D, paramSimul:Param_PMM, paramFilter:Param_PMM, nbsamples:int) -> tuple[float, np.ndarray]:
+
     strSimul   = 'PMM'
     if paramSimul.is_MatCov_HMM():   strSimul   = 'HMM'
     strFilter  = 'PMM'
     if paramFilter.is_MatCov_HMM():  strFilter  = 'HMM'
 
-    t = range(0, nbsamples)
-    
-    # 3. Simulation and filtering of data according to the model
-    generatorFilter = aPMM_Filter_1D.filterg(nbsamples, paramSimul=paramSimul, paramFilter=paramFilter)
-    # for xsimul, ysimul, xfilter, sigma2filter in generatorFilter:
-    #     print('x simul=', xsimul, ', y simul=', ysimul, ', xfilter=', xfilter, ', sigma2filter=', sigma2filter)
-    tabFilter = np.array([list(ele) for ele in list(generatorFilter)])
+    # Simulation and filtering of data according to the model
+    generatorFilter = aPMM_Filter_1D.filterg(paramSimul, paramFilter, nbsamples)
+    tabFilter = np.array([list(ele[0:4]) for ele in list(generatorFilter)])
     mseFilter = (np.square(tabFilter[:, 2]-tabFilter[:, 0])).mean()
-    if verbose>0: print('  mse ' + strFilter + ' filter  = ', mseFilter)
-   
+
     return mseFilter, np.square(tabFilter[:, 2]-tabFilter[:, 0])
 
 def oneExperiment(aPMM_Filter_1D, aParam_PMM, aParam_HMM, nbsamples):
     
-    ################################################################################################
-    # Filtering/predicting of data according to the model
-    ################################################################################################
-
-    seed = aPMM_Filter_1D.Simul.generateNewSeed()
+    seed = aPMM_Filter_1D.aPMM_Simul_1D.generateNewSeed()
     PMM_PMM_mseFilter, PMM_PMM_tabMSEInstantFilter = \
-        Experiment(aPMM_Filter_1D, aParam_PMM, aParam_PMM, nbsamples, -1, 0)
+        Experiment(aPMM_Filter_1D, aParam_PMM, aParam_PMM, nbsamples)
 
     # on reinit la clé avec la même valeur
-    aPMM_Filter_1D.Simul.setSeed(seed)
+    aPMM_Filter_1D.aPMM_Simul_1D.setSeed(seed)
     PMM_HMM_mseFilter, PMM_HMM_tabMSEInstantFilter = \
-        Experiment(aPMM_Filter_1D, aParam_PMM, aParam_HMM, nbsamples, -1, 0)
+        Experiment(aPMM_Filter_1D, aParam_PMM, aParam_HMM, nbsamples)
 
-    return PMM_PMM_mseFilter, PMM_PMM_tabMSEInstantFilter, \
-           PMM_HMM_mseFilter, PMM_HMM_tabMSEInstantFilter
+    return PMM_PMM_mseFilter, PMM_PMM_tabMSEInstantFilter, PMM_HMM_mseFilter, PMM_HMM_tabMSEInstantFilter
 
 
 if __name__ == '__main__':
@@ -119,18 +105,19 @@ if __name__ == '__main__':
     addParseToParser(parser, ['repobase', 'nbsamples', 'with2sigma', 'nbExp'])
     args   = parser.parse_args()
 
-    racine    = ''
-    repobase  = args.repobase
-    nbsamples = args.nbsamples
-    with2sigma      = args.with2sigma
-    nbExp     = args.nbExp
-    plot      = args.plot
-    verbose   = args.verbose
+    racine     = ''
+    repobase   = args.repobase
+    nbsamples  = args.nbsamples
+    with2sigma = args.with2sigma
+    nbExp      = args.nbExp
+    verbose    = args.verbose
     if verbose>1: print('args=', args)
 
     if nbExp>3: 
         verbose = 0
-        plot    = False
+    if nbsamples<1:
+        print("The number of samples should be at least 1! --> EXIT")
+        exit(1)
 
     print('nbsamples =', nbsamples)
     print('nbExp     =', nbExp)
@@ -138,33 +125,27 @@ if __name__ == '__main__':
 
     #--------------------------- ALGORITHM ----------------------#
 
-    # Modele PMM et HMM par numéro et par exemple
-    # iParamPMM = Generator_Param_PMM(paramsetnumber=0) 
-    # iParamPMM = Generator_Param_PMM(param=(0.8, 0.6, 0.2, 0.0, 0.6)) # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.2880, 0.4800, 0.4800)
-    # iParamPMM = Generator_Param_PMM(param=(0.8, 0.4, 0.2, 0.8, 0.8)) # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
-    # iParamPMM = Generator_Param_PMM(param=(0.8, 0.4, 0.128, 0.32, 0.32)) # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-    iParamPMM = Generator_Param_PMM(param=(0.8, 0.4, 0.50, 0.10, 0.67)) 
+    # ListeTupleToConsider = [(0.8, 0.6, 0.2, 0.0, 0.6)] # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.288, 0.480, 0.480)
+    # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
+    # ListeTupleToConsider = [(0.8, 0.4, 0.128, 0.32, 0.32)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
+    # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
+    a, b = 0.9, -0.2
+    ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
 
-    geniParamPMM  = iParamPMM.getnextparams()
-    aParam_PMM    = next(geniParamPMM)
-    strparamValue = aParam_PMM.get_abcde_Str()
-    if aParam_PMM.is_GammaOK()==False:
-        print('PMM Predict Unacceptable model! --> EXIT')
+    listParamPMMHMM = []
+    for tupleparam in list(ListeTupleToConsider):
+        aParam_PMM = Param_PMM(*(tupleparam))
+        a, b       = tupleparam[0], tupleparam[1]
+        aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
+        if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+            listParamPMMHMM.append((aParam_PMM, aParam_HMM))
+    
+    strparamPMM = ''
+    if len(list(listParamPMMHMM)) == 0:
+        print('Aucun tuple à considérer ! --> EXIT')
         exit(1)
-    if verbose>1:
-        # print('HMM ? ', aParam_PMM.is_MatCov_HMM())
-        print(aParam_PMM.get_Gamma())
-
-    a, b, c, d, e = aParam_PMM.get_abcde()
-    iParamHMM    = Generator_Param_PMM(param=(a, b, a*b*b, a*b, a*b))
-    geniParamHMM = iParamHMM.getnextparams()
-    aParam_HMM   = next(geniParamHMM)
-    if aParam_HMM.is_GammaOK()==False:
-        print('HMM Predict Unacceptable model! --> EXIT')
-        exit(1)
-    if verbose>1:
-        # print('HMM ? ', aParam_HMM.is_MatCov_HMM())
-        print(aParam_HMM.get_Gamma())
+    elif len(list(listParamPMMHMM)) == 1:
+        strparamPMM = listParamPMMHMM[0][0].get_abcde_Str()
 
     # tableaux pour les stats et les plot
     PMM_PMM_tabMSEInstantFilter = np.zeros(shape=(nbExp, nbsamples))
@@ -175,10 +156,10 @@ if __name__ == '__main__':
     # Objet réunissant tous les calculs sur un PMM 1D de moyenne 0 et variance 1
     aPMM_Filter_1D = PMM_Filter_1D()
 
+     # Loop on experiments for mean results
     with tqdm(total=nbExp) as pbar:
         with concurrent.futures.ProcessPoolExecutor() as executor:
-            
-            future_to_exp = {executor.submit(oneExperiment, aPMM_Filter_1D, aParam_PMM, aParam_HMM, nbsamples) : numExp for numExp in range(nbExp)}
+            future_to_exp = {executor.submit(oneExperiment, aPMM_Filter_1D, *listParamPMMHMM[0], nbsamples) : numExp for numExp in range(nbExp)}
             for future in concurrent.futures.as_completed(future_to_exp):
                 numExp = future_to_exp[future]
                 try:
@@ -191,33 +172,7 @@ if __name__ == '__main__':
                     PMM_PMM_tabMSEInstantFilter[numExp, :] = tupleResult[1]
                     list_PMM_HMM_mseFilter.append( tupleResult[2])
                     PMM_HMM_tabMSEInstantFilter[numExp, :] = tupleResult[3]
-                    
-    print('mean PMM_PMM_mseFilter  = ', round(np.mean(list_PMM_PMM_mseFilter ), 3))
-    print('mean PMM_HMM_mseFilter  = ', round(np.mean(list_PMM_HMM_mseFilter ), 3))
 
-    if nbExp>1:
-
-        data_dir  = os.path.normpath(os.path.join(racine, repobase))
-        plot_dir  = rf.set_dir(data_dir, 'Plot')
-        numpy_dir = rf.set_dir(data_dir, 'Numpy')
-
-        aPlot = Plots(plot, plot_dir, strparamValue, with2sigma=with2sigma, nbExp=nbExp)
-        
-        PMM_PMM_tabMeanMSEInstantFilter = np.mean(PMM_PMM_tabMSEInstantFilter, axis=0)
-        PMM_HMM_tabMeanMSEInstantFilter = np.mean(PMM_HMM_tabMSEInstantFilter, axis=0)
-        PMM_PMM_tabStdMSEInstantFilter  = np.std( PMM_PMM_tabMSEInstantFilter, axis=0)
-        PMM_HMM_tabStdMSEInstantFilter  = np.std( PMM_HMM_tabMSEInstantFilter, axis=0)
-        diffNum_PMM_HMM_Filter          = PMM_HMM_tabMeanMSEInstantFilter-PMM_PMM_tabMeanMSEInstantFilter
-        diffnormNum_PMM_HMM_Filter      = diffNum_PMM_HMM_Filter/PMM_PMM_tabMeanMSEInstantFilter
-        
-        # plot instantaneous Mean MSE for filtering
-        aPlot.PlotInstant_NumMSE('NumInstantMeanMSE_Filter', PMM_PMM_tabMeanMSEInstantFilter, PMM_PMM_tabStdMSEInstantFilter, PMM_HMM_tabMeanMSEInstantFilter, PMM_HMM_tabStdMSEInstantFilter)
-        aPlot.PlotInstantDiff_NumMSE('NumInstantDiffMSE_Filter', diffNum_PMM_HMM_Filter)
-        
-        # Sauvegarde dans un fichier
-        filename = os.path.join(numpy_dir, 'NumInstantDiffMSE_Filter'+f'_{nbsamples}_{nbExp}.npy')
-        with open(filename, 'wb') as f:
-            np.savez(f, PMM_PMM_tabMeanMSEInstantFilter=PMM_PMM_tabMeanMSEInstantFilter, \
-                        PMM_HMM_tabMeanMSEInstantFilter=PMM_HMM_tabMeanMSEInstantFilter, \
-                        diffNum_PMM_HMM_Filter         =diffNum_PMM_HMM_Filter, \
-                        diffnormNum_PMM_HMM_Filter     =diffnormNum_PMM_HMM_Filter)
+    if indStartPredict+1<nbsamples:
+        print('mean PMM_PMM_mseFilter  = ', round(np.mean(list_PMM_PMM_mseFilter ), 3))
+        print('mean PMM_HMM_mseFilter  = ', round(np.mean(list_PMM_HMM_mseFilter ), 3))
