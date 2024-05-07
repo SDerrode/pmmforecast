@@ -97,6 +97,8 @@ class Param_PMM:
         return self.__check_if_HMM()
     def get_abcde_Str(self) -> str :
         return f'a={round(self.__a,2)}, b={round(self.__b,2)}, c={round(self.__c,2)}, d={round(self.__d,2)}, e={round(self.__e, 2)}'
+    def get_abcde_Str_noround(self) -> str :
+        return f'a={self.__a}, b={self.__b}, c={self.__c}, d={self.__d}, e={self.__e}'
     def get_abcde(self) -> tuple[float, float, float, float, float] :
         return self.__a, self.__b, self.__c, self.__d, self.__e
     
@@ -200,6 +202,13 @@ class Generator_Param_PMM:
         else:
             yield none
 
+def checkTh_PMM_HMM(a, b, c, d, e):
+    aParam_PMM = Param_PMM(a, b, c, d, e)
+    aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
+    if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+        return aParam_PMM, aParam_HMM
+    else:
+        return None, None
 
 if __name__ == '__main__':
 

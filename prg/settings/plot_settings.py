@@ -4,8 +4,8 @@
 import matplotlib
 import matplotlib.pyplot as plt
 
-dpi       = 150
-facecolor = '#AAAAAA'
+dpi        = 300
+facecolor  = '#AAAAAA'
 colorcycle = plt.rcParams['axes.prop_cycle'].by_key()['color']
 
 SMALL_SMALL_SIZE  = 6

@@ -44,5 +44,13 @@ class PMM_Simul_1D:
 
 if __name__ == '__main__':
     
-    print('RIEN RIEN RIEN')
+    nbsamples = 100
     
+    a, b = 0.9, -0.2
+    tupleparam = (a, b, a*b*b, a*b, a*b-0.4)
+    aParam_PMM = Param_PMM(*(tupleparam))
+    aPMM_Simul_1D = PMM_Simul_1D()
+   
+    generatorSimul = aPMM_Simul_1D.simulg(aParam_PMM, nbsamples)
+    listeZ = [ele for ele in list(generatorSimul)]
+    print(listeZ)

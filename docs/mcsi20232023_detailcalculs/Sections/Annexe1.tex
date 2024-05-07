@@ -2,9 +2,9 @@
 
 \subsection{Équations de Filtrage (espérance et variance)}
 
-Les équations de filtrage proviennent de~\cite[page 5]{abbassiFiltrageStatistiqueOptimal2014}. Nous cherchons à calculer les paramètres $\left(\mu_\npun, \Sigma_\npun \right)$ de la loi gausienne $\Xnpun \left| y_1^\npun \right.$ à partir des  paramètres $\left(\mu_n, \Sigma_n \right)$ de la loi gausienne $X_n \left| \yunn \right.$ et de $\ynpun$.
+Les eq. de filtrage proviennent de~\cite[page 5]{abbassiFiltrageStatistiqueOptimal2014}. Nous cherchons à calculer les paramètres $\left(\mu_\npun, \Sigma_\npun \right)$ de la loi gausienne $\Xnpun \left| y_1^\npun \right.$ à partir des  paramètres $\left(\mu_n, \Sigma_n \right)$ de la loi gausienne $X_n \left| \yunn \right.$ et de $\ynpun$.
 
-En utilisant la notation de la matrice $\mathbf{A}$~\eqref{eq:ABBt}, pour $\yunn$ fixés, nous avons
+En utilisant la notation de la matrice $\A$~\eqref{eq:ABBt}, pour $\yunn$ fixés, nous avons
 \begin{equation*}
     \begin{bmatrix}
         \Xnpun\\\Ynpun
@@ -12,12 +12,12 @@ En utilisant la notation de la matrice $\mathbf{A}$~\eqref{eq:ABBt}, pour $\yunn
         \alpha_{1}\\ \alpha_{3}
     \end{bmatrix} X_n + \begin{bmatrix}
         \alpha_{2}\\ \alpha_{4}
-    \end{bmatrix} y_n + \mathbf{B} \begin{bmatrix}
+    \end{bmatrix} y_n + \B \begin{bmatrix}
         U_\npun\\V_\npun
     \end{bmatrix}.
 \end{equation*}
 Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ de moyenne et variance :
-\begin{eqnarray*}
+\begin{eqnarray}
     &\begin{bmatrix}
         m_\npun^X\\
         m_\npun^Y
@@ -28,7 +28,7 @@ Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdf
     \end{bmatrix} \mu_n + \begin{bmatrix}
         \alpha_{2}\\
          \alpha_{4}
-    \end{bmatrix} y_n,\\
+    \end{bmatrix} y_n, \label{eq:mnpun}\\
     &\begin{bmatrix}
         S_\npun^{XX} & S_\npun^{XY}\\
         S_\npun^{YX} & S_\npun^{YY}
@@ -39,12 +39,17 @@ Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdf
     \end{bmatrix} \Sigma_{n} \begin{bmatrix}
         \alpha_{1}\\
          \alpha_{3}
-    \end{bmatrix}^T + \mathbf{B} \mathbf{B}^T.
-\end{eqnarray*}
+    \end{bmatrix}^t + \BBt.\label{eq:Snpun}
+\end{eqnarray}
 
 Alors $\pdfc{\Xnpun}{\ynpun, y_1^{n}}$ est une loi gaussienne –obtenue classiquement à partir de la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{y_1^{n}}$- avec moyenne et variance données par:
 \begin{eqnarray}
-    &\mu_\npun&= S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; \left(\ynpun - m_\npun^Y \right) + m_\npun^X
-    , \label{eq:munpun}\\
+    &\mu_\npun&= S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; \left(\ynpun - m_\npun^Y \right) + m_\npun^X, \label{eq:munpun}\\
     &\Sigma_\npun&= S_\npun^{XX} - S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; S_\npun^{YX}.\label{eq:sigmanpun}
+\end{eqnarray}
+
+Pour initialiser les récursions décrites ci-dessus, nous devons caractériser la loi gaussienne $\pdfc{\Xun}{\yun}$, dont les paramètres $\left(\mu_1, \Sigma_1 \right)$, étant donné~\eqref{eq:loiun}, s'écrivent
+\begin{eqnarray}
+    &\mu_1   &= b \; \yun, \label{eq:mun}\\
+    &\Sigma_1&= 1 - b^2.\label{eq:sigmaun}
 \end{eqnarray}

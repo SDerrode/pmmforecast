@@ -1,37 +1,26 @@
 \section{Retour sur les équations de calcul de l'erreur th. (éq. 20 à 28)}\label{sec:deux}
 
-Cette sections détaille les calculs concernant l'erreur théorique (MSE : \textit{Mean Square Error}) comparée entre le modèle couple et le modèle classique.
+Cette section détaille les calculs concernant l'erreur théorique (MSE : \textit{Mean Square Error}) comparée entre le modèle couple (\PMM) et le modèle classique (\HMM).
 
 On note $n$ l'indice qui indique le moment où est déclenchée la prédiction, et $k>0$ l'horizon de prédiction. La relation initiale, donnée par~\cite[éq. (20)]{escudierForecastingPairwiseGaussian2024}, est rappelée ici
 \begin{eqnarray} \label{Eq:MSEgenerale}
     \nonumber
     &\E{\Vert \Xnpk - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2 } = &\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 } +\\ && \E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2}.
 \end{eqnarray}
-\'Etant donné que $\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 }$ est donné par la variance de prédiction~\eqref{eq:VarPred}, nous cherchons à calculer $\E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{\Xnpk}{\Yunn} \Vert^2 }$ pour obtenir~\eqref{Eq:MSEgenerale}. On distingue le calcul lors du filtrage, du calcul lors de la prédiction.
+Sachant que $\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 }$ est donnée par la variance de prédiction~\eqref{eq:VarPred}, nous cherchons à calculer $\E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{\Xnpk}{\Yunn} \Vert^2 }$ pour obtenir~\eqref{Eq:MSEgenerale}. On distingue le calcul lors du filtrage, du calcul lors de la prédiction.
  
-\vspace*{0.5cm}Par ailleurs, on notera pour la suite
-\begin{equation} \label{eq:ABBt}
-    \mathbf{A} = \begin{bmatrix}
-        \alpha_1 & \alpha_2\\
-        \alpha_3 & \alpha_4
-    \end{bmatrix}, \quad \mathbf{BB}^T = \begin{bmatrix}
-        \beta_1 & \beta_2\\
-        \beta_3 & \beta_4
-    \end{bmatrix}.
-\end{equation}
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Erreur théorique de filtrage}
 
 Nous avons ici $k=0$. La relation suivante
 \begin{equation}\label{eq:21}
     \E{\left \Vert \Eci{\PMM}{ \Xn}{\Yunn} - \Eci{\HMM}{ \Xn}{\Yunn} \right \Vert^2 } = 
-    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n}^{\PMM}-\gamma_{i,n}^{\HMM} \right) \Yi} \right \Vert^2 }
+    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n}^{\PMM}-\gamma_{i,n}^{\HMM} \right) \Yi} \right \Vert^2 },
 \end{equation}
-permet proposer un calcul itératif pour les 2 grandeurs $\gamma_{i,n}$. Les calculs ci-après sont uniquement donnés pour le modèle $\PMM$, ceux concernant le modèle $\HMM$ s'en déduiront. Le temps des calculs, nous oublierons l'exposant $\PMM$ pour simplifier les écritures.
+permet proposer un calcul itératif pour les 2 grandeurs $\gamma_{i,n}$. Les calculs ci-après sont uniquement donnés pour le modèle \PMM, ceux concernant le modèle \HMM s'en déduiront. Le temps des calculs, nous oublierons l'exposant \PMM pour simplifier les écritures.
 
 \paragraph{Calcul de $\gamma_{n,n}$ (pour $i=n$)\\} 
-Pour $n=1$, nous avons \fxfatal{Calculer~\eqref{eq:gamma11}}
+Pour $n=1$, nous avons
 \begin{equation*}
     \Ec{\Xun}{\Yun}= \gamma_{1,1} \; \Yun +\eta,
 \end{equation*}
@@ -203,12 +192,12 @@ L'algorithme de calcul des coefficients $\gamma$ est schématisé dans le diagra
     \item[\textbf{Pour la partie prédiction}] Il nous faut, colone par colone, calculer~\eqref{eq:gammannpk} et~\eqref{eq:gammainpk}.
 \end{itemize}
 
-\noindent\textbf{Remarque : } Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle $\PMM$ que pour le modèle $\HMM$ en adaptant les matrices $\mathbf{A}$ et $\mathbf{BB}^T$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
+\noindent\textbf{Remarque : } Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle \PMM que pour le modèle \HMM en adaptant les matrices $\A$ et $\BBt$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
 \begin{equation} \label{eq:ABBt_HMM}
-    \mathbf{A} = \begin{bmatrix}
+    \A = \begin{bmatrix}
         a  & 0\\
         ab & 0
-    \end{bmatrix}, \quad \mathbf{BB}^T = \begin{bmatrix}
+    \end{bmatrix}, \quad \BBt = \begin{bmatrix}
         1-a^2 & b(1-a^2)\\
         b(1-a^2) & 1-a^2b^2
     \end{bmatrix}.
@@ -220,3 +209,7 @@ Finalement les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} e
     \item [\textbf{Pour $i\neq j$},] $\E{Y_i\;Y_j} = b\;\alpha_{3, |i-j|}+\alpha_{4, |i-j|}$.
 \end{itemize}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Simulations et comparaisons avec les estimations numériques}
+
+Les résultats concernant cette section sont déportés dans le document \texttt{Prediction\_PMM\_V3.pptx}.

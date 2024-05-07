@@ -13,8 +13,9 @@ import numpy  as np
 import tools.read_file as    rf
 from   settings.parser import *
 from   tools.plot      import Plots
-from   tools.Param_PMM import Param_PMM, Generator_Param_PMM
+from   tools.Param_PMM import Param_PMM, checkTh_PMM_HMM
 from   PMM_Simul1D     import PMM_Simul_1D
+
 
 class PMM_Filter_1D:
 
@@ -55,6 +56,8 @@ class PMM_Filter_1D:
         xnp1, ynp1         = next(generatorSimul)
         VARfilternp1, Snp1 = next(generatorVarFilter)
         Efilternp1         = Snp1[0, 1]/Snp1[1, 1]*(ynp1-m[1]) + m[0]
+        if isinstance(Efilternp1, complex):
+            raise Exception('ComplexException '+paramFilter.get_abcde_Str())
         yield xnp1, ynp1, Efilternp1, VARfilternp1, Snp1
         
         # the following
@@ -63,6 +66,8 @@ class PMM_Filter_1D:
             xnp1, ynp1         = next(generatorSimul)
             VARfilternp1, Snp1 = next(generatorVarFilter)
             Efilternp1         = Snp1[0, 1]/Snp1[1, 1]*(ynp1-m[1, 0]) + m[0, 0]                     # Eq 2.8
+            if isinstance(Efilternp1, complex):
+                raise Exception('ComplexException '+paramFilter.get_abcde_Str())
             yield xnp1, ynp1, Efilternp1, VARfilternp1, Snp1
 
 def Experiment(aPMM_Filter_1D:PMM_Filter_1D, paramSimul:Param_PMM, paramFilter:Param_PMM, nbsamples:int) -> tuple[float, np.ndarray]:
@@ -125,21 +130,16 @@ if __name__ == '__main__':
 
     #--------------------------- ALGORITHM ----------------------#
 
-    # ListeTupleToConsider = [(0.8, 0.6, 0.2, 0.0, 0.6)] # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.288, 0.480, 0.480)
-    # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
-    # ListeTupleToConsider = [(0.8, 0.4, 0.128, 0.32, 0.32)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-    # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-    a, b = 0.9, -0.2
-    ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
+    # a, b = 0.9, -0.2
+    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
+    # ListeTupleToConsider = [(0.8, 0.4, 0.8, 0.6000000000000001, 0.0)] # (0.8, 0.4, 0.8, 0.6000000000000001, 0.0), False, (0.8, 0.4, 0.12800000000000003, 0.32000000000000006, 0.32000000000000006)
+    ListeTupleToConsider = [(0.8, 0.6000000000000001, 0.8, 0.8, 0.8)] # 15.610101309251052, 26.270834720340297, 0, (0.8, 0.6000000000000001, 0.8, 0.8, 0.8), False, (0.8, 0.6000000000000001, 0.2880000000000001, 0.4800000000000001, 0.4800000000000001)
 
     listParamPMMHMM = []
     for tupleparam in list(ListeTupleToConsider):
-        aParam_PMM = Param_PMM(*(tupleparam))
-        a, b       = tupleparam[0], tupleparam[1]
-        aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
-        if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+        aParam_PMM, aParam_HMM = check_PMM_HMM(*(tupleparam))
+        if aParam_PMM != None:
             listParamPMMHMM.append((aParam_PMM, aParam_HMM))
-    
     strparamPMM = ''
     if len(list(listParamPMMHMM)) == 0:
         print('Aucun tuple à considérer ! --> EXIT')

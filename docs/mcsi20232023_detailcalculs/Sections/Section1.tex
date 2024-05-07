@@ -5,31 +5,25 @@
 
 On note $\Phi_{k>0}(\Zn) = \Ec{\Znpk}{\Zn}$. En vertu de~\eqref{eq:modelecoupleZ}, on a 
 \begin{eqnarray}
-    \nonumber \Phi_{k=1}(\Zn) &= &\mathbf{A} \; \Zn\\
-    \nonumber \Phi_{k=2}(\Zn) &= &\Ec{\mathbf{A}\;\Znpun+\mathbf{B}\;\Wnpdeux}{\Zn}=\mathbf{A}\;\Ec{\Znpun}{\Zn} = \mathbf{A}\; \Phi_{k=1}(\Zn)= \mathbf{A}^2\;\Zn,\\
+    \nonumber \Phi_{k=1}(\Zn) &= &\A \; \Zn\\
+    \nonumber \Phi_{k=2}(\Zn) &= &\Ec{\A\;\Znpun+\B\;\Wnpdeux}{\Zn}=\A\;\Ec{\Znpun}{\Zn} = \A\; \Phi_{k=1}(\Zn)= \A^2\;\Zn,\\
     \nonumber&\ldots\\
-    \Phi_{k>0}(\Zn) &= & \mathbf{A}^k\;\Zn. \label{eq:espZn}
+    \Phi_{k>0}(\Zn) &= & \A^k\;\Zn. \label{eq:espZn}
 \end{eqnarray}
 
 On note ensuite $\Psi_{k>0}(\Zn) = \Ec{\Znpk^2}{\Zn}$. On a 
 \begin{eqnarray*}
-    &\Psi_{k=1}(\Zn) &= \Ec{\Znpun\;\Znpun^T}{\Zn}=\mathbf{A}\;\Zn^2\;\mathbf{A}A^T+\mathbf{BB}^T,\\
-    &\Psi_{k=2}(\Zn) &= \Ec{\Znpdeux\;Z^T_\npdeux}{\Zn}=\Ec{\mathbf{A}\;\Znpun\;\Znpun^T\;\mathbf{A}^T+\mathbf{BB}^T}{\Zn}\\
-                    &&= \mathbf{A}\;\Ec{\Znpun\;\Znpun^T}{\Zn}\;\mathbf{A}^T+\mathbf{BB}^T=\mathbf{A}\;\Psi_{k=1}(\Zn)\;\mathbf{A}^T+\mathbf{BB}^T.
+    &\Psi_{k=1}(\Zn) &= \Ec{\Znpun\;\Znpun^t}{\Zn}=\A\;\Zn^2\;\A^t+\BBt,\\
+    &\Psi_{k=2}(\Zn) &= \Ec{\Znpdeux\;Z^t_\npdeux}{\Zn}=\Ec{\A\;\Znpun\;\Znpun^t\;\A^t+\BBt}{\Zn}\\
+                    &&= \A\;\Ec{\Znpun\;\Znpun^t}{\Zn}\;\A^t+\BBt=\A\;\Psi_{k=1}(\Zn)\;\A^t+\BBt.
 \end{eqnarray*}
 Nous obtenons ainsi la formule de récurrence suivante:
 \begin{eqnarray}
     &\Psi_{0}(\Zn) &= \Ec{\Zn^2}{\Zn} = \Zn^2, \label{eq:esp2Znk=0}\\
-    &\Psi_{k}(\Zn) &= \mathbf{A}\;\Psi_{k-1}(\Zn)\;\mathbf{A}^T+\mathbf{BB}^T, \quad \forall k>0.\label{eq:esp2Zn}
+    &\Psi_{k}(\Zn) &= \A\;\Psi_{k-1}(\Zn)\;\A^t+\BBt, \quad \forall k>0.\label{eq:esp2Zn}
 \end{eqnarray}
 
-\vspace*{0.5cm}Par ailleurs, on notera pour la suite
-\begin{equation} \label{eq:Apowk}
-    \mathbf{A}^k = \begin{bmatrix}
-        \alpha_{1,k} & \alpha_{2,k}\\
-        \alpha_{3,k} & \alpha_{4,k}
-    \end{bmatrix}.
-\end{equation}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Espérance de prédiction à $k$ pas}
@@ -48,92 +42,55 @@ et donc
 \end{equation}
 On note que $\Ec{X_n}{\yunn}=\mu_n$ est le terme de filtrage pour le modèle considéré, donné par l'éq.~\eqref{eq:munpun}.
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Variance de prédiction à $k$ pas}
-De manière similaire, on cherche d'abord à calculer $\Ec{\Xnpk^2}{\yunn}$, à l'aide de son expression suivante
-\begin{equation*}
-    \Ec{\Xnpk^2}{\yunn} = \Ec{ \Ec{\Xnpk^2}{X_n, \Yunn} }{\yunn}= \Ec{ \Ec{\Xnpk^2}{\Zn} }{\yunn}.
-\end{equation*}
 
-À partir de l'eq.~\eqref{eq:esp2Znk=0}, nous pouvons écrire
-\begin{equation*}
-    \Ec{\Psi_{0}(\Zn)}{\yunn} =  \Ec{\Zn^2}{\yunn} = \begin{bmatrix}
-        \Ec{\Xn^2}{\yunn} & \Ec{\Xn}{\yunn}\;\yn\\
-        \yn\;\Ec{\Xn}{\yunn} & \yn^2
-    \end{bmatrix} = \begin{bmatrix}
-        \Sigma_n\alpha_n + \mu^2_n & \mu_n\;\yn\\
-        \yn\;\mu_n & \yn^2
-    \end{bmatrix},
-\end{equation*}
-en utilisant les éq. de filtrage~\eqref{eq:munpun} et~\eqref{eq:sigmanpun}.
-
-À partir de l'éq.~\eqref{eq:esp2Zn}, les termes suivants ($k>0$) de la récursion s'écrivent:
-\begin{equation*}
-    \Ec{\Psi_{k}(\Zn)}{\yunn} =  \mathbf{A}\;\Ec{\Psi_{k-1}(\Zn)}{\yunn}\;\mathbf{A}^T+\mathbf{BB}^T = \begin{bmatrix}
-        \psi_{k,1} & \psi_{k,2}\\
-        \psi_{k,3} & \psi_{k,4}
-    \end{bmatrix}.
-\end{equation*}
-
-Donc
-\begin{eqnarray}
-    \nonumber &\Ec{\Xn^2}{\yunn} &= \Sigma_n \alpha_n + \mu^2_n,\\
-    &\Ec{\Xnpk^2}{\yunn}         &= \psi_{k,1}, \quad \forall k>0.\label{eq:Esp2Pred}
-\end{eqnarray}
-
-Nous avons finalement, en utilisant~\eqref{eq:EspPred} et~\eqref{eq:Esp2Pred}, la variance de prédiction
+La variance de prédiction se déduit instantanément cette recursion
 \begin{equation} \label{eq:VarPred}
-    \boxed{\forall k>0, \quad \Varc{\Xnpk}{\yunn} = \Ec{\Xnpk^2}{\yunn} - \Ecdeux{\Xnpk}{\yunn}.}
+    \boxed{\forall k>0, \quad \Varc{\Xnpkpun, \Ynpkpun}{\yunn} = \A \; \Varc{\Xnpk, \Ynpk}{\yunn} \A^t+ \BBt},
 \end{equation}
+sachant que le premier terme de récursion $\Varc{\Xnpun, \Ynpun}{\yunn}$ est obtenu grâce à l'éq.~\eqref{eq:Snpun}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Simulations de filtrage et de prédiction}
 
-On considère le modèle PMM du papier ($a=0.9$, $b = -0.2$, $c=a*b*b$, $d=a*b$, $e = a*b-0.4$), et on simule $N=60$ données que l'on filtre jusqu'au temps d'indice $n=20$, à partir duquel on déclenche la prédiction. On considère 3 cas de figure:
+On considère le second modèle \PMM du papier~\cite{escudierForecastingPairwiseGaussian2024} : $a=0.9$, $b = -0.2$, $c=a*b*b$, $d=a*b-0.2$, $e = a*b-0.4$. On simule $N=80$ données que l'on filtre jusqu'au temps d'indice $n=40$, à partir duquel on déclenche la prédiction. On considère 2 cas de figure:
 \begin{itemize}
-    \item en filtrant par HMM et en prédisant par HMM, on obtient la figure~\ref{fig:PMM-HMM-HMM}.
-    \item en filtrant par PMM et en prédisant par HMM, on obtient la figure~\ref{fig:PMM-PMM-HMM}.
-    \item en filtrant par PMM et en prédisant par PMM, on obtient la figure~\ref{fig:PMM-PMM-PMM}.
+    \item on filtre et on prédit par \HMM (\cf figure~\ref{fig:HMM});
+    \item on filtre et on prédit par \PMM (\cf figure~\ref{fig:PMM}).
 \end{itemize}
 
 \begin{figure}[p] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterHMM_PredictHMM_60_0.png} 
-    \caption{Simulation : PMM ; Filtrage : HMM ; Prédiction : HMM.}
-    \label{fig:PMM-HMM-HMM}
+    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterHMM_PredictHMM_80_40_0.png} 
+    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \HMM.}
+    \label{fig:HMM}
 \end{figure}
 
 \begin{figure}[p] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictHMM_60_0.png} 
-    \caption{Simulation : PMM ; Filtrage : PMM ; Prédiction : HMM.}
-    \label{fig:PMM-PMM-HMM}
+    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_80_40_0.png} 
+    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \PMM.}
+    \label{fig:PMM}
 \end{figure}
 
-\begin{figure}[p] 
-    \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_60_0.png} 
-    \caption{Simulation : PMM ; Filtrage : PMM ; Prédiction : PMM.}
-    \label{fig:PMM-PMM-PMM}
-\end{figure}
-
-En répétant la même expérience 5000  fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure\ref{fig:MSEInstant} montre le MSE moyen instantannée.
+En répétant la même expérience 100000 fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure\ref{fig:MSEInstant} montre le MSE moyen instantannée.
 
 \begin{table}[tbhp]
 \begin{center}
     \caption{Résultats de MSE dans les 3 cas de figures considérés.}
     \label{Tab:Experiment}
     \begin{tabular}{r|c|c|}
-                      & MSE filter & MSE predict \\ \hline
-        PMM\_PMM\_PMM & 0.11       & 0.88\\
-        PMM\_PMM\_HMM & 0.11       & 0.9\\
-        PMM\_HMM\_HMM & 0.43       & 0.92\\
+             & MSE predict \\ \hline
+        \HMM & 0.818\\
+        \PMM & 0.574\\
 \end{tabular}
 \end{center}
 \end{table}
 
 \begin{figure}[tbhp] 
     \center 
-    \includegraphics[width=0.80\linewidth]{./Figures/InstantMeanMSE_Predict_60_5000.png} 
-    \caption{MSE instantanée (moyenne de 5000 expériences), dans les conditions décrites dans le texte.}
+    \includegraphics[width=0.80\linewidth]{./Figures/NumInstantMeanMSE_FilterPredict_80_40_100000.png} 
+    \caption{MSE instantanée (moyenne de 100000 expériences), dans les conditions décrites dans le texte.}
     \label{fig:MSEInstant}
 \end{figure}

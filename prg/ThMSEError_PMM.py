@@ -21,10 +21,10 @@ import numpy  as np
 
 import tools.read_file as rf
 from   PMM_Filter1D    import PMM_Filter_1D
-from   PMM_Predict1D   import PMM_Predict_1D
+from   PMM_Predict1D   import PMM_Predict_1D, checkNum_PMM_HMM
+from   tools.Param_PMM import Param_PMM, checkTh_PMM_HMM
 from   settings.parser import *
 from   tools.plot      import *
-from   tools.Param_PMM import Param_PMM
 
 class ThMSE_PMM_Gamma:
 
@@ -162,11 +162,7 @@ class ThMSE_PMM_Gamma:
         return thMSE_forPMM
 
 
-def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot):
-
-    # Modele HMM
-    a, b, _, _, _ = aParam_PMM.get_abcde()
-    aParam_HMM    = Param_PMM(a, b, a*b*b, a*b, a*b)
+def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot):
 
     ###################################################
     # Calcul coeff Gamma pour PMM et HMM
@@ -180,6 +176,7 @@ def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir
     aThMSE_PMM_PMM_Gamma = ThMSE_PMM_Gamma(aParam_PMM, nbsamples, indStartPredict)
     tabGamma_PMM_PMM     = aThMSE_PMM_PMM_Gamma.computeGamma()
 
+
     ###################################################
     # Calcul Diff MSE Th et comparaison avec les résultats Num s'ils existent
     ###################################################
@@ -188,16 +185,14 @@ def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir
     diffTh_PMM_HMM = aThMSE_PMM_PMM_Gamma.computeInstantMSE(tabGamma_PMM_PMM - tabGamma_HMM_HMM)
     thMSE_forPMM   = aThMSE_PMM_PMM_Gamma.compute_ThMSE_ForPMM()
     thMSE_forHMM   = thMSE_forPMM + diffTh_PMM_HMM
-    
+
     # Calcul des caractéristiques de prédiction
-    diffNormTh_PMM_HMM = diffTh_PMM_HMM/thMSE_forPMM
-    surfNormThFilter   = np.sum(diffNormTh_PMM_HMM[0:min(indStartPredict+1, nbsamples)])
-    surfNormThPredict  = np.sum(diffNormTh_PMM_HMM[min(indStartPredict+1, nbsamples)-1:])
-    
+    surfThFilter   = np.sum(diffTh_PMM_HMM[0:min(indStartPredict+1, nbsamples)])
+    surfThPredict  = np.sum(diffTh_PMM_HMM[min(indStartPredict+1, nbsamples)-1:])
     # recherche de l'indice qui franchit le seuil
     indSeuil = -1
     for colonne in range(min(nbsamples, indStartPredict+1), nbsamples):
-        if diffNormTh_PMM_HMM[colonne]<seuilPredict :
+        if diffTh_PMM_HMM[colonne]<seuilPredict :
             indSeuil = colonne-min(nbsamples, indStartPredict+1)
             break
 
@@ -215,7 +210,7 @@ def oneExperiment(aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir
     # Plot des Diff MSE Th et Num
     aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
 
-    return (surfNormThFilter, surfNormThPredict, indSeuil, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
+    return (surfThFilter, surfThPredict, indSeuil, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
 
 
 if __name__ == '__main__':
@@ -240,7 +235,7 @@ if __name__ == '__main__':
     seuilPredict    = args.seuilPredict
     verbose         = args.verbose
     if verbose>1: print('args=', args)
-    if gridsamples !=0: plot = False
+    if gridsamples!=0: plot = False
 
     if nbsamples<1:
         print("The number of samples should be at least 1! --> EXIT")
@@ -261,28 +256,47 @@ if __name__ == '__main__':
     #--------------------------- ALGORITHM ----------------------#
 
     if gridsamples == 0:
-        # ListeTupleToConsider = [(0.8, 0.6, 0.2, 0.0, 0.6)] # 46168523.88600336, 16620686.241700096, 3, (0.8, 0.6, 0.2, 0.0, 0.6), False, (0.8, 0.6, 0.288, 0.480, 0.480)
-        # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128 0.32, 0.32)
-        # ListeTupleToConsider = [(0.8, 0.4, 0.128, 0.32, 0.32)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-        # ListeTupleToConsider = [(0.8, 0.4, 0.2, 0.8, 0.8)] # 550.3757273632257, 247.84582999702116, -1, (0.8, 0.4, 0.2, 0.8, 0.8), False, (0.8, 0.4, 0.128, 0.32, 0.32)
-        a, b = 0.9, -0.2
-        ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)] 
+        # a, b = 0.9, -0.2
+        # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
+        # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
+        # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
+        ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
     else:
         # sampling 
         start, stop = 0., 1.
         gridparam   = np.linspace(start, stop, num=gridsamples+1, dtype=float)[:-1] # on exclus ainsi 1
-        ListeTupleToConsider = product(gridparam, repeat=5)
+        print('gridparam=', gridparam)
+        ListeTupleToConsider = list(product(gridparam, repeat=5))
 
     listParamPMM = []
-    for tupleparam in list(ListeTupleToConsider):
-        aParam_PMM = Param_PMM(*(tupleparam))
-        a, b       = tupleparam[0], tupleparam[1]
-        aParam_HMM    = Param_PMM(a, b, a*b*b, a*b, a*b)
-        if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
-            listParamPMM.append(aParam_PMM)
-        strparamValue = ''
-        if len(list(ListeTupleToConsider)) == 1:
+    strparamValue = ''
+    if len(ListeTupleToConsider)<100:
+        for tupleparam in list(ListeTupleToConsider):
+            # Vérification si le modele est acceptable théoriquement
+            aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*(tupleparam))
+            if aParam_PMM != None:
+                # Vérification si le modele est acceptable numériquement
+                if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
+                    listParamPMM.append((aParam_PMM, aParam_HMM))
+        if len(ListeTupleToConsider) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()
+    else: # on parallélise
+        with tqdm(total=len(ListeTupleToConsider)) as pbar:
+            with concurrent.futures.ProcessPoolExecutor() as executor:
+                # Vérification si le modele est acceptable théoriquement
+                future_to_exp = {executor.submit(checkTh_PMM_HMM, *(tupleparam)): tupleparam for tupleparam in list(ListeTupleToConsider)}
+                for future in concurrent.futures.as_completed(future_to_exp):
+                    tupleparam = future_to_exp[future]
+                    try:
+                        aParam_PMM, aParam_HMM = future.result()
+                        pbar.update(1)
+                    except Exception as exc:
+                        print('%r generated an exception: %s' % (tupleparam, exc))
+                    else:
+                        if aParam_PMM != None:
+                            # Vérification si le modele est acceptable numériquement
+                            if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
+                                listParamPMM.append((aParam_PMM, aParam_HMM))
 
     # pour les plots
     data_dir      = os.path.normpath(os.path.join(racine, repobase))
@@ -293,20 +307,20 @@ if __name__ == '__main__':
     with tqdm(total=len(listParamPMM)) as pbar:
         with concurrent.futures.ProcessPoolExecutor() as executor:
             
-            future_to_exp = {executor.submit(oneExperiment, aParam_PMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot): aParam_PMM for i, aParam_PMM in enumerate(listParamPMM)}
+            future_to_exp = {executor.submit(oneExperiment, aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot): aParam_PMM for aParam_PMM, aParam_HMM in listParamPMM}
             for future in concurrent.futures.as_completed(future_to_exp):
                 aParam_PMM = future_to_exp[future]
                 try:
                     tupleResult = future.result()
                     pbar.update(1)
                 except Exception as exc:
-                    print('%r generated an exception: %s' % (aParam_PMM, exc))
+                    print('Tuple %r generated an exception: %s' % (aParam_PMM.get_abcde_Str_noround(), exc))
                 else:
                     listResults.append(tupleResult)
         
     # On trie sur l'erreur de prédiction (second élement du tuple)
     listResultsSorted = sorted(listResults, key=operator.itemgetter(1, 2, 0), reverse=True)
-    print('listResultsSorted=', listResultsSorted)
+    # print('listResultsSorted=', listResultsSorted)
     # sauvegarde sur le disque
     prg_dir  = os.path.normpath(os.path.join(racine, 'prg'))
     filename = os.path.join(prg_dir, 'listResultsSorted_'+str(gridsamples)+'.txt')
