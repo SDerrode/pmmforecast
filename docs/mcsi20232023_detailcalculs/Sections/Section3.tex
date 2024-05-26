@@ -1,0 +1,79 @@
+\section{Calculs pour $n=1$ et $n=2$}\label{sec:trois}
+
+Cette section détaille les calculs d'erreur de filtrage et de prédiction, pour comprendre pourquoi, dans certains modèles, la prédiction à $k=1$ pas pour \HMM est meilleure que le filtrage. Il s'agit de caractériser ces modèles par des relations sur les paramètres $a$, $b$, $c$, $d$ et $e$.
+
+Soit à calculer 
+\begin{equation}
+    D_2 = \underbrace{\E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{\text{filtrage à } n=2} - \underbrace{\E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{\text{prédiction à } k=1 \text{ pas pour } n=1},
+\end{equation}
+et vérifier sous quelles conditions cette quantité est supérieure à 0. Nous serons amenés dans les calculs suivants à utiliser les expressions développées de $\A$ et $\BBt$ données (i) par les éq.~\eqref{eq:APMM} et~\eqref{eq:BBtPMM} pour le modèle \PMM, et (ii) par les éq.~\eqref{eq:AHMM} et~\eqref{eq:BBtHMM} pour le modèle \HMM.
+
+\begin{eqnarray*}
+    D_2 &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\&&- \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
+      &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
+\end{eqnarray*}
+
+Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test2.py}, et les résultats de $D_2$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
+
+
+\paragraph{Terme $C_1$\\}
+En utilisant l'annexe~\ref{sec:annexeun}:
+\begin{equation*}
+    C_1 = S_2^{XX} - S_2^{XY} \; \left( S_2^{YX} \right)^{-1} \; S_2^{YX} - S_2^{XX} = - \frac{\left( S_2^{XY} \right)^2 }{S_2^{YY}},
+\end{equation*}
+soit,  en notant que $\Sigma_1 = \Sigma_1^\PMM = \Sigma_1^\HMM = 1-b^2$, 
+\begin{equation} \label{eq:C1}
+    \boxed{C_1 = - \frac{\left( \alpha_1^\PMM \alpha_3^\PMM \left( 1-b^2 \right) + \beta_2^\PMM \right)^2}{\left(\alpha_3^\PMM\right)^2\left( 1-b^2 \right)+\beta_3^\PMM} = -\gamma_{2,2}^\PMM \; \left( \alpha_1^\PMM \alpha_3^\PMM \left( 1-b^2 \right) + \beta_2^\PMM \right)}.
+\end{equation}
+
+\paragraph{Terme $C_2$ - Filtrage}
+
+\begin{eqnarray*}
+    &C_2 &= \E{\left\lVert  \left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right) \; \Yun + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right) \; \Ydeux  \right\rVert^2},\\
+        &&=\left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right)^2\; \E{\Yun^2} + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2\; \E{\Ydeux^2}%\\
+        +2 \; \left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right) \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right) \E{\Yun \; \Ydeux},
+\end{eqnarray*}
+avec $\E{\Yun^2} = \E{\Ydeux^2} = 1$, $\E{\Yun \; \Ydeux} = c$ et 
+\begin{eqnarray*}
+    &\gamma_{2,2}^v &= \frac{\alpha_1^v \alpha_3^v \Sigma_1 + \beta_2^v}{\left(\alpha_3^v\right)^2 \Sigma_1 + \beta_3^v},\\
+    &\gamma_{1,2}^v &= \left(\alpha_1^v-\alpha_3^v \gamma_{2,2}^v\right) \gamma_{1,1} + \alpha_2^v-\alpha_4^v \gamma_{2,2}^v,
+\end{eqnarray*}
+pour $v=\PMM$ ou $v=\HMM$ et où $\gamma_{1,1} = \gamma_{1,1}^\PMM = \gamma_{1,1}^\HMM = b$. Et donc
+\begin{equation*}
+    C_2 =\left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right)^2 + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2 +2c \; \left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right) \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right).
+\end{equation*}
+
+En notant
+\begin{equation*}
+    T_{1,2} = \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM} = T_1\left(1-b^2\right) - \gamma_{2,2}^\PMM \; T_4 + \gamma_{2,2}^\HMM \; T_3 
+\end{equation*}
+avec
+\begin{eqnarray*}
+    &T_{1}             &= \frac{e-ba}{1-b^2}\\
+    &T_{3}             &= ab^2\\
+    &T_{4}             &= c,
+\end{eqnarray*}
+et avec, après quelques calculs,
+\begin{eqnarray*}
+&\gamma_{2,2}^\HMM &= b \; \frac{1-a^2b^2}{1-a^2b^4}\\
+    &\gamma_{2,2}^\PMM &= \frac{b-ce}{c^2-1},       
+\end{eqnarray*}
+nous obtenons finalement 
+\begin{equation} \label{eq:C2}
+    \boxed{C_2 = T_{1,2}^2 + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2 +2c \; T_{1,2} \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)}.
+\end{equation}
+
+\paragraph{Terme $C_3$ - Prédiction}
+\begin{eqnarray*}
+    &C_3 &= \E{\left\lVert  \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right) \; \Yun  \right\rVert^2} = \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right)^2 \; \E{\Yun^2},\\ 
+        &&= \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right)^2,
+\end{eqnarray*}
+avec
+\begin{equation*}
+    \tilde{\gamma}_{1,2}^v = \alpha_1^v b + \alpha_2^v.
+\end{equation*}
+
+On trouve
+\begin{equation}\label{eq:C3}
+    \boxed{C_3 = e-ab}.
+\end{equation}

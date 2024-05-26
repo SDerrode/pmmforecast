@@ -5,17 +5,17 @@ Cette section détaille les calculs concernant l'erreur théorique (MSE : \texti
 On note $n$ l'indice qui indique le moment où est déclenchée la prédiction, et $k>0$ l'horizon de prédiction. La relation initiale, donnée par~\cite[éq. (20)]{escudierForecastingPairwiseGaussian2024}, est rappelée ici
 \begin{eqnarray} \label{Eq:MSEgenerale}
     \nonumber
-    &\E{\Vert \Xnpk - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2 } = &\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 } +\\ && \E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \Vert^2}.
+    &\E{\left\lVert \Xnpk - \Eci{\HMM}{ \Xnpk}{\Yunn} \right\rVert^2 } = &\E{\left\lVert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \right\rVert^2 } +\\ && \E{\left\lVert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \right\rVert^2}.
 \end{eqnarray}
-Sachant que $\E{\Vert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \Vert^2 }$ est donnée par la variance de prédiction~\eqref{eq:VarPred}, nous cherchons à calculer $\E{\Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{\Xnpk}{\Yunn} \Vert^2 }$ pour obtenir~\eqref{Eq:MSEgenerale}. On distingue le calcul lors du filtrage, du calcul lors de la prédiction.
+Sachant que $\E{\left\lVert \Xnpk - \Eci{\PMM}{ \Xnpk}{\Yunn} \right\rVert^2 }$ est donnée par la variance de prédiction~\eqref{eq:VarPred}, nous cherchons à calculer $\E{\left\lVert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{\Xnpk}{\Yunn} \right\rVert^2 }$ pour obtenir~\eqref{Eq:MSEgenerale}. On distingue le calcul lors du filtrage, du calcul lors de la prédiction.
  
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Erreur théorique de filtrage}
 
 Nous avons ici $k=0$. La relation suivante
 \begin{equation}\label{eq:21}
-    \E{\left \Vert \Eci{\PMM}{ \Xn}{\Yunn} - \Eci{\HMM}{ \Xn}{\Yunn} \right \Vert^2 } = 
-    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n}^{\PMM}-\gamma_{i,n}^{\HMM} \right) \Yi} \right \Vert^2 },
+    \E{\left\lVert \Eci{\PMM}{ \Xn}{\Yunn} - \Eci{\HMM}{ \Xn}{\Yunn} \right\rVert^2 } = 
+    \E{\left\lVert \sum_{i=1}^{n}{\left( \gamma_{i,n}^{\PMM}-\gamma_{i,n}^{\HMM} \right) \Yi} \right\rVert^2 },
 \end{equation}
 permet proposer un calcul itératif pour les 2 grandeurs $\gamma_{i,n}$. Les calculs ci-après sont uniquement donnés pour le modèle \PMM, ceux concernant le modèle \HMM s'en déduiront. Le temps des calculs, nous oublierons l'exposant \PMM pour simplifier les écritures.
 
@@ -62,8 +62,8 @@ Pour $n>2$ et $i\in\left[1; n-2 \right]$, nous avons
 
 Nous avons ici $i=n$ fixé, et l'indice $k>0$ représente l'horizon de prédiction. La relation suivante
 \begin{equation}\label{eq:25}
-    \E{\left \Vert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \right \Vert^2 } = 
-    \E{\left \Vert \sum_{i=1}^{n}{\left( \gamma_{i,n+k}^{\PMM}-\gamma_{i,n+k}^{\HMM} \right) \Yi} \right \Vert^2 }
+    \E{\left\lVert \Eci{\PMM}{ \Xnpk}{\Yunn} - \Eci{\HMM}{ \Xnpk}{\Yunn} \right\rVert^2 } = 
+    \E{\left\lVert \sum_{i=1}^{n}{\left( \gamma_{i,n+k}^{\PMM}-\gamma_{i,n+k}^{\HMM} \right) \Yi} \right\rVert^2 }
 \end{equation}
 permet proposer un calcul itératif comme précédemment.
 

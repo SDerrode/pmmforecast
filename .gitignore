@@ -6,18 +6,18 @@
 # vscodium
 *.code-workspace
 
-# *.txt
+*.lzma
 # *.xlsx
 data/
 
 prg/*.png
 prg/*.txt
 docs/mcsi20232023_detailcalculs/Figures/*.png
+docs/poly_kalman.pdf
 
 SAVE/
 
-######################### PYTHON FILES
-LATEX
+######################### LATEX files
 ## Core latex/pdflatex auxiliary files:
 *.aux
 *.lof

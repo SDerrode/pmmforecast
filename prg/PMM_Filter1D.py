@@ -13,7 +13,7 @@ import numpy  as np
 import tools.read_file as    rf
 from   settings.parser import *
 from   tools.plot      import Plots
-from   tools.Param_PMM import Param_PMM, checkTh_PMM_HMM
+from   tools.Param_PMM import Param_PMM, checkTh_PMM_HMM, check_CovMatrix
 from   PMM_Simul1D     import PMM_Simul_1D
 
 
@@ -36,6 +36,14 @@ class PMM_Filter_1D:
         # les suivants
         for n in range(1, nbsamples):
             Snp1         = np.dot(A13, VARfilternp1*A13.T) + BBt    # Eq 2.7
+            # vérification que Snp1 est bien une matrice de covariance
+            OkCov = check_CovMatrix(Snp1)
+            if not OkCov:
+                print('Snp1=', Snp1)
+                w, v = np.linalg.eig(Snp1)
+                print('eig values=', w/sum(w))
+                print('eig vectors=', v)
+                input('attente')
             VARfilternp1 = Snp1[0, 0]-Snp1[0, 1]/Snp1[1, 1]*Snp1[1, 0]
             yield VARfilternp1, Snp1
 
@@ -130,14 +138,15 @@ if __name__ == '__main__':
 
     #--------------------------- ALGORITHM ----------------------#
 
-    # a, b = 0.9, -0.2
-    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
-    # ListeTupleToConsider = [(0.8, 0.4, 0.8, 0.6000000000000001, 0.0)] # (0.8, 0.4, 0.8, 0.6000000000000001, 0.0), False, (0.8, 0.4, 0.12800000000000003, 0.32000000000000006, 0.32000000000000006)
-    ListeTupleToConsider = [(0.8, 0.6000000000000001, 0.8, 0.8, 0.8)] # 15.610101309251052, 26.270834720340297, 0, (0.8, 0.6000000000000001, 0.8, 0.8, 0.8), False, (0.8, 0.6000000000000001, 0.2880000000000001, 0.4800000000000001, 0.4800000000000001)
+     # a, b = 0.9, -0.2
+    # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
+    # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
+    # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
+    ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
 
     listParamPMMHMM = []
     for tupleparam in list(ListeTupleToConsider):
-        aParam_PMM, aParam_HMM = check_PMM_HMM(*(tupleparam))
+        aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*(tupleparam))
         if aParam_PMM != None:
             listParamPMMHMM.append((aParam_PMM, aParam_HMM))
     strparamPMM = ''
@@ -156,7 +165,7 @@ if __name__ == '__main__':
     # Objet réunissant tous les calculs sur un PMM 1D de moyenne 0 et variance 1
     aPMM_Filter_1D = PMM_Filter_1D()
 
-     # Loop on experiments for mean results
+    # Loop on experiments for mean results
     with tqdm(total=nbExp) as pbar:
         with concurrent.futures.ProcessPoolExecutor() as executor:
             future_to_exp = {executor.submit(oneExperiment, aPMM_Filter_1D, *listParamPMMHMM[0], nbsamples) : numExp for numExp in range(nbExp)}
@@ -173,6 +182,5 @@ if __name__ == '__main__':
                     list_PMM_HMM_mseFilter.append( tupleResult[2])
                     PMM_HMM_tabMSEInstantFilter[numExp, :] = tupleResult[3]
 
-    if indStartPredict+1<nbsamples:
-        print('mean PMM_PMM_mseFilter  = ', round(np.mean(list_PMM_PMM_mseFilter ), 3))
-        print('mean PMM_HMM_mseFilter  = ', round(np.mean(list_PMM_HMM_mseFilter ), 3))
+    print('mean PMM_PMM_mseFilter  = ', round(np.mean(list_PMM_PMM_mseFilter ), 3))
+    print('mean PMM_HMM_mseFilter  = ', round(np.mean(list_PMM_HMM_mseFilter ), 3))

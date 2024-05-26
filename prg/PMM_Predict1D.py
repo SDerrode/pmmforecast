@@ -4,6 +4,7 @@
 import os
 import typing
 import argparse
+import math
 
 from tqdm import tqdm
 import concurrent.futures
@@ -16,7 +17,7 @@ pp = pprint.PrettyPrinter()
 import tools.read_file  as    rf
 from   settings.parser  import *
 from   tools.plot       import Plots
-from   tools.Param_PMM  import Param_PMM, checkTh_PMM_HMM
+from   tools.Param_PMM  import Param_PMM, checkTh_PMM_HMM, check_CovMatrix
 from   PMM_Filter1D     import PMM_Filter_1D
 
 import warnings
@@ -71,8 +72,8 @@ class PMM_Predict_1D:
             for i in range(indStartPredict+2, nbsamples):
                 Ak = next(generatorA)
                 Epredictnp1   = Ak[0, 0] * Efilter_indStartPredict + Ak[0, 1] * y_indStartPredict # on implémente les formules du papier (réécrites dans le rapport)
-                if isinstance(Epredictnp1, complex):
-                    print('B Epredictnp1=', Epredictnp1)
+                # if isinstance(Epredictnp1, complex):
+                #     print('B Epredictnp1=', Epredictnp1)
                 VARpredictnp1 = next(generatorVARpredict)
                 xnp1, ynp1, _, _, _ = next(generatorFilter)
                 yield  xnp1, ynp1, Epredictnp1, VARpredictnp1
@@ -134,7 +135,6 @@ def oneExperiment(aPMM_Predict_1D, aParam_PMM, aParam_HMM, nbsamples, indStartPr
     # print('PMM_HMM_msePredict=', PMM_HMM_msePredict)
     return PMM_PMM_msePredict, PMM_PMM_tabMSEInstantPredict, PMM_HMM_msePredict, PMM_HMM_tabMSEInstantPredict
 
-
 def checkNum_PMM_HMM(aParam_PMM, aParam_HMM):
     aPMM_Predict_1D = PMM_Predict_1D()
     try:
@@ -184,12 +184,23 @@ if __name__ == '__main__':
 
     #--------------------------- ALGORITHM ----------------------#
 
+    # HMM avec un valeur propre à 0 dans BBt
+    # b = 0.25
+    # a = math.sqrt(1./(1-b*b))
+    # print('a, b=', a, b)
+    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
     # a, b = 0.9, -0.2
     # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
+    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
     # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
     # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
-    ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
-
+    # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
+    # ListeTupleToConsider = [(0.5454545454545454, 0.18181818181818182, 0.0, 0.7272727272727273, 0.9090909090909092)] # modele avec MSE filter qui tend vers 0
+    # ListeTupleToConsider = [(0.36363636363636365, 0.2727272727272727, 0.6363636363636364, 0.18181818181818182, 0.9090909090909092)]  # modele avec MSE filter qui tend vers 0
+    # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)] # Modele avec MSE predicting qui tend lentement vers 1
+    # ListeTupleToConsider = [(0.5454545454545454, 0.36363636363636365, 0.5454545454545454, 0.8181818181818182, 0.8181818181818182)] # Modele avec MSE predicting qui ne tend pas vers 1
+    ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
+        
     listParamPMMHMM = []
     for tupleparam in list(ListeTupleToConsider):
         aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*(tupleparam))

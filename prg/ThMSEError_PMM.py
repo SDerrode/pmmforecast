@@ -9,6 +9,7 @@ from itertools import product
 import typing
 import argparse
 import pickle
+import lzma
 import operator
 
 from tqdm import tqdm
@@ -176,7 +177,6 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     aThMSE_PMM_PMM_Gamma = ThMSE_PMM_Gamma(aParam_PMM, nbsamples, indStartPredict)
     tabGamma_PMM_PMM     = aThMSE_PMM_PMM_Gamma.computeGamma()
 
-
     ###################################################
     # Calcul Diff MSE Th et comparaison avec les résultats Num s'ils existent
     ###################################################
@@ -187,14 +187,31 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     thMSE_forHMM   = thMSE_forPMM + diffTh_PMM_HMM
 
     # Calcul des caractéristiques de prédiction
-    surfThFilter   = np.sum(diffTh_PMM_HMM[0:min(indStartPredict+1, nbsamples)])
-    surfThPredict  = np.sum(diffTh_PMM_HMM[min(indStartPredict+1, nbsamples)-1:])
+    surfThFilter  = np.sum(diffTh_PMM_HMM[0:min(indStartPredict+1, nbsamples)])
+    surfThPredict = np.sum(diffTh_PMM_HMM[min(indStartPredict+1, nbsamples)-1:])
     # recherche de l'indice qui franchit le seuil
     indSeuil = -1
     for colonne in range(min(nbsamples, indStartPredict+1), nbsamples):
         if diffTh_PMM_HMM[colonne]<seuilPredict :
             indSeuil = colonne-min(nbsamples, indStartPredict+1)
             break
+    
+    lastThFilterPMM  = thMSE_forPMM[min(indStartPredict+1, nbsamples)-1]
+    lastThPredictPMM = thMSE_forPMM[-1]
+    lastThFilterHMM  = thMSE_forHMM[min(indStartPredict+1, nbsamples)-1]
+    lastThPredictHMM = thMSE_forHMM[-1]
+
+    # si le dernier filtré est plus grand que le premier prédit....
+    picPMM = False
+    if min(indStartPredict+1, nbsamples)<nbsamples:
+        if thMSE_forPMM[min(indStartPredict+1, nbsamples)-1]>thMSE_forPMM[min(indStartPredict+1, nbsamples)]:
+            # print(thMSE_forPMM[min(indStartPredict+1, nbsamples)-1])
+            # print(thMSE_forPMM[min(indStartPredict+1, nbsamples)])
+            picPMM = True
+    picHMM = False
+    if min(indStartPredict+1, nbsamples)<nbsamples:
+        if thMSE_forHMM[min(indStartPredict+1, nbsamples)-1]>thMSE_forHMM[min(indStartPredict+1, nbsamples)]:
+            picHMM = True
 
     ###################################################
     # PLOTS
@@ -210,7 +227,39 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     # Plot des Diff MSE Th et Num
     aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
 
-    return (surfThFilter, surfThPredict, indSeuil, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
+    wPMM_MatCov, _ = np.linalg.eig(aParam_PMM.get_Gamma())
+    wPMM_BBt, _    = np.linalg.eig(aParam_PMM.get_BBt())
+    wHMM_MatCov, _ = np.linalg.eig(aParam_HMM.get_Gamma())
+    wHMM_BBt, _    = np.linalg.eig(aParam_HMM.get_BBt())
+    dictPickle_oneExp = {
+        'surfThFilter'      : surfThFilter,
+        'surfThPredict'     : surfThPredict,
+        'indSeuil'          : indSeuil,
+
+        'lastThFilterPMM'   : lastThFilterPMM,
+        'lastThPredictPMM'  : lastThPredictPMM,
+        'GammaPMM'          : aParam_PMM.get_Gamma(),
+        'isMatCovHMM'       : aParam_PMM.is_MatCov_HMM(),
+        'tupleParamPMM'     : aParam_PMM.get_abcde(),
+        'A_PMM'             : aParam_PMM.get_A(),
+        'BBt_PMM'           : aParam_PMM.get_BBt(),
+        'eignormPMM_MatCov' : wPMM_MatCov/sum(wPMM_MatCov),
+        'eignormPMM_BBt'    : wPMM_BBt/sum(wPMM_BBt),
+        'picPMM'            : picPMM,
+            
+        'lastThFilterHMM'   : lastThFilterHMM,
+        'lastThPredictHMM'  : lastThPredictHMM,
+        'GammaHMM'          : aParam_HMM.get_Gamma(),
+        'tupleParamHMM'     : aParam_HMM.get_abcde(),
+        'A_HMM'             : aParam_HMM.get_A(),
+        'BBt_HMM'           : aParam_HMM.get_BBt(),
+        'eignormHMM_MatCov' : wHMM_MatCov/sum(wHMM_MatCov),
+        'eignormHMM_BBt'    : wHMM_BBt/sum(wHMM_BBt),
+        'picHMM'            : picHMM,
+    }
+
+    return dictPickle_oneExp
+    # return (surfThFilter, surfThPredict, indSeuil, lastThFilterPMM, lastThPredict, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
 
 
 if __name__ == '__main__':
@@ -256,11 +305,23 @@ if __name__ == '__main__':
     #--------------------------- ALGORITHM ----------------------#
 
     if gridsamples == 0:
+        
+        # HMM avec un valeur propre à 0 dans BBt
+        # b = 0.25
+        # a = math.sqrt(1./(1-b*b))
+        # print('a, b=', a, b)
+        # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
         # a, b = 0.9, -0.2
         # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
+        # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
         # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
         # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
-        ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
+        # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
+        # ListeTupleToConsider = [(0.5454545454545454, 0.18181818181818182, 0.0, 0.7272727272727273, 0.9090909090909092)] # modele avec MSE filter qui tend vers 0
+        # ListeTupleToConsider = [(0.36363636363636365, 0.2727272727272727, 0.6363636363636364, 0.18181818181818182, 0.9090909090909092)]  # modele avec MSE filter qui tend vers 0
+        # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)] # Modele avec MSE predicting qui tend lentement vers 1
+        # ListeTupleToConsider = [(0.5454545454545454, 0.36363636363636365, 0.5454545454545454, 0.8181818181818182, 0.8181818181818182)] # Modele avec MSE predicting qui ne tend pas vers 1
+        ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
     else:
         # sampling 
         start, stop = 0., 1.
@@ -278,6 +339,13 @@ if __name__ == '__main__':
                 # Vérification si le modele est acceptable numériquement
                 if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
                     listParamPMM.append((aParam_PMM, aParam_HMM))
+                print(aParam_PMM.get_abcde())
+                print(aParam_PMM.get_Gamma())
+                print(aParam_PMM.get_A())
+                print(aParam_PMM.get_B())
+                print(aParam_PMM.get_BBt())
+                
+                
         if len(ListeTupleToConsider) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()
     else: # on parallélise
@@ -298,34 +366,35 @@ if __name__ == '__main__':
                             if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
                                 listParamPMM.append((aParam_PMM, aParam_HMM))
 
-    # pour les plots
-    data_dir      = os.path.normpath(os.path.join(racine, repobase))
-    plot_dir      = rf.set_dir(data_dir, 'Plot')
-    aPlot         = Plots(plot, plot_dir, strparamValue, indStartPredict, with2sigma=with2sigma)
+    # print(listParamPMM)
+    # input('attenet')
 
-    listResults = []
+    # pour les plots
+    data_dir = os.path.normpath(os.path.join(racine, repobase))
+    plot_dir = rf.set_dir(data_dir, 'Plot')
+    aPlot    = Plots(plot, plot_dir, strparamValue, indStartPredict, with2sigma=with2sigma)
+
+    dictPickle = {}
     with tqdm(total=len(listParamPMM)) as pbar:
         with concurrent.futures.ProcessPoolExecutor() as executor:
             
-            future_to_exp = {executor.submit(oneExperiment, aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot): aParam_PMM for aParam_PMM, aParam_HMM in listParamPMM}
+            future_to_exp = {executor.submit(oneExperiment, tupleParam[0], tupleParam[1], nbsamples, indStartPredict, seuilPredict, data_dir, aPlot): (numExp, tupleParam) for numExp, tupleParam in enumerate(listParamPMM)}
             for future in concurrent.futures.as_completed(future_to_exp):
-                aParam_PMM = future_to_exp[future]
+                numExp, tupleParam = future_to_exp[future]
                 try:
-                    tupleResult = future.result()
+                    dictPickle_oneExp = future.result()
                     pbar.update(1)
                 except Exception as exc:
-                    print('Tuple %r generated an exception: %s' % (aParam_PMM.get_abcde_Str_noround(), exc))
+                    print('Tuple %r generated an exception: %s' % (tupleParam[0].get_abcde_Str_noround(), exc))
                 else:
-                    listResults.append(tupleResult)
+                    dictPickle[numExp] = dictPickle_oneExp
         
-    # On trie sur l'erreur de prédiction (second élement du tuple)
-    listResultsSorted = sorted(listResults, key=operator.itemgetter(1, 2, 0), reverse=True)
-    # print('listResultsSorted=', listResultsSorted)
-    # sauvegarde sur le disque
-    prg_dir  = os.path.normpath(os.path.join(racine, 'prg'))
-    filename = os.path.join(prg_dir, 'listResultsSorted_'+str(gridsamples)+'.txt')
-    print('filename=', filename)
-    with open(filename, 'wt') as f:
-        for item in listResultsSorted:
-            # write each item on a new line
-            f.write("%s\n" % ', '.join([str(i) for i in item]))
+    # On sauvegarde le dico pickle
+    lzma_dir = os.path.normpath(os.path.join(racine, 'lzma'))
+    filename = os.path.join(lzma_dir, 'listResultsTh_'+str(gridsamples)+'.lzma')
+    try:
+        with lzma.open(filename, 'wb') as handle:
+            pickle.dump(dictPickle, handle)
+    except FileNotFoundError as exc:
+        print(exc)
+        exit(1)

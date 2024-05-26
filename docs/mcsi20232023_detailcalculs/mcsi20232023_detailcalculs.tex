@@ -2,7 +2,7 @@
 \usepackage[utf8]{inputenc}  
 \usepackage[T1]{fontenc}
 \usepackage{libertine}
-\usepackage[english,french]{babel}
+\usepackage[english,french]{babel} 
 
 %\usepackage{palatino}
 \usepackage{amsmath, amssymb, amsfonts}
@@ -52,7 +52,12 @@ Le modèle de Kalman couple 1D de moyenne nulle et de variance unité (stationna
     \mathbf{\Gamma}_{\PMM} = \begin{bmatrix} 1 & b & a & d\\ b & 1 &e & c \\ a & e & 1 & b\\ d & c & b & 1\end{bmatrix} \\
                  = \begin{bmatrix} \mathbf{Q}_1 & \mathbf{Q}_2^t \\ \mathbf{Q}_2 & \mathbf{Q}_1\end{bmatrix}.
 \end{equation}
-Plus classiquement, il est donné par 
+Pour éviter des cas trop particuliers, nous considèrerons que 
+\begin{equation*}
+    -1 < a,b,c,d,e <1
+\end{equation*}
+
+Plus classiquement, le modèle est généralement représenté sous la forme
 \begin{equation} \label{eq:loiun}
     \begin{bmatrix} X_1\\ Y_1 \end{bmatrix} \sim \mathcal{N}\left( \begin{bmatrix} 0\\ 0 \end{bmatrix}, \mathbf{Q}_1 \right),
 \end{equation}
@@ -69,34 +74,37 @@ On notera également~\eqref{eq:modelecouple} de la manière suivante
 \begin{equation} \label{eq:modelecoupleZ}
     \Znpun = \A  \; \Zn + \B \; \mathbf{W}_\npun.
 \end{equation}
-Le filtrage optimal de ce modèle (au sens de Kalman) est donné dans l'Annexe~\ref{sec:annexeun}.
+Quelques calculs sur ces matrices sont fournit en Annexe~\ref{sec:annexedeux}.
 
-\vspace*{0.5cm}Par ailleurs, on obtient un modèle de Kalman classique en fixant:
-\begin{eqnarray}
-    \nonumber c &= &ab^2,\\
-    \nonumber d &= &ab, \\
-              e &= &ab.
-\end{eqnarray}
+\vspace*{0.5cm} \noindent \textbf{Remarques}
+\begin{itemize}
+    \item On obtient un modèle de Kalman classique en fixant:
+    \begin{eqnarray}
+        \nonumber c &= &ab^2,\\
+        \nonumber d &= &ab, \\
+                  e &= &ab. \label{eq:cdeHMM}
+    \end{eqnarray}
+    \item Le filtrage optimal sur ce modèle (au sens de Kalman) est présenté dans l'Annexe~\ref{sec:annexeun}.
+    \item On notera pour la suite
+    \begin{equation} \label{eq:Apowk}
+        \A^k = \begin{bmatrix}
+            \alpha_{1,k} & \alpha_{2,k}\\
+            \alpha_{3,k} & \alpha_{4,k}
+        \end{bmatrix}.
+    \end{equation}
+    En particulier, pour simplifier l'écriture, on notera:
+    \begin{equation} \label{eq:ABBt}
+        \A = \begin{bmatrix}
+            \alpha_1 & \alpha_2\\
+            \alpha_3 & \alpha_4
+        \end{bmatrix}, \quad \BBt = \begin{bmatrix}
+            \beta_1 & \beta_2\\
+            \beta_2 & \beta_3
+        \end{bmatrix}.
+    \end{equation}
+\end{itemize}
 
-\vspace*{0.5cm}Par ailleurs, on notera pour la suite
-\begin{equation} \label{eq:Apowk}
-    \A^k = \begin{bmatrix}
-        \alpha_{1,k} & \alpha_{2,k}\\
-        \alpha_{3,k} & \alpha_{4,k}
-    \end{bmatrix}.
-\end{equation}
-En particulier, pour simplifier l'écriture, on notera:
-\begin{equation} \label{eq:ABBt}
-    \A = \begin{bmatrix}
-        \alpha_1 & \alpha_2\\
-        \alpha_3 & \alpha_4
-    \end{bmatrix}, \quad \BBt = \begin{bmatrix}
-        \beta_1 & \beta_2\\
-        \beta_3 & \beta_4
-    \end{bmatrix}.
-\end{equation}
-
-\vspace*{0.5cm} La suite de rapport détaille certaines étapes de calcul concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} qui propose un algorithme pour établir les équations de prédiction à un horizon de $k$ pas dans le modèle couple, et des calculs sur l'ecart de MSE entre modèle \PMM et modèle \HMM.
+\vspace*{0.5cm} La suite du rapport détaille certaines étapes de calcul concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} qui propose un algorithme pour établir les équations de prédiction à un horizon de $k$ pas dans le modèle couple, et des calculs sur l'ecart de MSE entre modèle \PMM et modèle \HMM.
 \end{abstract}
 
 \clearpage
@@ -105,8 +113,11 @@ En particulier, pour simplifier l'écriture, on notera:
 \input{./Sections/Section1.tex}
 \clearpage%
 \input{./Sections/Section2.tex}
+\clearpage%
+\input{./Sections/Section3.tex} 
 \appendix
 \input{./Sections/Annexe1.tex}
+\input{./Sections/Annexe2.tex}
 % \clearpage
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

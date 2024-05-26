@@ -25,6 +25,22 @@ pp = pprint.PrettyPrinter(width=40)
 
 from settings.parser    import EPS
 
+def check_CovMatrix(matrix) -> bool:
+    w, v = np.linalg.eig(matrix)
+    # print('w=', w/sum(w))
+    # print('v=', v)
+    if np.all(np.logical_not(np.iscomplex(w))) == False or np.all(w>0.) == False:
+        return False
+    return True
+
+def checkTh_PMM_HMM(a, b, c, d, e):
+    aParam_PMM = Param_PMM(a, b, c, d, e)
+    aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
+    if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+        return aParam_PMM, aParam_HMM
+    else:
+        return None, None
+
 # classe gérant la matrice de corrélation d'un PMM
 # cas particulier de moyennes nulles, de variances unités et de signaux 1D
 class Param_PMM:
@@ -49,9 +65,8 @@ class Param_PMM:
              return 
         
         # modele PMM
-        self.__ModeleOK = self.__set_Gamma()
-        if self.__ModeleOK == False:
-            return
+        self.__set_Gamma()
+        if self.__ModeleOK == False: return
         self.__set_initial_law()
         self.__set_noiseUV()
         self.__set_A_BBt()
@@ -102,9 +117,9 @@ class Param_PMM:
     def get_abcde(self) -> tuple[float, float, float, float, float] :
         return self.__a, self.__b, self.__c, self.__d, self.__e
     
-    def __set_Gamma(self) -> bool:
+    def __set_Gamma(self):
         self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
-        return self.__check_CovMatrix()
+        self.__ModeleOK = check_CovMatrix(self.__Gamma)
     def __set_initial_law(self) -> None:
         self.__Mu0    = np.array([0., 0.])
         self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1]])
@@ -130,6 +145,7 @@ class Param_PMM:
         
         # BBt matrix
         self.__BBt = Q2 - self.__A.dot(Q1.T)
+        self.__ModeleOK = check_CovMatrix(self.__BBt)
         
         # B matrix
         try:
@@ -145,12 +161,6 @@ class Param_PMM:
         if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b == self.__e: 
             return True
         return False
-
-    def __check_CovMatrix(self) -> bool:
-        w, v = np.linalg.eig(self.__Gamma)
-        if np.all(np.logical_not(np.iscomplex(w))) == False or np.all(w>0.) == False:
-            return False
-        return True
 
     def __repr__(self) -> str:
         S ='MatCov = ' + pp.pformat(self.__Gamma) + '\nA = ' + pp.pformat(self.__A) + '\nBBT = ' + pp.pformat(self.__BBt)
@@ -202,18 +212,10 @@ class Generator_Param_PMM:
         else:
             yield none
 
-def checkTh_PMM_HMM(a, b, c, d, e):
-    aParam_PMM = Param_PMM(a, b, c, d, e)
-    aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
-    if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
-        return aParam_PMM, aParam_HMM
-    else:
-        return None, None
-
 if __name__ == '__main__':
 
     """
-    /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 prg/tools/Param_PMM.py
+    python3 prg/tools/Param_PMM.py
     """
 
     racine   = ''
