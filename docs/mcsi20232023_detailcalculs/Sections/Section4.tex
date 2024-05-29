@@ -1,0 +1,160 @@
+\section{Limite de l'erreur de filtrage et de lissage d'un \PMM  / \FIXME{à résoudre}}\label{sec:quatre}
+
+Cette section détaille les calculs pour caractériser, dans un modèle \PMM, la valeur vers laquelle les erreurs de filtrage et de lissage tendent.
+
+\subsection{Limite pour le filtrage}
+
+\subsubsection{Calcul de la limite}
+Nous cherchons à calculer la limite, quand $n$ tend vers l'infini de $\Varc{\Xn}{\Yunn}$. D'après l'annexe~\ref{sec:annexeun}, nous pouvons écrire
+\begin{eqnarray*}
+     &\displaystyle \lim_{n \rightarrow \infty}{\Sigma_n} 
+         &= \lim_{n \rightarrow \infty}{\left(S_n^{XX} - \frac{\left( S_n^{XY} \right)^2}{S_n^{YY}}\right)}\\
+        &&= \lim_{n \rightarrow \infty}{\alpha_1^2 \Sigma_{n-1} + \beta_1} - \lim_{n \rightarrow \infty}{\frac{\left( \alpha_1 \alpha_3 \Sigma_{n-1}+\beta_2 \right)^2}{\alpha_3^2 \Sigma_{n-1}+\beta_3}}.
+\end{eqnarray*}
+Sachant que  $\displaystyle \lim_{n\rightarrow+\infty}{\Sigma_{n-1}}=\lim_{n\rightarrow+\infty}{\Sigma_n}$, et en notant $U=\lim_{n \rightarrow \infty}{\Sigma_n}$, nous obtenons l'équation suivante
+\begin{equation*}
+    U = \alpha_1^2 U+\beta_1 - V, \quad \text{avec } V= \lim_{n \rightarrow \infty}{\frac{\left( \alpha_1 \alpha_3 \Sigma_{n-1}+\beta_2 \right)^2}{\alpha_3^2 \Sigma_{n-1}+\beta_3}}.
+\end{equation*}
+
+\paragraph{Calcul de $V$\\} 
+Comme $\displaystyle  \forall n, \Sigma_n \in [0;1]$, alors $\displaystyle  \lim_{n \rightarrow \infty}{\Sigma_n} \in [0;1]$, et donc $\displaystyle \lim_{n \rightarrow \infty}{\left(\Sigma_n\right)^2} = \left(\lim_{n \rightarrow \infty}{\Sigma_n}\right)^2$. 
+
+D'autre part, en supposant les limites des numérateur et dénominateur finies, la limite de $V$ devient le ratio des 2 limites.
+
+Soit
+\begin{equation*}
+    V=\frac{\alpha_1^2 \alpha_3^2 U^2 + 2 \beta_2 \alpha_1 \alpha_3 U + \beta_2^2}{\alpha_3^2 U+\beta_3}.
+\end{equation*}
+
+\paragraph{Résultat final du calcul de la limite\\}
+
+Finalement, après quelques calculs, la limite de l'erreur de filtrage est obtenue en résolvant cette équation du second degré:
+\begin{equation*}
+    U^2 \underbrace{\alpha_3^2}_{=O} + U  \underbrace{\left( \beta_3 (1-\alpha_1) - \beta_1 \alpha_3^2 + 2 \beta_2 \alpha_1 \alpha3 \right)}_{=P}  + \underbrace{\beta_2^2-\beta_1 \beta_3}_{=Q} = 0.
+\end{equation*}
+et donc la limite est la racine comprise dans [0,1].
+
+
+\subsubsection{Illustrations \FIXME{à revoir}}
+
+\paragraph{Exemple \#1\\} 
+
+Soit le modèle définit par les 5 paramètres suivants $(0.6, 0.2, 0.0, 0.8, 0.8)$. La figure~\ref{fig:ExVarFiltrage_PMM} montre l'évolution de l'erreur de filtrage, théoriquement et numériquement. Le programme \texttt{prg/tools/test4.py} nous donne les 2 racines suivantes: $Sol_1 \simeq  0.17$ et $Sol_2 \simeq -0.21$.
+
+\begin{figure}[tbhp] 
+    \center  
+    \includegraphics[width=0.60\linewidth]{./Figures/ExVarFiltrage_PMM.png}
+    \caption{MSE théorique et numérique pour le modèle $(0.6, 0.2, 0.0, 0.8, 0.8)$. L'erreur converge vers $0.17$, qui est la racine retrouvée à l'aide des calculs développés dans cette section.}
+    \label{fig:ExVarFiltrage_PMM}
+\end{figure}
+
+\textbf{Remarque} Il faut noter que le même programme mais utilisé en ayant dégradé le modèle \PMM pour qu'il devienne un \HMM n'est pas cohérent avec la figure correspondante. Le programme donne une convergence de $0.94$, alors que la figure correspondante~\ref{fig:ExVarFiltrage_HMM} montre une convergence vers $0.70$ ! \FIXME{d'où vient l'erreur?}
+
+\begin{figure}[tbhp] 
+    \center  
+    \includegraphics[width=0.60\linewidth]{./Figures/ExVarFiltrage_HMM.png}
+    \caption{MSE théorique et numérique pour le modèle $(0.6, 0.2, 0.0, 0.8, 0.8)$ dégrade en modèle \HMM : $(0.6, 0.2, 0.024, 0.12, 0.12)$. La valeur de convergence est incohérente par rapport aux calculs de cette section.}
+    \label{fig:ExVarFiltrage_HMM}
+\end{figure}
+
+\paragraph{Liste de modèles \PMM dont la valeur de convergence est proche de 0\\} 
+
+Ces modèles sont particuliers dans la mesure où le filtrage devient parfait. Voici une liste de 14 modèles, établie par le programme \texttt{prg/tools/ThResultsAnalysis.py}, suite à l'exécution du programme \\
+\begin{tiny}
+    \hspace*{1cm}\texttt{prg/ThMSEError\_PMM.py --nbsamples 70 --indStartPredict 250 --plot --gridsamples 10 --seuilPredict 0.01},
+\end{tiny}\\
+avec la valeur de convergence calculée par le programme \texttt{prg/tools/test4.py}.
+
+\textbf{Remarque: } Ces modèles ont pour particularité qu'une des deux valeurs propres de leur matrice $\BBt$ est nulle (\FIXME{ENQUETER}).
+
+\begin{table}[htbp] 
+    \begin{scriptsize}
+    \begin{center}
+        \begin{tabular}{|c|c|c|c|c||c|c|l} \hline
+            &  & &  &  &  \textbf{convergence} & \textbf{convergence}& \textbf{remarque}\\
+            $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$ &  \textbf{\PMM} &  \textbf{\HMM} & \\ \hline
+            0.8 & 0.5 & 0.9 & 0.7 & 0.1 & 0.00 & 0.59 &\\
+            0.7 & 0.9 & 0.7 & 0.6 & 0.9 & 0.00 & 0.16 &\\
+            0.6 & 0.2 & 0.1 & 0.1 & 0.9 & 0.00 & 0.94 &\\
+            0.1 & 0.2 & 0.6 & 0.1 & 0.9 & 0.00 & 0.96 &\\
+            0.8 & 0.3 & 0.0 & 0.3 & 0.8 & 0.00 & 0.81 &\\
+            0.8 & 0.3 & 0.3 & 0.0 & 0.8 & 0.00 & 0.81 &\\
+            0.8 & 0.7 & 0.4 & 0.3 & 0.9 & 0.00 & 0.38 &\\
+            0.6 & 0.2 & 0.0 & 0.3 & 0.9 & 0.00 & 0.94 &\\
+            0.9 & 0.7 & 0.3 & 0.4 & 0.8 & 0.00 & 0.31 &\\
+            0.9 & 0.2 & 0.1 & 0.1 & 0.6 & 0.00 & 0.84 &\\
+            0.0 & 0.2 & 0.6 & 0.3 & 0.9 & 0.00 & 0.96 & racine double pour \HMM\\
+            0.0 & 0.3 & 0.8 & 0.3 & 0.8 & 0.00 & 0.91 & racine double pour \HMM\\
+            0.9 & 0.7 & 0.4 & 0.6 & 0.9 & 0.00 & 0.31 &\\
+            0.3 & 0.3 & 0.8 & 0.0 & 0.8 & 0.00 & 0.90 &\\ \hline
+        \end{tabular}
+    \end{center}
+\end{scriptsize}
+    \caption{Liste de modèles \PMM dont la MSE de filtrage s'approche de 0.}
+\end{table}
+
+
+\subsection{Limite pour le lissage}
+
+On cherche ici à calculer 
+\begin{equation*}
+    S = \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}}.
+\end{equation*}
+Pour cela on cherche à calculer
+\begin{equation*}
+    \mathbf{U} = \begin{bmatrix}
+            S & T \\ T & V
+    \end{bmatrix}
+        =  \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}.
+\end{equation*}
+En utilisant~\eqref{eq:VarPred}, cette dernière s'écrit:
+\begin{equation*}
+    \mathbf{U} =  \A \; \lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}} \; \A^t + \BBt.
+\end{equation*}
+Or $\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}}=\lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}$, et donc on souhaite résoudre une équation de la forme:
+\begin{equation*}
+    \mathbf{U} =  \A \; \mathbf{U} \; \A^t + \BBt.
+\end{equation*}
+En utilisant les notations de l'éq.~\eqref{eq:ABBt}, après quelques calculs, nous obtenons
+\begin{equation}\label{eq:system}
+    \mathbf{\Lambda} \; \psi = \mathbf{\beta},
+\end{equation}
+avec 
+\begin{equation*}
+    \mathbf{\Lambda} = \begin{bmatrix}
+        1-\alpha_1^2       & -2 \alpha_1 \alpha_2                  & -\alpha_2 ^2\\
+        -\alpha_1 \alpha_3 & 1-\alpha_1 \alpha_4-\alpha_2 \alpha_3 & -\alpha_2 \alpha_4\\
+        -\alpha_3^2        & -2 \alpha_3 \alpha_4                  & 1-\alpha_4^2
+    \end{bmatrix}, \quad \quad \psi = \begin{bmatrix}
+        S\\T\\V
+    \end{bmatrix}, \quad \quad
+    \mathbf{\beta}  = 
+    \begin{bmatrix}
+        \beta_1 \\ \beta_2 \\ \beta_3
+    \end{bmatrix}.
+\end{equation*}
+
+\paragraph{Cas où $\det{\mathbf{\Lambda}} \neq 00$\\}
+Dans ce cas, on obtient les trois limites en inversant le système de l'éq.~\eqref{eq:system} (\ie  $\psi = \mathbf{\Lambda}^{-1} \; \mathbf{\beta}$):
+\begin{eqnarray*}
+    &S &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}}\\
+    &T &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}\\
+    &V &= \lim_{k \rightarrow +\infty}{\Varc{\Ynpk}{\Yunn}}
+\end{eqnarray*}
+
+Une simple vérification avec le programme \texttt{prg/tools/test4.py} permet de constater que, dans le modèle $(a=0.6, b=0.2, c=0.1, d=0.1, e=0.9)$, nous obtenons $S=1$, $T=0.2$ (comme $b$ !) et $V=1$, ce qui correspond aux résultats attendus pour $S$ et $V$. Nous obtenons exactement le même résultat pour le modèle \HMM dégradé.
+
+\paragraph{Cas où $\det{\mathbf{\Lambda}} = 0$\\}
+
+Notons $\mathbf{\Lambda}_k$ la matrice $\mathbf{\Lambda}$ dans laquelle nous avons remplacé la $k\ieme$ colonne par le vecteur colonne $\mathbf{\beta}$. Selon la \href{https://fr.wikipedia.org/wiki/Règle_de_Cramer}{règle de Kramer}, nous avons 2 possibilités:
+\begin{itemize}
+    \item Si l'un de 3 déterminants de $\mathbf{\Lambda}_0$, $\mathbf{\Lambda}_1$ ou $\mathbf{\Lambda}_2$ n'est pas égal à 0, alors il n'y a pas de solution;
+    \item Si les 3 déterminants sont tous nuls : soit pas de solution, soit une infinité de solutions.
+\end{itemize}
+Dans le dernier cas de figure (\ie le rang de $\mathbf{\Lambda}$ n'est pas 3), la solution peut être déterminée par la fonction \\
+\begin{scriptsize}
+\texttt{sc.linalg.lstsq(LambdaMatrix, BetaVector)}, 
+\end {scriptsize}
+\cf programme \texttt{prg.tools/test4.py}.
+
+\FIXME{Les résultats numériques} ne sont pas concordants avec les résultats théoriques !!

@@ -1,0 +1,69 @@
+\section{Valeur propre nulle de la matrice $\BBt$}\label{sec:annexetrois}
+
+Nous cherchons à caractériser les modèles pour lesquels l'une des 2 valeurs propres de $\BBt$ est nulle, dans les 2 modèles.
+
+\subsection{Dans un modèle \HMM}
+
+On cherche à savoir sous quelles conditions sur les 2 paramètres $a$ et $b$, on peut obtenir une valeur propre nulle pour la matrice $\BBt$  définie par l'éq.~\eqref{eq:BBtHMM}.
+
+Les valeurs propres de $\BBt$ sont définies par:
+\begin{equation*}
+    R =det\left( \BBt - \lambda \mathbf{I}_2\right) = 0,
+\end{equation*}
+soit
+\begin{equation*}
+    \lambda^2 + \underbrace{\left( a^2b^2+a^2-2 \right)}_{=P} \lambda + \underbrace{\left( a^2b^2-a^2-b^2+1 \right)}_{=(1-b^2)(1-a^2)=Q} = 0.
+\end{equation*}
+Le discriminant vaut:
+\begin{equation*}
+    \Delta = P^2 - 4 Q = \left( a^2b^2+a^2-2 \right)^2 -4 \left( a^2b^2-a^2-b^2+1 \right) = a^4\left( b^2+1 \right)^2 - 8 a^2b^2,
+\end{equation*}
+et est positif ou nul sous condition
+\begin{equation*}
+    a^2 \geq 2 \left(\frac{2b}{b^2+1}\right)^2.
+\end{equation*}
+
+Sous cette condition les 2 racines réelles du polynôme du second degré s'écrivent:
+\begin{equation*}
+    \lambda_1 = \frac{-P-\sqrt{\Delta}}{2}, \quad \lambda_2 = \frac{-P+\sqrt{\Delta}}{2}.
+\end{equation*}
+L'une ou l'autre des valeurs propres est nulle si
+\begin{equation*}
+    P^2 = \Delta
+\end{equation*}
+soit
+\begin{equation*}
+    a^2 = \frac{1}{1-b^2}.
+\end{equation*}
+Aucune valeur de $-1<a, b<1$ ne permet d'atteindre cette contrainte! Aucun filtre HMM ne permet d'obtenir un filtre exacte (si c'est bien la caractéristique de tels filtres, à vérifier).
+
+\subsection{Dans un modèle \PMM}
+
+On cherche à savoir sous quelles conditions sur les 5 paramètres, on peut obtenir une valeur propre nulle pour la matrice $\BBt$ définie par l'éq.~\eqref{eq:BBt_PMM}. 
+
+Notons $\mathbf{R}$ la matrice suivante :
+\begin{equation}
+    \mathbf{R} = \BBt - \lambda \mathbf{I}_2 =
+    \begin{bmatrix}
+        1-\lambda-\underbrace{\frac{a^2+e^2-2abe}{1-b^2}}_{R_1} & b-\underbrace{\frac{ad+ce-bde-abc}{1-b^2}}_{R_3} \\ b-\underbrace{\frac{ad+ce-bde-abc}{1-b^2}}_{R_3} & 1-\lambda-\underbrace{\frac{c^2+d^2-2bcd}{1-b^2}}_{R_4}
+    \end{bmatrix}
+\end{equation}
+
+Les valeurs propres de $\BBt$ sont les valeurs $\lambda_1$, $\lambda_2$ telles que $det(\mathbf{R})=0$.
+\begin{eqnarray*}
+    det(\mathbf{R}) & = &\left( (1-\lambda)-R_1\right) \left( 1-\lambda-R_4\right) - \left( b-R_3\right)^2\\
+     &= &\lambda^2+\lambda(\underbrace{R_1+R_4-2}_{=P})+\underbrace{R_5-R_4-R_1+1}_{=Q},
+\end{eqnarray*}
+avec $R_5 = R_1 R_4-(b^2-2bR_3+R_3^2)$.
+
+Voici le discriminant et les solutions réelles (sous condition d'un discriminant supérieur ou égal à 0):
+\begin{eqnarray*}
+    \Delta    &= &P^2-4Q\\
+    \lambda_1 &= &\frac{-P-\sqrt{\Delta}}{2}\\
+    \lambda_2 &= &\frac{-P+\sqrt{\Delta}}{2}
+\end{eqnarray*}
+On trouve une valeur propre nulle sous la condition que $P^2=\Delta$, soit $Q=0$. Dans notre cas, les 5 paramètres qui offrent un filtrage exact sont liés par la relation suivante:
+\begin{equation*}
+    Q = R_5-R_4-R_1+1 = 0
+\end{equation*}
+Je ne sais pas aller plus loin dans les calculs. Par contre, j'ai pu vérifier que c'était bon (\cf programme \texttt{tools/test2.py}).
