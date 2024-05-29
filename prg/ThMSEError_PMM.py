@@ -295,7 +295,6 @@ if __name__ == '__main__':
         print("The index for starting prediction must be >= 0! --> EXIT")
         exit(1)
 
-    
     data_dir = os.path.normpath(os.path.join(racine, repobase))
 
     # print('nbsamples       =', nbsamples)
@@ -317,11 +316,14 @@ if __name__ == '__main__':
         # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
         # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
         # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
+        ListeTupleToConsider = [(0.6, 0.2, 0.1, 0.1, 0.9)] # modele avec MSE filter qui tend vers 0
+        # ListeTupleToConsider = [(2/3, 0.0, 2/3, 1/3, 1/3)]
         # ListeTupleToConsider = [(0.5454545454545454, 0.18181818181818182, 0.0, 0.7272727272727273, 0.9090909090909092)] # modele avec MSE filter qui tend vers 0
-        # ListeTupleToConsider = [(0.36363636363636365, 0.2727272727272727, 0.6363636363636364, 0.18181818181818182, 0.9090909090909092)]  # modele avec MSE filter qui tend vers 0
+        # ListeTupleToConsider = [(0.8, 0.2, 0.2, 0.6, 0.4)] 
         # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)] # Modele avec MSE predicting qui tend lentement vers 1
         # ListeTupleToConsider = [(0.5454545454545454, 0.36363636363636365, 0.5454545454545454, 0.8181818181818182, 0.8181818181818182)] # Modele avec MSE predicting qui ne tend pas vers 1
-        ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
+        # ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
+        # ListeTupleToConsider = [(0.30000000000000004, 0.30000000000000004, 0.8, 0.0, 0.)]
     else:
         # sampling 
         start, stop = 0., 1.
@@ -344,8 +346,7 @@ if __name__ == '__main__':
                 print(aParam_PMM.get_A())
                 print(aParam_PMM.get_B())
                 print(aParam_PMM.get_BBt())
-                
-                
+
         if len(ListeTupleToConsider) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()
     else: # on parallélise

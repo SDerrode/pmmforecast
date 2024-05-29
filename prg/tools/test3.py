@@ -11,7 +11,7 @@ sys.path.append(directory.parent.parent)
 from settings.plot_settings import *
 
 #########################################################################
-# Calcul pour la section 3 du rapport personnel qui accompagne ce projet
+# Calcul pour la section 4 du rapport personnel qui accompagne ce projet
 #########################################################################
 
 

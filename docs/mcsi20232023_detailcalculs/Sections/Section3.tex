@@ -1,6 +1,130 @@
-\section{Calculs pour $n=1$ et $n=2$}\label{sec:trois}
+\section{Différence entre erreurs de filtrage et de prédiction / \FIXME{à résoudre}}\label{sec:trois}
 
-Cette section détaille les calculs d'erreur de filtrage et de prédiction, pour comprendre pourquoi, dans certains modèles, la prédiction à $k=1$ pas pour \HMM est meilleure que le filtrage. Il s'agit de caractériser ces modèles par des relations sur les paramètres $a$, $b$, $c$, $d$ et $e$.
+Cette section détaille les calculs sur la différence entre erreur de filtrage et erreur de prédiction, pour comprendre pourquoi, comme semble le suggérer les courbes de certains modèles (\cf figure~\ref{fig:PicHMM}), la prédiction à $k=1$ pas pour \HMM est meilleure que le filtrage. 
+
+Le principe des calculs ci-après consiste à comparer $\Varc{\Xnpun}{\Yunnpun}$ et $\Varc{\Xnpun}{\Yunn}$.
+
+% Ce calcul est un cas particulier du cas général présenté ci-après, et n'apporte rien. Il est conservé juste pour les archives.
+\begin{comment}
+\subsection{Pour filtrage en $n=2$ et prédiction en ($n=1$, $k=1$)}
+Pour simplifier les calculs, nous avons ici considéré la situation où :
+\begin{itemize}
+    \item Pour le filtrage : $n=2$ (filtrage au second temps)
+    \item Pour la prédiction : $n=1$ et $k=1$ (prédiction à $k=1$ pas à partir du temp $n=1$).
+\end{itemize}
+
+Soit, en utilisant l'annexe~\ref{sec:annexeun},
+\begin{eqnarray*}
+    &D_2^\PMM &= \Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}\\
+             &&= S_2^{XX} - S_2^{XY} \; \left( S_2^{YX} \right)^{-1} \; S_2^{YX} - S_2^{XX} = - \frac{\left( S_2^{XY} \right)^2 }{S_2^{YY}}.
+\end{eqnarray*}
+Cette quantité est négative si $S_2^{YY}$ est positive. Or $S_2^{YY} = \left(\alpha_3^\PMM\right)^2 \; \Sigma_1^\PMM+\beta_3^\PMM$ (ce qui est nécessairement le cas puisque c'est une variance. le reste des calculs n'est pas nécessaire!). Grace à \eqref{eq:sigmaun}, \eqref{eq:APMM} et~\eqref{eq:BBtPMM}, nous avons:
+\begin{equation*}
+    \begin{cases}
+        \Sigma_1^\PMM &= 1-b^2,\\
+        \alpha_3^\PMM &= \displaystyle{\frac{d-bc}{1-b^2}},\\
+        \beta_3^\PMM  &= \displaystyle{1-\frac{c^2+d^2-2bcd}{1-b^2}}.
+     \end{cases}
+\end{equation*}
+ce qui donne après quelques calculs
+\begin{equation*}
+    S_2^{YY} =  1-c^2.
+\end{equation*}
+
+Donc $D_2^\PMM \leq 0$ si $c^2 \leq 1$. Cette contrainte est toujours vérifiée, donc le filtrage \PMM réduit toujours l'erreur comparée à la prédiction \PMM (c'est assez intuitif !) dans ce cas particulier où $n=2$. Notons que lorsque $c=\pm 1$ il n'y a aucun apport du filtrage comparé à la prédiction en terme de MSE (c'est logique car dans ce cas les données observées sont totalement corrélées, une nouvelle observation n'apportant rien de plus!).
+\end{comment}
+
+%\subsection{Pour filtrage en $n+1$ et prédiction en ($n$, $k=1$) - cas général}
+\begin{eqnarray*}
+    &D_{n+1}^\PMM  &= \Vari{\PMM}{\Xnpun}{\Yunnpun} - \Vari{\PMM}{\Xnpun}{\Yunn}\\
+                  &&= S_2^{XX} - S_2^{XY} \; \left( S_2^{YX} \right)^{-1} \; S_2^{YX} - S_2^{XX} = - \frac{\left( S_{n+1}^{XY} \right)^2 }{S_{n+1}^{YY}}.
+\end{eqnarray*}
+
+Donc $D_{n+1}^\PMM \leq 0$ quand $S_{n+1}^{YY} > 0$. Or cette dernière contrainte est toujours vérifiée car $S_{n+1}^{YY}$ est une variance (celle de prédiction des observations). Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plus petite que l'erreur de prédiction, y compris pour le modèle \HMM qui est un cas  particulier de \PMM. Or, dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}, cela semble ne pas être le cas, ni numériquement, ni théoriquement !  \FIXME{Comprendre pourquoi !}
+
+
+\begin{figure}[tbhp] 
+    \center  
+    \includegraphics[width=0.60\linewidth]{./Figures/Num_80_40_100000.png}
+    \includegraphics[width=0.60\linewidth]{./Figures/ThHMM_80_40.png}
+    \caption{Pourquoi ce pic au début de la prédiction pour le modèle \HMM ? Il ne correspond pas aux calculs théoriques, et pourtant il se retrouve aussi bien dans la courbe d'estimation de l'erreur numérique, que dans celle l'erreur théorique.}
+    \label{fig:PicHMM}
+\end{figure}
+
+\textbf{Remarque :} Notons que l'erreur est identique (et donc que le filtrage n'apporte rien lorsqu'on le compare à la prédiction) lorsque $S_{n+1}^{XY}=0$ (les calculs ne permettent pas d'aller plus loin).
+
+\vspace*{0.5cm}Voici une liste de 55 modèles qui montrent ce genre d'artefact. Ce résultat a été généré par le programme \texttt{prg/tools/ThResultsAnalysis.py}, suite à l'exécution de la commande\footnote{\texttt{python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --gridsamples 4 --seuilPredict 0.01}.}.
+
+\begin{table}[htbp]
+    \begin{tiny}
+    \begin{center}
+        \begin{tabular}{|c|c|c|c|c||c|c|c|c|c|}
+            $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$ & $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$\\ \hline
+            0.0 & 0.0 & 0.75 & 0.25 & 0.5 &
+            0.25 & 0.0 & 0.0 & 0.5 & 0.75 \\
+            0.25 & 0.0 & 0.0 & 0.75 & 0.75 &
+            0.25 & 0.0 & 0.25 & 0.0 & 0.75 \\
+            0.25 & 0.0 & 0.25 & 0.25 & 0.75 &
+            0.25 & 0.0 & 0.25 & 0.5 & 0.5 \\
+            0.25 & 0.0 & 0.5 & 0.25 & 0.75 &
+            0.25 & 0.0 & 0.75 & 0.25 & 0.5 \\
+            0.25 & 0.0 & 0.75 & 0.5 & 0.25 &
+            0.5 & 0.0 & 0.0 & 0.25 & 0.75 \\
+            0.5 & 0.0 & 0.0 & 0.25 & 0.5 &
+            0.5 & 0.0 & 0.25 & 0.0 & 0.75 \\
+            0.5 & 0.0 & 0.25 & 0.5 & 0.5 &
+            0.5 & 0.0 & 0.5 & 0.0 & 0.5 \\
+            0.5 & 0.25 & 0.5 & 0.5 & 0.75 &
+            0.5 & 0.25 & 0.5 & 0.75 & 0.75 \\
+            0.5 & 0.25 & 0.75 & 0.0 & 0.25 &
+            0.5 & 0.25 & 0.75 & 0.0 & 0.5 \\
+            0.5 & 0.25 & 0.75 & 0.0 & 0.75 &
+            0.5 & 0.25 & 0.75 & 0.25 & 0.25 \\
+            0.5 & 0.25 & 0.75 & 0.25 & 0.5 &
+            0.5 & 0.25 & 0.75 & 0.25 & 0.75 \\
+            0.5 & 0.25 & 0.75 & 0.5 & 0.25 &
+            0.5 & 0.25 & 0.75 & 0.5 & 0.5 \\
+            0.5 & 0.25 & 0.75 & 0.75 & 0.25 &
+            0.5 & 0.5 & 0.75 & 0.5 & 0.75 \\
+            0.5 & 0.5 & 0.75 & 0.75 & 0.75 &
+            0.75 & 0.0 & 0.25 & 0.0 & 0.5 \\
+            0.75 & 0.25 & 0.0 & 0.5 & 0.75 &
+            0.75 & 0.25 & 0.25 & 0.25 & 0.75 \\
+            0.75 & 0.25 & 0.25 & 0.5 & 0.5 &
+            0.75 & 0.25 & 0.25 & 0.5 & 0.75 \\
+            0.75 & 0.25 & 0.25 & 0.75 & 0.5 &
+            0.75 & 0.25 & 0.5 & 0.0 & 0.75 \\
+            0.75 & 0.25 & 0.5 & 0.25 & 0.5 &
+            0.75 & 0.25 & 0.5 & 0.25 & 0.75 \\
+            0.75 & 0.25 & 0.5 & 0.5 & 0.25 &
+            0.75 & 0.25 & 0.5 & 0.5 & 0.5 \\
+            0.75 & 0.25 & 0.5 & 0.75 & 0.25 &
+            0.75 & 0.25 & 0.75 & 0.0 & 0.25 \\
+            0.75 & 0.25 & 0.75 & 0.0 & 0.5 &
+            0.75 & 0.25 & 0.75 & 0.25 & 0.0 \\
+            0.75 & 0.25 & 0.75 & 0.25 & 0.25 &
+            0.75 & 0.25 & 0.75 & 0.25 & 0.5 \\
+            0.75 & 0.25 & 0.75 & 0.5 & 0.0 &
+            0.75 & 0.25 & 0.75 & 0.5 & 0.25 \\
+            0.75 & 0.25 & 0.75 & 0.5 & 0.5 &
+            0.75 & 0.5 & 0.25 & 0.75 & 0.75 \\
+            0.75 & 0.5 & 0.5 & 0.5 & 0.75 &
+            0.75 & 0.5 & 0.5 & 0.75 & 0.75 \\
+            0.75 & 0.5 & 0.75 & 0.25 & 0.5 &
+            0.75 & 0.5 & 0.75 & 0.25 & 0.75 \\
+            0.75 & 0.5 & 0.75 & 0.5 & 0.75 &
+            0.75 & 0.5 & 0.75 & 0.5 & 0.5 \\
+            0.75 & 0.5 & 0.75 & 0.75 & 0.5 \\ \hline
+        \end{tabular}
+    \end{center}
+\end{tiny}
+    \caption{Liste de modèles \HMM qui présentent un pic au premier temps de prédiction.}
+\end{table}
+
+
+% Tous les calculs de cette section sont mis en commentaire, temporairement car non aboutis.
+\begin{comment}
+\subsection{Pour \HMM par calcul version longue et non aboutie des calculs!)}
 
 Soit à calculer 
 \begin{equation}
@@ -9,11 +133,11 @@ Soit à calculer
 et vérifier sous quelles conditions cette quantité est supérieure à 0. Nous serons amenés dans les calculs suivants à utiliser les expressions développées de $\A$ et $\BBt$ données (i) par les éq.~\eqref{eq:APMM} et~\eqref{eq:BBtPMM} pour le modèle \PMM, et (ii) par les éq.~\eqref{eq:AHMM} et~\eqref{eq:BBtHMM} pour le modèle \HMM.
 
 \begin{eqnarray*}
-    D_2 &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\&&- \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
+    D_2^\HMM &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\&&- \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
       &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
 \end{eqnarray*}
 
-Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test2.py}, et les résultats de $D_2$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
+Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test2.py}, et les résultats de $D_2^\HMM$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
 
 
 \paragraph{Terme $C_1$\\}
@@ -77,3 +201,4 @@ On trouve
 \begin{equation}\label{eq:C3}
     \boxed{C_3 = e-ab}.
 \end{equation}
+\end{comment}

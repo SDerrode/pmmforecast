@@ -189,7 +189,7 @@ L'algorithme de calcul des coefficients $\gamma$ est schématisé dans le diagra
         \item Puis on calcule l'élément de la petite diagonale supérieure avec l'éq.~\eqref{eq:gammanm1n} (pour $i=n-1$).
         \item Enfin, on calcule le reste des éléments de la colonne en utilisant l'éq.~\eqref{eq:gammain} (pour $i=n-2$ à $i=1$).
     \end{enumerate}
-    \item[\textbf{Pour la partie prédiction}] Il nous faut, colone par colone, calculer~\eqref{eq:gammannpk} et~\eqref{eq:gammainpk}.
+    \item[\textbf{Pour la partie prédiction}] Il nous faut, colonne par colonne, calculer~\eqref{eq:gammannpk} et~\eqref{eq:gammainpk}.
 \end{itemize}
 
 \noindent\textbf{Remarque : } Les eq.~\eqref{eq:gamma11}-\eqref{eq:gammain} et les eq.~\eqref{eq:gammannpk}-\eqref{eq:gammainpk} sont valables aussi bien pour le modèle \PMM que pour le modèle \HMM en adaptant les matrices $\A$ et $\BBt$ de l'éq.~\eqref{eq:ABBt} à ce modèle, c'est à dire
@@ -203,7 +203,7 @@ L'algorithme de calcul des coefficients $\gamma$ est schématisé dans le diagra
     \end{bmatrix}.
 \end{equation}
 
-Finalement les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} et dans~\eqref{eq:25} sont calculées de la manière suivante:
+Finalement, les covariances $\E{Y_i\;Y_j}$ qui interviennent dans~\eqref{eq:21} et dans~\eqref{eq:25} sont calculées de la manière suivante:
 \begin{itemize}
     \item [\textbf{Pour $i=j$},] $\E{Y_i^2}=1$,
     \item [\textbf{Pour $i\neq j$},] $\E{Y_i\;Y_j} = b\;\alpha_{3, |i-j|}+\alpha_{4, |i-j|}$.

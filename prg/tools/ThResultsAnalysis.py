@@ -51,10 +51,11 @@ class ThAnalysis:
         return sorted(listKeysZeroMSEInFiltering, key=lambda x: x[1])
     
     def findModelsWithNotOneMSEInPredicting(self, seuil):
-        
+        input('tutut')
         listKeysNotOneMSEInPredicting = []
         for k, i in self.dictPickle.items():
             if i['lastThPredictPMM']<seuil:
+                print('i[lastThPredictPMM]=', i['lastThPredictPMM'])
                 listKeysNotOneMSEInPredicting.append((k, i['lastThPredictPMM']))
         
         return sorted(listKeysNotOneMSEInPredicting, key=lambda x: x[1])
@@ -74,12 +75,12 @@ class ThAnalysis:
 if __name__ == '__main__':
     
     racine          = ''
-    gridsamples     = 10 # 3, 4, 5, 10, 20
+    gridsamples     = 3 # 3, 4, 5, 10, 20
     
     aThAnalysis = ThAnalysis(racine, gridsamples)
 
-    # ############## QUESTION #2 : ANALYSE du FILTRE (lorsque MSE tend vers 0)
-    # seuilZeroMSEInFiltering = 0.001
+    ############## QUESTION #2 : ANALYSE du FILTRE (lorsque MSE tend vers 0)
+    # seuilZeroMSEInFiltering = 0.002
     # listKeysZeroMSEInFiltering = aThAnalysis.findModelsWithZeroMSEInFiltering(seuilZeroMSEInFiltering)
     # # print('listKeysZeroMSEInFiltering=', listKeysZeroMSEInFiltering)
     # print('len listKeysZeroMSEInFiltering=', len(listKeysZeroMSEInFiltering))
@@ -90,48 +91,52 @@ if __name__ == '__main__':
     
     # paramDict = 'eignormPMM_BBt'
     # listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysZeroMSEInFiltering, paramDict)
-    # print('listParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
+    # print('\nlistParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
+    
+    # paramDict = 'eignormPMM_A'
+    # listParameter_eignormPMM_A = aThAnalysis.getListParameter(listKeysZeroMSEInFiltering, paramDict)
+    # print('\nlistParameter '+paramDict+'=', listParameter_eignormPMM_A)
     
     # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysZeroMSEInFiltering)
-    # print('ListModelsPMM=', ListModelsPMM)
-    # print('len ListModelsPMM=', len(ListModelsPMM))
+    # print('\nListModelsPMM=', ListModelsPMM)
+    # print('\nlen ListModelsPMM=', len(ListModelsPMM))
 
     ############## QUESTION #1 : ANALYSE du PREDICTEUR (lorsque MSE ne tend pas vers 1)
-    # seuilNotOneMSEInPredicting = 0.50
-    # listKeysNotOneMSEInPredicting = aThAnalysis.findModelsWithNotOneMSEInPredicting(seuilNotOneMSEInPredicting)
-    # # print('listKeysNotOneMSEInPredicting=', listKeysNotOneMSEInPredicting)
-    # print('len listKeysNotOneMSEInPredicting=', len(listKeysNotOneMSEInPredicting))
+    seuilNotOneMSEInPredicting = 0.90
+    listKeysNotOneMSEInPredicting = aThAnalysis.findModelsWithNotOneMSEInPredicting(seuilNotOneMSEInPredicting)
+    # print('listKeysNotOneMSEInPredicting=', listKeysNotOneMSEInPredicting)
+    print('len listKeysNotOneMSEInPredicting=', len(listKeysNotOneMSEInPredicting))
     
-    # paramDict = 'eignormPMM_MatCov'
-    # listParameter_eignormPMM_MatCov = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
-    # print('listParameter '+paramDict+'=', listParameter_eignormPMM_MatCov)
-    
-    # paramDict = 'eignormPMM_BBt'
-    # listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
-    # print('listParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
-    
-    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysNotOneMSEInPredicting)
-    # print('ListModelsPMM=', ListModelsPMM)
-    # print('len ListModelsPMM=', len(ListModelsPMM))
-    
-    ############## QUESTION #3 : PRESENCE D'UN PIC AU DEBUT DE LA PREDICTION
-    listKeysPeaksPMM, listKeysPeaksHMM = aThAnalysis.findModelsWithPeaks()
-    
-    # Pour PMM
-    print('PMM PMM PMM PMM PMM PMM PMM PMM PMM PMM')
-    print('listKeysPeaksPMM=', listKeysPeaksPMM)
     paramDict = 'eignormPMM_MatCov'
-    listParameter_eignormPMM_MatCov = aThAnalysis.getListParameter(listKeysPeaksPMM, paramDict)
+    listParameter_eignormPMM_MatCov = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
     print('listParameter '+paramDict+'=', listParameter_eignormPMM_MatCov)
+    
     paramDict = 'eignormPMM_BBt'
-    listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysPeaksPMM, paramDict)
+    listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
     print('listParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
-    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysPeaksPMM)
+    
+    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysNotOneMSEInPredicting)
     print('ListModelsPMM=', ListModelsPMM)
     print('len ListModelsPMM=', len(ListModelsPMM))
     
-    # Pour HMM
+    ############## QUESTION #3 : PRESENCE D'UN PIC AU DEBUT DE LA PREDICTION
+    # listKeysPeaksPMM, listKeysPeaksHMM = aThAnalysis.findModelsWithPeaks()
+    
+    # # Pour PMM
     # print('PMM PMM PMM PMM PMM PMM PMM PMM PMM PMM')
+    # print('listKeysPeaksPMM=', listKeysPeaksPMM)
+    # paramDict = 'eignormPMM_MatCov'
+    # listParameter_eignormPMM_MatCov = aThAnalysis.getListParameter(listKeysPeaksPMM, paramDict)
+    # print('listParameter '+paramDict+'=', listParameter_eignormPMM_MatCov)
+    # paramDict = 'eignormPMM_BBt'
+    # listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysPeaksPMM, paramDict)
+    # print('listParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
+    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysPeaksPMM)
+    # print('ListModelsPMM=', ListModelsPMM)
+    # print('len ListModelsPMM=', len(ListModelsPMM))
+    
+    # # Pour HMM
+    # print('HMM HMM HMM HMM HMM HMM HMM HMM HMM HMM')
     # print('listKeysPeaksHMM=', listKeysPeaksHMM)
     # paramDict = 'eignormPMM_MatCov'
     # listParameter_eignormPMM_MatCov = aThAnalysis.getListParameter(listKeysPeaksHMM, paramDict)

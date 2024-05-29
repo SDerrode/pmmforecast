@@ -1,7 +1,7 @@
 \section{Retour sur les équations de prédiction (éq. 15 à 19)}\label{sec:un}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Caculs préliminaires}
+\subsection{Calculs préliminaires}
 
 On note $\Phi_{k>0}(\Zn) = \Ec{\Znpk}{\Zn}$. En vertu de~\eqref{eq:modelecoupleZ}, on a 
 \begin{eqnarray}
@@ -45,7 +45,7 @@ On note que $\Ec{X_n}{\yunn}=\mu_n$ est le terme de filtrage pour le modèle con
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Variance de prédiction à $k$ pas}
 
-La variance de prédiction se déduit instantanément cette recursion
+La variance de prédiction se déduit instantanément cette récursion
 \begin{equation} \label{eq:VarPred}
     \boxed{\forall k>0, \quad \Varc{\Xnpkpun, \Ynpkpun}{\yunn} = \A \; \Varc{\Xnpk, \Ynpk}{\yunn} \A^t+ \BBt},
 \end{equation}
@@ -74,7 +74,7 @@ On considère le second modèle \PMM du papier~\cite{escudierForecastingPairwise
     \label{fig:PMM}
 \end{figure}
 
-En répétant la même expérience 100000 fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure\ref{fig:MSEInstant} montre le MSE moyen instantannée.
+En répétant la même expérience 100000 fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure\ref{fig:MSEInstant} montre le MSE moyen instantané.
 
 \begin{table}[tbhp]
 \begin{center}

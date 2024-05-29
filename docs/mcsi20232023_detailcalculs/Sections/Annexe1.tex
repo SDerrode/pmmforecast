@@ -1,8 +1,6 @@
-\section{Annexe 1}\label{sec:annexeun}
+\section{Équations de filtrage (espérance et variance)}\label{sec:annexeun}
 
-\subsection{Équations de Filtrage (espérance et variance)}
-
-Les éq. de filtrage proviennent de~\cite[page 5]{abbassiFiltrageStatistiqueOptimal2014}. Nous cherchons à calculer les paramètres $\left(\mu_\npun, \Sigma_\npun \right)$ de la loi gausienne $\Xnpun \left| y_1^\npun \right.$ à partir des  paramètres $\left(\mu_n, \Sigma_n \right)$ de la loi gausienne $X_n \left| \yunn \right.$ et de $\ynpun$.
+Les équations de filtrage proviennent de~\cite[page 5]{abbassiFiltrageStatistiqueOptimal2014}. Nous cherchons à calculer les paramètres $\left(\mu_\npun, \Sigma_\npun \right)$ de la loi gaussienne $\Xnpun \left| y_1^\npun \right.$ à partir des paramètres $\left(\mu_n, \Sigma_n \right)$ de la loi gaussienne $X_n \left| \yunn \right.$ et de $\ynpun$.
 
 En utilisant la notation de la matrice $\A$~\eqref{eq:ABBt}, pour $\yunn$ fixés, nous avons
 \begin{equation*}
@@ -16,7 +14,7 @@ En utilisant la notation de la matrice $\A$~\eqref{eq:ABBt}, pour $\yunn$ fixés
         U_\npun\\V_\npun
     \end{bmatrix}.
 \end{equation*}
-Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ de moyenne et variance :
+Donc, la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ a pour moyenne et variance :
 \begin{eqnarray}
     &\begin{bmatrix}
         m_\npun^X\\
@@ -29,6 +27,7 @@ Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdf
         \alpha_{2}\\
          \alpha_{4}
     \end{bmatrix} y_n, \label{eq:mnpun}\\
+    \nonumber
     &\begin{bmatrix}
         S_\npun^{XX} & S_\npun^{XY}\\
         S_\npun^{YX} & S_\npun^{YY}
@@ -39,7 +38,21 @@ Donc, la prédiction à $k=1$ pas est caractérisée par la loi gaussienne $\pdf
     \end{bmatrix} \Sigma_{n} \begin{bmatrix}
         \alpha_{1}\\
          \alpha_{3}
-    \end{bmatrix}^t + \BBt.\label{eq:Snpun}
+    \end{bmatrix}^t + \BBt \\ 
+    \nonumber 
+    &&=\Sigma_{n} \;\begin{bmatrix}
+        \alpha_1^2 & \alpha_1 \alpha_3\\
+        \alpha_1 \alpha_3 & \alpha_3^2
+    \end{bmatrix}
+    +
+    \begin{bmatrix}
+        \beta_1 & \beta_2\\
+        \beta_2 & \beta_3
+    \end{bmatrix}.\\
+    &&=\begin{bmatrix}
+        \alpha_1^2 \Sigma_{n} +\beta_1 & \alpha_1 \alpha_3 \Sigma_{n}+\beta_2\\
+        \alpha_1 \alpha_3 \Sigma_{n} + \beta_2 & \alpha_3^2 \Sigma_{n}+\beta_3
+    \end{bmatrix}. \label{eq:Snpun}
 \end{eqnarray}
 
 Alors $\pdfc{\Xnpun}{\ynpun, y_1^{n}}$ est une loi gaussienne –obtenue classiquement à partir de la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{y_1^{n}}$- avec moyenne et variance données par:

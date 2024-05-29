@@ -38,8 +38,7 @@ def checkTh_PMM_HMM(a, b, c, d, e):
     aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
     if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
         return aParam_PMM, aParam_HMM
-    else:
-        return None, None
+    return None, None
 
 # classe gérant la matrice de corrélation d'un PMM
 # cas particulier de moyennes nulles, de variances unités et de signaux 1D
@@ -93,8 +92,18 @@ class Param_PMM:
         return self.__MuNoise
     def get_GammaNoise(self) -> np.ndarray:
         return self.__GammaNoise
+    def get_alpha_1(self):
+        return self.__A[0, 0]
+    def get_alpha_2(self):
+        return self.__A[0, 1]
     def get_alpha_3(self):
         return self.__A[1, 0]
+    def get_alpha_4(self):
+        return self.__A[1, 1]
+    def get_beta_1(self):
+        return self.__BBt[0, 0]
+    def get_beta_2(self):
+        return self.__BBt[0, 1]
     def get_beta_3(self):
         return self.__BBt[1, 1]
 
@@ -142,10 +151,29 @@ class Param_PMM:
         except Warning:
             self.__ModeleOK = False
             return
+        # vérification == OK
+        # Abis = np.zeros(shape=(2,2))
+        # Abis[0,0] = self.__a-self.__b*self.__e
+        # Abis[0,1] = self.__e-self.__b*self.__a
+        # Abis[1,0] = self.__d-self.__b*self.__c
+        # Abis[1,1] = self.__c-self.__b*self.__d
+        # Abis /= (1-self.__b*self.__b)
+        # print('self.__A=', self.__A)
+        # print('Abis=', Abis)
+        # exit(1)
         
         # BBt matrix
         self.__BBt = Q2 - self.__A.dot(Q1.T)
         self.__ModeleOK = check_CovMatrix(self.__BBt)
+        # vérification == OK
+        # BBtbis = np.zeros(shape=(2,2))
+        # BBtbis[0,0] = 1-(self.__a*self.__a+self.__e*self.__e-2*self.__a*self.__b*self.__e)/(1-self.__b*self.__b)
+        # BBtbis[0,1] = self.__b-(self.__a*self.__d+self.__c*self.__e-self.__b*self.__d*self.__e-self.__a*self.__b*self.__c)/(1-self.__b*self.__b)
+        # BBtbis[1,0] = BBtbis[0,1]
+        # BBtbis[1,1] = 1-(self.__c*self.__c+self.__d*self.__d-2*self.__b*self.__c*self.__d)/(1-self.__b*self.__b)
+        # print('self.__BBt=', self.__BBt)
+        # print('BBtbis=', BBtbis)
+        # exit(1)
         
         # B matrix
         try:
@@ -156,6 +184,7 @@ class Param_PMM:
         except Warning:
             self.__ModeleOK = False
             return
+        
 
     def __check_if_HMM(self) -> bool:
         if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b == self.__e: 

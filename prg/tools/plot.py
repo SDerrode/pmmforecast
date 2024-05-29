@@ -167,7 +167,7 @@ class Plots:
         self.__plotk0line(ax, trange, nbsamples)
 
         # close figure
-        title       = 'Mean instantaneous MSE'
+        title       = f'Mean instantaneous MSE - nb Exp {self.nbExp}'
         fullnamefig = os.path.join(self.plot_dir, string+f'_{nbsamples}_{self.indStartPredict}_'+str(self.nbExp)+'.png')
         self.__closeFigure(ax, title, fullnamefig)
 
