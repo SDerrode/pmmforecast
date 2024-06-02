@@ -21,40 +21,44 @@ from   PMM_Simul1D     import PMM_Simul_1D
 
 class PMM_Filter_1D:
 
-    def __init__(self) -> None:
-        self.__aPMM_Simul_1D = PMM_Simul_1D()
+    def __init__(self, aPMM_Filter_1D_HMM, paramFilter, paramSimul, nbsamples) -> None:
+        self.aPMM_Filter_1D_HMM = aPMM_Filter_1D_HMM
+        self.paramFilter        = paramFilter
+        self.paramSimul         = paramSimul
+        self.nbsamples          = nbsamples
+        self.__aPMM_Simul_1D    = PMM_Simul_1D()
     def generateNewSeed(self):
         return self.__aPMM_Simul_1D.generateNewSeed()
     def setSeed(self, Key):
         self.__aPMM_Simul_1D.setSeed(Key)
 
     # generateur pour la variance
-    def VARfilterg(self, paramFilter, nbsamples):
+    def VARfilterg(self):
 
-        alpha_1 = paramFilter.get_alpha_1()
-        alpha_3 = paramFilter.get_alpha_3()
+        alpha_1 = self.paramFilter.get_alpha_1()
+        alpha_3 = self.paramFilter.get_alpha_3()
         A13A13T = np.array([[alpha_1*alpha_1, alpha_1*alpha_3], [alpha_1*alpha_3, alpha_3*alpha_3]])
-        BBt     = paramFilter.get_BBt()
-        for n in range(0, nbsamples):
-            if n==0: Snp1 = paramFilter.get_Gamma0()
+        BBt     = self.paramFilter.get_BBt()
+        for n in range(0, self.nbsamples):
+            if n==0: Snp1 = self.paramFilter.get_Gamma0()
             else:    Snp1 = VARfilternp1 * A13A13T + BBt 
             VARfilternp1 = Snp1[0, 0]-Snp1[0, 1]**2/Snp1[1, 1]
             yield VARfilternp1, Snp1
 
-    def filterg(self, paramSimul: Param_PMM, paramFilter: Param_PMM, nbsamples: int) -> tuple[float, float, float, float, np.ndarray]:
+    def filterg(self) -> tuple[float, float, float, float, np.ndarray]:
         
         # depuis la page 5 du papier http://www-public.int-evry.fr/~pieczyn/A61.pdf
-        A13 = paramFilter.get_A13lig()
-        A24 = paramFilter.get_A24lig()
-        BBt = paramFilter.get_BBt()
+        A13 = self.paramFilter.get_A13lig()
+        A24 = self.paramFilter.get_A24lig()
+        BBt = self.paramFilter.get_BBt()
         
         # generateur sur le simulateur des données complètes
-        generatorSimul     = self.__aPMM_Simul_1D.simulg(paramSimul, nbsamples)
+        generatorSimul     = self.__aPMM_Simul_1D.simulg(self.paramSimul, self.nbsamples)
         # generateur variance du filtre
-        generatorVarFilter = self.VARfilterg(paramFilter, nbsamples)
+        generatorVarFilter = self.VARfilterg(vparamFilter, nself.bsamples)
 
-        for n in range(0, nbsamples):
-            if n==0: m = paramFilter.get_Mu0()
+        for n in range(0, self.nbsamples):
+            if n==0: m = self.paramFilter.get_Mu0()
             else:    m = A13*Efilternp1 + A24*ynp1
             xnp1, ynp1         = next(generatorSimul)
             VARfilternp1, Snp1 = next(generatorVarFilter)
@@ -78,13 +82,13 @@ def Experiment(aPMM_Filter_1D:PMM_Filter_1D, paramSimul:Param_PMM, paramFilter:P
 def oneExperiment(aParam_PMM: Param_PMM, aParam_HMM:Param_PMM, nbsamples:int) -> tuple[float, np.ndarray, float, np.ndarray] :
 
     # on reinit la clé avec la même valeur
-    aPMM_Filter_1D_HMM = PMM_Filter_1D()
+    aPMM_Filter_1D_HMM = PMM_Filter_1D(aPMM_Filter_1D_HMM, aParam_PMM, aParam_HMM, nbsamples)
     seed = aPMM_Filter_1D_HMM.generateNewSeed()
-    HMM_tabMSEInstantFilter = Experiment(aPMM_Filter_1D_HMM, aParam_PMM, aParam_HMM, nbsamples)
+    HMM_tabMSEInstantFilter = Experiment()
     
     aPMM_Filter_1D_PMM = PMM_Filter_1D()
     aPMM_Filter_1D_PMM.setSeed(seed)
-    PMM_tabMSEInstantFilter = Experiment(aPMM_Filter_1D_PMM, aParam_PMM, aParam_PMM, nbsamples)
+    PMM_tabMSEInstantFilter = Experiment()
 
     return PMM_tabMSEInstantFilter, HMM_tabMSEInstantFilter
 
