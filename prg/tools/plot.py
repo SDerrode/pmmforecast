@@ -143,24 +143,24 @@ class Plots:
         self.__closeFigure(ax, title, fullnamefig)
 
 
-    def PlotInstant_NumMSE(self, string, PMM_PMM_tabMeanMSEInstant, PMM_PMM_tabStdMSEInstant, PMM_HMM_tabMeanMSEInstant, PMM_HMM_tabStdMSEInstant):
+    def PlotInstant_NumMSE(self, string, PMM_tabMeanMSEInstant, PMM_tabStdMSEInstant, HMM_tabMeanMSEInstant, HMM_tabStdMSEInstant):
         if not self.plot: return
         
         # open figure
-        nbsamples, trange, ax = self.__openFigure(PMM_PMM_tabMeanMSEInstant.shape[0])
-        # ax.set_ylim([0, max(max(PMM_PMM_tabMeanMSEInstant), max(PMM_HMM_tabMeanMSEInstant))])
+        nbsamples, trange, ax = self.__openFigure(PMM_tabMeanMSEInstant.shape[0])
+        # ax.set_ylim([0, max(max(PMM_tabMeanMSEInstant), max(HMM_tabMeanMSEInstant))])
         
         # draws
-        ax.plot(trange, PMM_HMM_tabMeanMSEInstant, label='PMM simul, HMM filter and predict', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
+        ax.plot(trange, HMM_tabMeanMSEInstant, label='PMM simul, HMM filter and predict', color=colorcycle[2], linewidth=1.0, linestyle='dashdot')
         if self.with2sigma:
-            miniStd = PMM_HMM_tabMeanMSEInstant[trange]-2.*PMM_HMM_tabStdMSEInstant
-            maxiStd = PMM_HMM_tabMeanMSEInstant[trange]+2.*PMM_HMM_tabStdMSEInstant
+            miniStd = HMM_tabMeanMSEInstant[trange]-2.*HMM_tabStdMSEInstant
+            maxiStd = HMM_tabMeanMSEInstant[trange]+2.*HMM_tabStdMSEInstant
             ax.fill_between(trange, miniStd, maxiStd, alpha=0.1, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma$')
         
-        ax.plot(trange, PMM_PMM_tabMeanMSEInstant, label='PMM simul, filter and predict', color=colorcycle[1], linewidth=1.0, linestyle='dashed')
+        ax.plot(trange, PMM_tabMeanMSEInstant, label='PMM simul, filter and predict', color=colorcycle[1], linewidth=1.0, linestyle='dashed')
         if self.with2sigma:
-            miniStd = PMM_PMM_tabMeanMSEInstant[trange]-2.*PMM_PMM_tabStdMSEInstant
-            maxiStd = PMM_PMM_tabMeanMSEInstant[trange]+2.*PMM_PMM_tabStdMSEInstant
+            miniStd = PMM_tabMeanMSEInstant[trange]-2.*PMM_tabStdMSEInstant
+            maxiStd = PMM_tabMeanMSEInstant[trange]+2.*PMM_tabStdMSEInstant
             ax.fill_between(trange, miniStd, maxiStd, alpha=0.1, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma$')
             
         # ax.axhline(1., 0, 1, color='k', linewidth=1, linestyle='dashed')

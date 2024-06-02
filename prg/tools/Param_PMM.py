@@ -6,27 +6,26 @@ import sys
 import path
 import pickle
 
-# directory reach
-directory = path.Path(__file__) #.absolute()
-# setting path
+# directory reach and # setting path
+directory = path.Path(__file__)
 sys.path.append(directory.parent.parent)
 
 import typing
 
 import numpy as np
 import scipy as sc
-from numpy import linalg as LA
+from scipy import linalg as LA
 
 import warnings
 warnings.filterwarnings('error')
 
 import pprint
-pp = pprint.PrettyPrinter(width=40)
+pp = pprint.PrettyPrinter(width=100)
 
 from settings.parser    import EPS
 
 def check_CovMatrix(matrix) -> bool:
-    w, v = np.linalg.eig(matrix)
+    w, v = LA.eig(matrix)
     # print('w=', w/sum(w))
     # print('v=', v)
     if np.all(np.logical_not(np.iscomplex(w))) == False or np.all(w>0.) == False:
@@ -36,11 +35,11 @@ def check_CovMatrix(matrix) -> bool:
 def checkTh_PMM_HMM(a, b, c, d, e):
     aParam_PMM = Param_PMM(a, b, c, d, e)
     aParam_HMM = Param_PMM(a, b, a*b*b, a*b, a*b)
-    if aParam_PMM.is_GammaOK() and aParam_HMM.is_GammaOK():
+    if aParam_PMM.isModeleOK() and aParam_HMM.isModeleOK():
         return aParam_PMM, aParam_HMM
     return None, None
 
-# classe gérant la matrice de corrélation d'un PMM
+# classe gérant la matrice de covariance d'un PMM
 # cas particulier de moyennes nulles, de variances unités et de signaux 1D
 class Param_PMM:
 
@@ -62,7 +61,7 @@ class Param_PMM:
         if self.__c == 1. or self.__c == -1.:
              self.__ModeleOK = False
              return 
-        
+
         # modele PMM
         self.__set_Gamma()
         if self.__ModeleOK == False: return
@@ -76,10 +75,14 @@ class Param_PMM:
         return self.__Gamma
     def get_A(self) -> np.ndarray:
         return self.__A
-    def get_A13(self) -> np.ndarray:
+    def get_A13col(self) -> np.ndarray:
         return self.__A[:, 0][:, np.newaxis]
-    def get_A24(self) -> np.ndarray:
+    def get_A13lig(self) -> np.ndarray:
+        return self.__A[:, 0]
+    def get_A24col(self) -> np.ndarray:
         return self.__A[:, 1][:, np.newaxis]
+    def get_A24lig(self) -> np.ndarray:
+        return self.__A[:, 1]
     def get_B(self) -> np.ndarray:
         return self.__B
     def get_BBt(self) -> np.ndarray:
@@ -107,18 +110,11 @@ class Param_PMM:
     def get_beta_3(self):
         return self.__BBt[1, 1]
 
-    # generateur calculant la puissance kieme de la matrice A
-    def powerAg(self, nb : int) -> np.ndarray:
-        A = self.__A.copy()
-        yield A
-        for i in range(1, nb):
-            A = A.dot(self.__A)
-            yield A
-
-    def is_GammaOK(self):
+    def isModeleOK(self):
         return self.__ModeleOK
     def is_MatCov_HMM(self) -> bool:
         return self.__check_if_HMM()
+    
     def get_abcde_Str(self) -> str :
         return f'a={round(self.__a,2)}, b={round(self.__b,2)}, c={round(self.__c,2)}, d={round(self.__d,2)}, e={round(self.__e, 2)}'
     def get_abcde_Str_noround(self) -> str :
@@ -129,9 +125,11 @@ class Param_PMM:
     def __set_Gamma(self):
         self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
         self.__ModeleOK = check_CovMatrix(self.__Gamma)
+        self.__Q1 = self.__Gamma[2:4, 0:2]
+        self.__Q2 = self.__Gamma[0:2, 0:2]
     def __set_initial_law(self) -> None:
         self.__Mu0    = np.array([0., 0.])
-        self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1]])
+        self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1.]])
     def __set_noiseUV(self) -> None:
         self.__MuNoise    = np.array([0., 0.])
         self.__GammaNoise = np.array([[1., 0.], [0., 1.]])
@@ -139,13 +137,13 @@ class Param_PMM:
     def __set_A_BBt(self) -> None:
         if not self.__ModeleOK: return
         
-        Q1 = np.array([[self.__a, self.__e],[self.__d, self.__c]])
-        Q2 = np.array([[1., self.__b],[self.__b, 1.]])
-        
+        # Q1 = np.array([[self.__a, self.__e], [self.__d, self.__c]])
+        # Q2 = np.array([[1., self.__b],       [self.__b, 1.]])
+
         # A matrix
         try:
-            self.__A = Q1.dot(sc.linalg.inv(Q2, check_finite=True))
-        except LA.LinAlgError as inst: # singular matrix
+            self.__A = self.__Q1.dot(sc.linalg.inv(self.__Q2, check_finite=True))
+        except LA.LinAlgError :
             self.__ModeleOK = False
             return
         except Warning:
@@ -163,7 +161,7 @@ class Param_PMM:
         # exit(1)
         
         # BBt matrix
-        self.__BBt = Q2 - self.__A.dot(Q1.T)
+        self.__BBt = self.__Q2 - self.__A.dot(self.__Q1.T)
         self.__ModeleOK = check_CovMatrix(self.__BBt)
         # vérification == OK
         # BBtbis = np.zeros(shape=(2,2))
@@ -184,12 +182,17 @@ class Param_PMM:
         except Warning:
             self.__ModeleOK = False
             return
-        
+    
+     # generateur calculant la puissance kieme de la matrice A
+    def powerAg(self, nb : int) -> np.ndarray:
+        A = self.__A.copy()
+        yield A
+        for i in range(1, nb):
+            A = A.dot(self.__A)
+            yield A
 
     def __check_if_HMM(self) -> bool:
-        if self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b == self.__e: 
-            return True
-        return False
+        return  self.__c == self.__a*self.__b*self.__b and self.__d == self.__a*self.__b and self.__e == self.__a*self.__b
 
     def __repr__(self) -> str:
         S ='MatCov = ' + pp.pformat(self.__Gamma) + '\nA = ' + pp.pformat(self.__A) + '\nBBT = ' + pp.pformat(self.__BBt)
