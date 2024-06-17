@@ -21,7 +21,7 @@ alpha1_P  = (a-b*e)/(1-b*b)
 alpha2_P  = (e-b*a)/(1-b*b)
 alpha3_P  = (d-b*c)/(1-b*b)
 alpha4_P  = (c-b*d)/(1-b*b)
-
+ 
 alpha1_H  = a
 alpha2_H  = 0
 alpha3_H  = a*b

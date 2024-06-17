@@ -33,8 +33,13 @@ def checkNum_PMM_HMM(aParam_PMM, aParam_HMM):
 
 class PMM_Predict_1D:
 
-    def __init__(self) -> None:
-        self.__aPMM_Filter_1D = PMM_Filter_1D()
+    def __init__(self, paramSimul, paramFilter, paramPredict, nbsamples, indStartPredict) -> None:
+        self.paramPredict     = paramPredict
+        self.paramFilter      = paramFilter
+        self.paramSimul       = paramSimul
+        self.nbsamples        = nbsamples
+        self.indStartPredict  = indStartPredict
+        self.__aPMM_Filter_1D = PMM_Filter_1D(paramSimul, paramFilter, nbsamples)
 
     def generateNewSeed(self):
         return self.__aPMM_Filter_1D.generateNewSeed()
@@ -43,28 +48,27 @@ class PMM_Predict_1D:
         self.__aPMM_Filter_1D.setSeed(Key)
 
     # generateur pour la variance de prédiction
-    def VARpredictg(self, N, paramPredict, Spredictnp1): # Equation 19 du papier MCAI
-        A   = paramPredict.get_A() 
-        BBt = paramPredict.get_BBt()
-        S   = Spredictnp1
+    def VARpredictg(self, N, Snp1predictnp1): # Equation 19 du papier MCAI
+        A    = self.paramPredict.get_A() 
+        BBt  = self.paramPredict.get_BBt()
+        Snp1 = Snp1predictnp1
         for i in range(0, N):
-            S = np.dot(A, np.dot(S, A.T)) + BBt
-            yield S[0, 0]
+            Snp1 = np.dot(A, np.dot(Snp1, A.T)) + BBt
+            yield Snp1[0, 0], Snp1
 
-    def predictg(self, paramSimul:Param_PMM, paramFilter:Param_PMM, paramPredict:Param_PMM, nbsamples:int, indStartPredict:int, verbose:int=0) \
-                        -> tuple[float, float, float, float] :
+    def predictg(self, verbose:int=0) -> tuple[float, float, float, float] :
 
         # on filtre jusqu'à l'indice indStartPredict
-        generatorFilter = self.__aPMM_Filter_1D.filterg(paramSimul, paramFilter, nbsamples)
-        for i in range(0, min(nbsamples, indStartPredict+1)):
+        generatorFilter = self.__aPMM_Filter_1D.filterg()
+        for i in range(0, min(self.nbsamples, self.indStartPredict+1)):
             xnp1, ynp1, Efilternp1, VARfilternp1, _ = next(generatorFilter)
             # if isinstance(Efilternp1, complex):
             #     print('Efilternp1=', Efilternp1)
             yield  xnp1, ynp1, Efilternp1, VARfilternp1
 
         # puis on prédit
-        if indStartPredict+1 < nbsamples:
-            generatorA = paramPredict.powerAg(nbsamples-(indStartPredict+1))
+        if self.indStartPredict+1 < self.nbsamples:
+            generatorA = self.paramPredict.powerAg(self.nbsamples-(self.indStartPredict+1))
             
             # on conserve la trace du dernier filtré
             y_indStartPredict       = ynp1
@@ -79,71 +83,64 @@ class PMM_Predict_1D:
             yield  xnp1, ynp1, Epredictnp1, S[0, 0]
 
             # ensuite on filtre et on prédit simultanément
-            generatorVARpredict = self.VARpredictg(nbsamples-(indStartPredict+1)-1, paramPredict, S)
-            for i in range(indStartPredict+2, nbsamples):
+            generatorVARpredict = self.VARpredictg(self.nbsamples-(self.indStartPredict+1)-1, S)
+            for i in range(self.indStartPredict+2, self.nbsamples):
                 Ak = next(generatorA)
                 Epredictnp1   = Ak[0, 0] * Efilter_indStartPredict + Ak[0, 1] * y_indStartPredict # on implémente les formules du papier (réécrites dans le rapport)
                 # if isinstance(Epredictnp1, complex):
                 #     print('B Epredictnp1=', Epredictnp1)
-                VARpredictnp1 = next(generatorVARpredict)
+                VARpredictnp1, _ = next(generatorVARpredict)
                 xnp1, ynp1, _, _, _ = next(generatorFilter)
                 yield  xnp1, ynp1, Epredictnp1, VARpredictnp1
 
 
-def Experiment(aPMM_Predict_1D:PMM_Predict_1D, paramSimul:Param_PMM, paramFilter:Param_PMM, paramPredict:Param_PMM, \
-                    nbsamples:int, indStartPredict:int, numExp:int, aPlot:Plots=None, verbose:int=0) -> tuple[float, float]:
+    def Experiment(self, numExp:int, aPlot:Plots=None, verbose:int=0) -> tuple[float, float]:
 
-    # Simulation, filtering and prediction of data according to the model
-    generatorPrediction = aPMM_Predict_1D.predictg(paramSimul, paramFilter, paramPredict, nbsamples, indStartPredict, verbose)
-    tabFilterPredict    = np.array([list(ele) for ele in list(generatorPrediction)])
-    msePredict = 0.
-    if len(tabFilterPredict[indStartPredict+1:, 2])>0:
-        msePredict = (np.square(tabFilterPredict[indStartPredict+1:, 2]-tabFilterPredict[indStartPredict+1:, 0])).mean() # on ne calcule l'erreur de prédiction que sur la partie prédite
+        # Simulation, filtering and prediction of data according to the model
+        generatorPrediction = self.predictg(verbose)
+        tabFilterPredict    = np.array([list(ele) for ele in list(generatorPrediction)])
+        msePredict = 0.
+        if len(tabFilterPredict[self.indStartPredict+1:, 2])>0:
+            msePredict = (np.square(tabFilterPredict[self.indStartPredict+1:, 2]-tabFilterPredict[self.indStartPredict+1:, 0])).mean() # on ne calcule l'erreur de prédiction que sur la partie prédite
 
-    if verbose == 2:
-        print('tabFilterPredict=', tabFilterPredict)
-        print('len tabFilterPredict=', np.shape(tabFilterPredict))
-        mseFilter = (np.square(tabFilterPredict[0:min(indStartPredict+1,nbsamples), 2]-tabFilterPredict[0:min(indStartPredict+1,nbsamples), 0])).mean() # on ne calcule l'erreur de prédiction que sur la partie prédite
-        print('mseFilter=', mseFilter)
+        if verbose == 2:
+            print('tabFilterPredict=', tabFilterPredict)
+            print('len tabFilterPredict=', np.shape(tabFilterPredict))
+            mseFilter = (np.square(tabFilterPredict[0:min(self.indStartPredict+1, self.nbsamples), 2]-tabFilterPredict[0:min(self.indStartPredict+1, self.nbsamples), 0])).mean() # on ne calcule l'erreur de prédiction que sur la partie prédite
+            print('mseFilter=', mseFilter)
 
-    # Dessin si requis
-    if aPlot != None:
-        strSimul   = 'PMM'
-        if paramSimul.is_MatCov_HMM():   strSimul   = 'HMM'
-        strFilter  = 'PMM'
-        if paramFilter.is_MatCov_HMM():  strFilter  = 'HMM'
-        strPredict = 'PMM'
-        if paramPredict.is_MatCov_HMM(): strPredict = 'HMM'
-        titleFigure = strSimul+' simulation ; '+strFilter+' filtering ; '+strPredict+' prediction'
-        filename    = 'Simul'+strSimul+'_Filter'+strFilter+'_Predict'+strPredict+f'_{nbsamples}_{indStartPredict}_'+str(numExp)+'.png'
-        # if isinstance(msePredict, complex):
-        #     print('msePredict=', msePredict)
-        #     print('tabFilterPredict=', tabFilterPredict)
-        aPlot.PlotX(filename, titleFigure, tabFilterPredict, None, msePredict)
+        # Dessin si requis
+        if aPlot != None:
+            strSimul   = 'PMM'
+            if self.paramSimul.is_MatCov_HMM():   strSimul   = 'HMM'
+            strFilter  = 'PMM'
+            if self.paramFilter.is_MatCov_HMM():  strFilter  = 'HMM'
+            strPredict = 'PMM'
+            if self.paramPredict.is_MatCov_HMM(): strPredict = 'HMM'
+            titleFigure = strSimul+' simulation ; '+strFilter+' filtering ; '+strPredict+' prediction'
+            filename    = 'Simul'+strSimul+'_Filter'+strFilter+'_Predict'+strPredict+f'_{self.nbsamples}_{self.indStartPredict}_'+str(numExp)+'.png'
+            # if isinstance(msePredict, complex):
+            #     print('msePredict=', msePredict)
+            #     print('tabFilterPredict=', tabFilterPredict)
+            aPlot.PlotX(filename, titleFigure, tabFilterPredict, None, msePredict)
 
-    return msePredict, np.square(tabFilterPredict[:, 2]-tabFilterPredict[:, 0])
+        return msePredict, np.square(tabFilterPredict[:, 2]-tabFilterPredict[:, 0])
 
 def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, numExp=-1, aPlot=None):
-
-    # print(aParam_PMM, aParam_HMM)
-    # print(aParam_PMM.is_MatCov_HMM(), aParam_HMM.is_MatCov_HMM())
-    
-    # Objet réunissant tous les calculs sur un PMM 1D de moyenne 0 et variance 1
-    aPMM_Predict_1D = PMM_Predict_1D()
 
     ###########################################################################
     # Filtering/predicting of data according to the model
     ###########################################################################
 
     # print('HMM, HMM, HMM, HMM, HMM, HMM, HMM, HMM, HMM, ')
-    seed = aPMM_Predict_1D.generateNewSeed()
-    HMM_msePredict, HMM_tabMSEInstantPredict = \
-            Experiment(aPMM_Predict_1D, aParam_PMM, aParam_HMM, aParam_HMM, nbsamples, indStartPredict, numExp, aPlot, verbose=0)
+    aPMM_Predict_HMM = PMM_Predict_1D(aParam_PMM, aParam_HMM, aParam_HMM, nbsamples, indStartPredict)
+    seed = aPMM_Predict_HMM.generateNewSeed()
+    HMM_msePredict, HMM_tabMSEInstantPredict = aPMM_Predict_HMM.Experiment(numExp, aPlot, verbose=0)
 
     # print('PMM, PMM, PMM, PMM, PMM, PMM, PMM, PMM, PMM, ')
-    aPMM_Predict_1D.setSeed(seed)
-    PMM_msePredict, PMM_tabMSEInstantPredict = \
-            Experiment(aPMM_Predict_1D, aParam_PMM, aParam_PMM, aParam_PMM, nbsamples, indStartPredict, numExp, aPlot, verbose=0)
+    aPMM_Predict_PMM = PMM_Predict_1D(aParam_PMM, aParam_PMM, aParam_PMM, nbsamples, indStartPredict)
+    aPMM_Predict_PMM.setSeed(seed)
+    PMM_msePredict, PMM_tabMSEInstantPredict = aPMM_Predict_PMM.Experiment(numExp, aPlot, verbose=0)
     
     # print('PMM_msePredict=', PMM_msePredict)
     # print('HMM_msePredict=', HMM_msePredict)
@@ -197,22 +194,13 @@ if __name__ == '__main__':
     # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
     # a, b = 0.9, -0.2
     # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
-    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
-    # ListeTupleToConsider = [(0.6, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
-    # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
-    # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
-    # ListeTupleToConsider = [(0.6, 0.2, 0.1, 0.1, 0.9)] # modele avec MSE filter qui tend vers 0
-    # ListeTupleToConsider = [(2/3, 0.0, 2/3, 1/3, 1/3)]
-    # ListeTupleToConsider = [(0.8, 0.6000000000000001, 0.2, 0.2, 0.8)]
-    # ListeTupleToConsider = [(0.5454545454545454, 0.18181818181818182, 0.0, 0.7272727272727273, 0.9090909090909092)] # modele avec MSE filter qui tend vers 0
-    # ListeTupleToConsider = [(0.6 , 0.2 , 0.1 , 0.1 , 0.9)]  # modele avec MSE filter qui tend vers 0
-    # ListeTupleToConsider = [(0.8, 0.2, 0.2, 0.6, 0.4)] 
-    # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)] # Modele avec MSE predicting qui tend lentement vers 1
-    # ListeTupleToConsider = [(0.5454545454545454, 0.36363636363636365, 0.5454545454545454, 0.8181818181818182, 0.8181818181818182)] # Modele avec MSE predicting qui ne tend pas vers 1
-    #ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
-    # ListeTupleToConsider = [(0.30000000000000004, 0.30000000000000004, 0.8, 0.0, 0.)]
-    ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)]
-    # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.04057099924868519, 0.14876033057851237, 0.14876033057851237)] # C'est le HMM du précédent!
+    # ListeTupleToConsider = [(0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)]
+    # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
+   
+    ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+    # ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]
+    # ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]
+    # ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]
     
     listParamPMMHMM = []
     for tupleparam in list(ListeTupleToConsider):
@@ -265,8 +253,8 @@ if __name__ == '__main__':
 
     if len(list_PMM_msePredict)>1:
         if indStartPredict+1<nbsamples:
-            print('mean PMM_PMM_msePredict = ', round(np.mean(list_PMM_msePredict), 3))
-            print('mean PMM_HMM_msePredict = ', round(np.mean(list_HMM_msePredict), 3))
+            print('mean HMM_msePredict = ', round(np.mean(list_HMM_msePredict), 3))
+            print('mean PMM_msePredict = ', round(np.mean(list_PMM_msePredict), 3))
 
         # dessin des moyennes
         if nbsamples>1: # pas de dessin possible

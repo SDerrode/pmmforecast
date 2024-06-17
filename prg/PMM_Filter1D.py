@@ -21,12 +21,11 @@ from   PMM_Simul1D     import PMM_Simul_1D
 
 class PMM_Filter_1D:
 
-    def __init__(self, aPMM_Filter_1D_HMM, paramFilter, paramSimul, nbsamples) -> None:
-        self.aPMM_Filter_1D_HMM = aPMM_Filter_1D_HMM
+    def __init__(self, paramSimul, paramFilter, nbsamples) -> None:
         self.paramFilter        = paramFilter
         self.paramSimul         = paramSimul
         self.nbsamples          = nbsamples
-        self.__aPMM_Simul_1D    = PMM_Simul_1D()
+        self.__aPMM_Simul_1D    = PMM_Simul_1D(paramSimul, nbsamples)
     def generateNewSeed(self):
         return self.__aPMM_Simul_1D.generateNewSeed()
     def setSeed(self, Key):
@@ -53,9 +52,9 @@ class PMM_Filter_1D:
         BBt = self.paramFilter.get_BBt()
         
         # generateur sur le simulateur des données complètes
-        generatorSimul     = self.__aPMM_Simul_1D.simulg(self.paramSimul, self.nbsamples)
+        generatorSimul     = self.__aPMM_Simul_1D.simulg()
         # generateur variance du filtre
-        generatorVarFilter = self.VARfilterg(vparamFilter, nself.bsamples)
+        generatorVarFilter = self.VARfilterg()
 
         for n in range(0, self.nbsamples):
             if n==0: m = self.paramFilter.get_Mu0()
@@ -67,31 +66,30 @@ class PMM_Filter_1D:
             #     raise Exception('ComplexException '+paramFilter.get_abcde_Str())
             yield xnp1, ynp1, Efilternp1, VARfilternp1, Snp1
 
-def Experiment(aPMM_Filter_1D:PMM_Filter_1D, paramSimul:Param_PMM, paramFilter:Param_PMM, nbsamples:int) -> tuple[float, np.ndarray]:
+    def Experiment(self) -> tuple[float, np.ndarray]:
 
-    # Simulation and filtering of data according to the model
-    generatorFilter = aPMM_Filter_1D.filterg(paramSimul, paramFilter, nbsamples)
-    tabFilter       = np.array([list(ele[0:4]) for ele in list(generatorFilter)])
-    # mseFilter = (np.square(tabFilter[:, 2]-tabFilter[:, 0])).mean()
-    # mseFilter = mean_squared_error(tabFilter[:, 2], tabFilter[:, 0])
-    # mseFilter = np.square(np.subtract(tabFilter[:, 2], tabFilter[:, 0])).mean()
-    # print('mseFilter=', mseFilter)
+        # Simulation and filtering of data according to the model
+        generatorFilter = self.filterg()
+        tabFilter       = np.array([list(ele[0:4]) for ele in list(generatorFilter)])
+        # mseFilter = (np.square(tabFilter[:, 2]-tabFilter[:, 0])).mean()
+        # mseFilter = mean_squared_error(tabFilter[:, 2], tabFilter[:, 0])
+        # mseFilter = np.square(np.subtract(tabFilter[:, 2], tabFilter[:, 0])).mean()
+        # print('mseFilter=', mseFilter)
 
-    return np.square(tabFilter[:, 2]-tabFilter[:, 0])
+        return np.square(tabFilter[:, 2]-tabFilter[:, 0])
 
 def oneExperiment(aParam_PMM: Param_PMM, aParam_HMM:Param_PMM, nbsamples:int) -> tuple[float, np.ndarray, float, np.ndarray] :
 
     # on reinit la clé avec la même valeur
-    aPMM_Filter_1D_HMM = PMM_Filter_1D(aPMM_Filter_1D_HMM, aParam_PMM, aParam_HMM, nbsamples)
-    seed = aPMM_Filter_1D_HMM.generateNewSeed()
-    HMM_tabMSEInstantFilter = Experiment()
+    aHMM_Filter = PMM_Filter_1D(aParam_PMM, aParam_HMM, nbsamples)
+    seed = aHMM_Filter.generateNewSeed()
+    HMM_tabMSEInstantFilter = aHMM_Filter.Experiment()
     
-    aPMM_Filter_1D_PMM = PMM_Filter_1D()
-    aPMM_Filter_1D_PMM.setSeed(seed)
-    PMM_tabMSEInstantFilter = Experiment()
+    aPMM_Filter = PMM_Filter_1D(aParam_PMM, aParam_PMM, nbsamples)
+    aPMM_Filter.setSeed(seed)
+    PMM_tabMSEInstantFilter = aPMM_Filter.Experiment()
 
     return PMM_tabMSEInstantFilter, HMM_tabMSEInstantFilter
-
 
 if __name__ == '__main__':
     
@@ -168,8 +166,6 @@ if __name__ == '__main__':
                     list_HMM_mseFilter.append(tupleResult[1].mean())
                     HMM_tabMSEInstantFilter[numExp, :] = tupleResult[1]
 
-    print('mean PMM_mseFilter = ', round(np.mean(list_PMM_mseFilter), 3))
     print('mean HMM_mseFilter = ', round(np.mean(list_HMM_mseFilter), 3))
-    # print('var PMM_mseFilter  = ', round(np.var( list_PMM_mseFilter), 3))
-    # print('var HMM_mseFilter  = ', round(np.var( list_HMM_mseFilter), 3))
+    print('mean PMM_mseFilter = ', round(np.mean(list_PMM_mseFilter), 3))
     

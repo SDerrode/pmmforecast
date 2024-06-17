@@ -3,10 +3,13 @@
 \usepackage[T1]{fontenc}
 \usepackage{libertine}
 \usepackage[english,french]{babel} 
-
+ 
 %\usepackage{palatino}
 \usepackage{amsmath, amssymb, amsfonts}
 \usepackage{xspace} 
+\usepackage{minted}
+
+\usepackage[french,loadshadowlibrary]{todonotes} %textsize=tiny
 
 \usepackage{dsfont}
 \usepackage{xcolor, graphicx}%,graphics,epsfig,subfigure}
@@ -15,7 +18,7 @@
 % \fxsetup{status=draft}
 % \fxusetheme{colorsig}
 \usepackage[labelfont={sf,bf}, textfont=sf]{caption,subfig}
-\usepackage[switch,running]{lineno} %,modulo,displaymath
+% \usepackage[switch,running]{lineno} %,modulo,displaymath
 \usepackage{tikz}
 %\usepackage{mathrsfs}
 %\usepackage{pstricks, pst-node, pst-tree, pstcol}
@@ -32,12 +35,13 @@
     pdfpagemode=FullScreen,
     }
 
+
 \urlstyle{same}
 \usepackage{pifont}
 \DeclareGraphicsExtensions{.pdf,.png}
  
 \input{./Macros.tex}
-\input{./Macros1.tex}
+\input{./Macros1.tex} 
 
 \graphicspath{{./Figures/}}
 \setcounter{tocdepth} {2} \setcounter{secnumdepth} {3}%
@@ -52,14 +56,17 @@
 \author{S. Derrode}
 
 \begin{document}
-\linenumbers%
+% \linenumbers%
 
 \maketitle%
 
 \vspace*{-0.5cm}\begin{abstract}
-    Ce rapport présente quelques détails de calculs concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} (Sections~\ref{sec:un} et~\ref{sec:deux}).
+    Ce rapport présente quelques détails de calculs concernant le papier~\cite{escudierForecastingPairwiseGaussian2024} qui porte sur la comparaison entre \PMM et \HMM dans le domaine de la prédiction.
     
-    Les équations du papier ont été entièrement reprogrammées et vérifiées. Cela a permis de mettre en valeur certains modèles de \PMM particuliers.
+    Les équations du papier~\cite{escudierForecastingPairwiseGaussian2024} ont été entièrement vérifiées, reprogrammées et testées (\cf  Sections~\ref{sec:un} et~\ref{sec:deux}). Quelques calculs supplémentaires sont également reportés dans les Sections~\ref{sec:trois} et~\ref{sec:quatre}. Ceux-ci permettent de mieux comprendre les particularité de certains modèles \PMM. 
+    
+    \todo[color=red,shadow,inline,inlinewidth=5cm]{Refaire les slides pour Wojciech.}
+    
 \end{abstract}
 
 \clearpage
@@ -77,7 +84,7 @@
 \clearpage%
 \appendix
 \input{./Sections/Annexe1.tex}
-\input{./Sections/Annexe3.tex}
+\input{./Sections/Annexe2.tex}
 % \clearpage
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -94,8 +101,9 @@
 \listoffigures
 %\clearpage
 \listoftables
-% %\clearpage
-% \listoffixmes
+% \renewcommand\listoflistingscaption{List of commandes to generate figures}
+% \listoflistings % Now typeset the list
+\listoftodos
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \end{document}

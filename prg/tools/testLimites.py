@@ -26,18 +26,14 @@ def getSolFiltrage(aParam):
     beta_2  = aParam.get_beta_2()
     beta_3  = aParam.get_beta_3()
     alpha_1 = aParam.get_alpha_1()
-    # alpha_2 = aParam.get_alpha_2()
     alpha_3 = aParam.get_alpha_3()
-    # alpha_4 = aParam.get_alpha_4()
-    # print('beta_1=', beta_1)
-    # print('beta_2=', beta_2)
-    # print('beta_3=', beta_3)
-    # print('alpha_1=', alpha_1)
-    # print('alpha_3=', alpha_3)
 
     O = alpha_3*alpha_3
     P = beta_3*(1-alpha_1*alpha_1)-beta_1*alpha_3*alpha_3+2*beta_2*alpha_1*alpha_3
     Q = beta_2*beta_2-beta_1*beta_3
+    
+    print('  O=', O)
+    print('  Q=', Q)
     Discrimnant = P*P-4*O*Q
     if O != 0.:
         Sol1 = (-P+math.sqrt(Discrimnant))/(2*O)
@@ -60,36 +56,37 @@ def getSolLissage(aParam):
     alpha_2 = aParam.get_alpha_2()
     alpha_3 = aParam.get_alpha_3()
     alpha_4 = aParam.get_alpha_4()
-    # print('beta_1=', beta_1)
-    # print('beta_2=', beta_2)
-    # print('beta_3=', beta_3)
-    # print('alpha_1=', alpha_1)
-    # print('alpha_3=', alpha_3)
+    print('A  =', aParam.get_A())
+    print('B  =', aParam.get_B())
+    print('BBt=', aParam.get_BBt())
+
     LambdaMatrix = np.array([
         [1-alpha_1*alpha_1,  -2*alpha_1*alpha_2,                -alpha_2*alpha_2],
         [ -alpha_1*alpha_3, 1-alpha_1*alpha_4-alpha_2*alpha_3,  -alpha_2*alpha_4],
         [ -alpha_3*alpha_3,  -2*alpha_3*alpha_4,               1-alpha_4*alpha_4]])
-    # print('LambdaMatrix=', LambdaMatrix)
+    print('LambdaMatrix=', LambdaMatrix)
     
     BetaVector = np.array([beta_1, beta_2, beta_3])
-    # print('BetaVector=', BetaVector)
+    print('BetaVector=', BetaVector)
     
     detLambdaMatrix = np.linalg.det(LambdaMatrix)
-    if detLambdaMatrix>EPS: # determinant != 0
-        print('  DET == OK')
+    print('det = ', detLambdaMatrix)
+    
+    if detLambdaMatrix>EPS:
+        print('  DET == 0')
         # Solution du système par inversion de la matrice
         Sol = np.dot(np.linalg.inv(LambdaMatrix), BetaVector)
         print('Sol = ', Sol)
         # Sol = sc.linalg.lstsq(LambdaMatrix, BetaVector)[0] # kif-kif
         # print('***Sol=', Sol)
-        limXX = Sol[0]
-        limXY = Sol[1]
-        limYY = Sol[2]
-        return (limXX, limXY, limYY)
+        # limXX = Sol[0]
+        # limXY = Sol[1]
+        # limYY = Sol[2]
+        return (Sol[0], Sol[1], Sol[2])
     else:
-        print('  DET != OK')
+        print('  DET != 0  <-----------')
         
-        # Règle de Kramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer
+        # Règle de Cramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer
         #################################################################
         # det matrice A
         print('  detLambdaMatrix=', detLambdaMatrix)
@@ -120,11 +117,17 @@ def getSolLissage(aParam):
             pp.pprint(LambdaMatrix)
             print('rang=', np.linalg.matrix_rank(LambdaMatrix))
             Sol = sc.linalg.lstsq(LambdaMatrix, BetaVector)[0]
-            print('***Sol=', Sol)
-            limXX = Sol[0]
-            limXY = Sol[1]
-            limYY = Sol[2]
-            return (limXX, limXY, limYY)
+            # print('***Sol=', sc.linalg.lstsq(LambdaMatrix, BetaVector.T))
+            print('***Sol[0]=', Sol)
+            # limXX = Sol[0]
+            # limXY = Sol[1]
+            # limYY = Sol[2]
+            
+            s=0
+            T = 2*beta_2+2*beta_3 + s
+            V = 3*beta_2+  beta_3 + s
+            print('V, T =', V, T) 
+            return (Sol[0], Sol[1], Sol[2])
         
     # Impossible d'arriver ici !
     return (None, None, None)
@@ -132,24 +135,23 @@ def getSolLissage(aParam):
 
 if __name__ == '__main__':
     
-    tupleParamPMM = (0.6, 0.2, 0.1, 0.1, 0.9)
-    # Filtrage:
-    # - HMM : tend vers 0.94 FAUX (tend vers 0.7)
-    # - PMM : tend vers 0    VRAI
-    # Prediction:
-    # - HMM : tend vers 1.0  VRAI
-    # - PMM : tend vers 1.0  VRAI
-    
-    # tupleParamPMM = (2/3, 0.0, 2/3, 1/3, 1/3)
-    # Filtrage:
-    # - HMM : tend vers 1.  VRAI (constant à 1)
-    # - PMM : tend vers 0.  VRAI
-    # Prediction:
-    # - HMM : tend vers 1.  VRAI (constant à 1)
-    # - PMM : tend vers 1/3 FAUX (tend vers 0.5)
-    
-    tupleParamPMM = (0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)
+    # tupleParamPMM = (0.6, 0.2, 0.1, 0.1, 0.9)
+    # tupleParamPMM = (0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)
     # tupleParamPMM = (0.5454545454545454, 0.2727272727272727, 0.04057099924868519, 0.14876033057851237, 0.14876033057851237) # C'est le HMM du précédent!
+    # tupleParamPMM = (0.6, 0.2, 0.8, 0.2, 0.4)
+    
+    # tupleParamPMM = (0.5, -0.2, 0.020000000000000004, -0.004000000000000001, -0.5) # modele avec d=bc
+    
+    # a, b = tupleParamPMM[0], tupleParamPMM[1]
+    # tupleParamPMM = (a, b, a*b*b, a*b, a*b)
+    
+    # a, b, c, d, e = 0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273
+    # tupleParamPMM = (a, b, c, b*c, e) # modele avec d=bc
+    
+    tupleParamPMM = (0.9, 0.8, 0.9, 0.9, 0.9)
+    tupleParamPMM = (0.5, 0.0, 0.5, 0.5, 0.5)
+    tupleParamPMM = (0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)
+    tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5)
     
     
     aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*tupleParamPMM)
@@ -159,21 +161,41 @@ if __name__ == '__main__':
 
     # Limite pour le filtrage
     ##############################################################
-    Sol_FiltrageHMM = getSolFiltrage(aParam_HMM)
-    if Sol_FiltrageHMM is not None:
-        print('Sol_FiltrageHMM=', Sol_FiltrageHMM)
+    # Limite_FiltrageHMM = getSolFiltrage(aParam_HMM)
+    # if Limite_FiltrageHMM is not None:
+    #     print('Limite_FiltrageHMM=', Limite_FiltrageHMM)
         
-    Sol_FiltragePMM = getSolFiltrage(aParam_PMM)
-    if Sol_FiltragePMM is not None:
-        print('Sol_FiltragePMM=', Sol_FiltragePMM)
+    # Limite_FiltragePMM = getSolFiltrage(aParam_PMM)
+    # if Limite_FiltragePMM is not None:
+    #     print('Limite_FiltragePMM=', Limite_FiltragePMM)
 
     # Limite pour le Lissage
     ##############################################################
-    Sol_LissageHMM = getSolLissage(aParam_HMM)
-    if Sol_LissageHMM is not None:
-        print('Sol_LissageHMM=', Sol_LissageHMM[0])
+    # Limite_LissageHMM = getSolLissage(aParam_HMM)
+    # if Limite_LissageHMM is not None:
+    #     print('Limite_LissageHMM=', Limite_LissageHMM[0])
         
-    Sol_LissagePMM = getSolLissage(aParam_PMM)
-    if Sol_LissagePMM is not None:
-        print('Sol_LissagePMM=', Sol_LissagePMM[0])
+    Limite_LissagePMM = getSolLissage(aParam_PMM)
+    if Limite_LissagePMM is not None:
+        print('Limite_LissagePMM=', Limite_LissagePMM[0])
+        
     
+    A   = aParam_PMM.get_A()
+    BBt = aParam_PMM.get_BBt()
+    print('A  =', aParam_PMM.get_A())
+    print('B  =', aParam_PMM.get_B())
+    print('BBt=', aParam_PMM.get_BBt())
+    
+    matrice= np.zeros(shape=(2,2))
+    
+    matrice[0,0] = 0.10099889 
+    matrice[0,1] = -0.09900111
+    matrice[1,0] = -0.09900111
+    matrice[1,1] = 0.10099889
+    
+    print('matrice=', matrice)
+    for i in range(4):
+        marice = np.dot(A, np.dot(matrice, A.T))+BBt
+        print('matrice=', matrice)
+        
+        

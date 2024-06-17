@@ -11,13 +11,13 @@ pp = pprint.PrettyPrinter()
 
 class ThAnalysis:
     
-    def __init__(self, racine, gridsamples):
+    def __init__(self, racine, gridsamples, nbsamples, indStartPredict):
         self.racine      = racine
         self.gridsamples = gridsamples
         
         # On lit le dico pickle avec les résultats
         lzma_dir = os.path.normpath(os.path.join(racine, 'lzma'))
-        filename = os.path.join(lzma_dir, 'listResultsTh_'+str(gridsamples)+'.lzma')
+        filename = os.path.join(lzma_dir, f'listResultsTh_{gridsamples}_{nbsamples}_{indStartPredict}.lzma')
         try:
             with lzma.open(filename, 'rb') as handle:
                 self.dictPickle = pickle.load(handle)
@@ -51,7 +51,6 @@ class ThAnalysis:
         return sorted(listKeysZeroMSEInFiltering, key=lambda x: x[1])
     
     def findModelsWithNotOneMSEInPredicting(self, seuil):
-        input('tutut')
         listKeysNotOneMSEInPredicting = []
         for k, i in self.dictPickle.items():
             if i['lastThPredictPMM']<seuil:
@@ -75,12 +74,14 @@ class ThAnalysis:
 if __name__ == '__main__':
     
     racine          = ''
-    gridsamples     = 3 # 3, 4, 5, 10, 20
+    gridsamples     = 10 # 3, 4, 5, 10, 20
+    nbsamples       = 100
+    indStartPredict = 20
     
-    aThAnalysis = ThAnalysis(racine, gridsamples)
+    aThAnalysis = ThAnalysis(racine, gridsamples, nbsamples, indStartPredict)
 
     ############## QUESTION #2 : ANALYSE du FILTRE (lorsque MSE tend vers 0)
-    # seuilZeroMSEInFiltering = 0.002
+    # seuilZeroMSEInFiltering = 0.0002
     # listKeysZeroMSEInFiltering = aThAnalysis.findModelsWithZeroMSEInFiltering(seuilZeroMSEInFiltering)
     # # print('listKeysZeroMSEInFiltering=', listKeysZeroMSEInFiltering)
     # print('len listKeysZeroMSEInFiltering=', len(listKeysZeroMSEInFiltering))
@@ -93,7 +94,7 @@ if __name__ == '__main__':
     # listParameter_eignormPMM_BBt = aThAnalysis.getListParameter(listKeysZeroMSEInFiltering, paramDict)
     # print('\nlistParameter '+paramDict+'=', listParameter_eignormPMM_BBt)
     
-    # paramDict = 'eignormPMM_A'
+    # paramDict = 'eignormPMM_MatCov'
     # listParameter_eignormPMM_A = aThAnalysis.getListParameter(listKeysZeroMSEInFiltering, paramDict)
     # print('\nlistParameter '+paramDict+'=', listParameter_eignormPMM_A)
     
@@ -102,7 +103,7 @@ if __name__ == '__main__':
     # print('\nlen ListModelsPMM=', len(ListModelsPMM))
 
     ############## QUESTION #1 : ANALYSE du PREDICTEUR (lorsque MSE ne tend pas vers 1)
-    seuilNotOneMSEInPredicting = 0.90
+    seuilNotOneMSEInPredicting    = 0.98
     listKeysNotOneMSEInPredicting = aThAnalysis.findModelsWithNotOneMSEInPredicting(seuilNotOneMSEInPredicting)
     # print('listKeysNotOneMSEInPredicting=', listKeysNotOneMSEInPredicting)
     print('len listKeysNotOneMSEInPredicting=', len(listKeysNotOneMSEInPredicting))

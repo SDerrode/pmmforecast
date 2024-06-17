@@ -11,6 +11,7 @@ import argparse
 import pickle
 import lzma
 import operator
+import math
 
 from tqdm import tqdm
 import concurrent.futures
@@ -72,9 +73,9 @@ class ThMSE_PMM_Gamma:
     def computeGamma(self):
 
         # Objet réunissant tous les calculs filtre sur un PMM 1D de moyenne 0 et variance 1
-        aPMM_Filter_1D     = PMM_Filter_1D()
+        aPMM_Filter_1D     = PMM_Filter_1D(None, self.__paramPMM, self.__nbsamples)
         # generateur pour la variance sur la partie filtrage V[X_{n} | Y_0^{n}]
-        generatorVarFilter = aPMM_Filter_1D.VARfilterg(self.__paramPMM, self.__minIndice-1)
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg()
 
         tabGamma = np.zeros(shape=(self.__minIndice, self.__nbsamples))
 
@@ -143,28 +144,28 @@ class ThMSE_PMM_Gamma:
     def compute_ThMSE_ForPMM(self):
 
         # tableau recevant le résultat des calculs
-        thMSE_forPMM = np.zeros(shape=(self.__nbsamples))
+        thMSE_forPMM      = np.zeros(shape=(self.__nbsamples))
+        thMSE_forPMM_Snp1 = np.zeros(shape=(self.__nbsamples, 2, 2))
 
         ############ Partie Filtrage
         # Filtre et générateur de Variance
-        aPMM_Filter_1D     = PMM_Filter_1D()
-        generatorVarFilter = aPMM_Filter_1D.VARfilterg(self.__paramPMM, self.__minIndice+1)
-
+        aPMM_Filter_1D     = PMM_Filter_1D(None, self.__paramPMM, self.__nbsamples)
+        generatorVarFilter = aPMM_Filter_1D.VARfilterg()
         for colonne in range(0, self.__minIndice):
-            VARfilternp1, _       = next(generatorVarFilter)
-            thMSE_forPMM[colonne] = VARfilternp1
-
+            thMSE_forPMM[colonne], thMSE_forPMM_Snp1[colonne] = next(generatorVarFilter)
+        
         ############ Partie Prédiction
         if self.__indStartPredict+1 < self.__nbsamples:
             _, Snp1 = next(generatorVarFilter)
-            thMSE_forPMM[self.__indStartPredict+1] = Snp1[0, 0]
+            thMSE_forPMM[self.__indStartPredict+1]      = Snp1[0, 0]
+            thMSE_forPMM_Snp1[self.__indStartPredict+1] = Snp1            
             # Prédicteur et générateur de Variance
-            aPMM_Predict_1D     = PMM_Predict_1D()
-            generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.__nbsamples-(self.__indStartPredict+1)-1, self.__paramPMM, Snp1)
+            aPMM_Predict_1D     = PMM_Predict_1D(self.__paramPMM, self.__paramPMM, self.__paramPMM, self.__nbsamples, self.__indStartPredict)
+            generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.__nbsamples-(self.__indStartPredict+1)-1, Snp1)
             for colonne in range(self.__indStartPredict+2, self.__nbsamples):
-                thMSE_forPMM[colonne] = next(generatorVARPredict)
+                thMSE_forPMM[colonne], thMSE_forPMM_Snp1[colonne] = next(generatorVARPredict)
 
-        return thMSE_forPMM
+        return thMSE_forPMM, thMSE_forPMM_Snp1
 
 
 def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredict, data_dir, aPlot):
@@ -188,7 +189,7 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     ###################################################
 
     # Calcul de la diff entre les MSE th à partir de la diff des 2 tableaux gamma
-    thMSE_forPMM   = aThMSE_PMM_Gamma.compute_ThMSE_ForPMM()
+    thMSE_forPMM, thMSE_forPMM_Snp1 = aThMSE_PMM_Gamma.compute_ThMSE_ForPMM()
     diffTh_PMM_HMM = aThMSE_PMM_Gamma.computeInstantMSE(tabGamma_PMM - tabGamma_HMM)
     # print('diffTh_PMM_HMM=', diffTh_PMM_HMM)
     # exit(1)
@@ -204,10 +205,18 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
             indSeuil = colonne-min(nbsamples, indStartPredict+1)
             break
     
-    lastThFilterPMM  = thMSE_forPMM[minIndice-1]
-    lastThPredictPMM = thMSE_forPMM[-1]
+    lastThFilterPMM       = thMSE_forPMM[minIndice-1]
+    lastThFilterPMM_Snp1  = thMSE_forPMM_Snp1[minIndice-1]
+    lastThPredictPMM      = thMSE_forPMM[-1]
+    lastThPredictPMM_Snp1 = thMSE_forPMM_Snp1[-1]
     lastThFilterHMM  = thMSE_forHMM[minIndice-1]
     lastThPredictHMM = thMSE_forHMM[-1]
+    
+    print('lastThFilterPMM      =', lastThFilterPMM)
+    print('lastThPredictPMM     =', lastThPredictPMM)
+    
+    print('lastThFilterPMM_Snp1 =', lastThFilterPMM_Snp1)
+    print('lastThPredictPMM_Snp1=', lastThPredictPMM_Snp1)
 
     # si le dernier filtré est plus grand que le premier prédit...
     picPMM = False
@@ -239,8 +248,6 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     wPMM_BBt, _    = np.linalg.eig(aParam_PMM.get_BBt())
     wHMM_MatCov, _ = np.linalg.eig(aParam_HMM.get_Gamma())
     wHMM_BBt, _    = np.linalg.eig(aParam_HMM.get_BBt())
-    print('lastThFilterPMM=', lastThFilterPMM)
-    print('lastThFilterHMM=', lastThFilterHMM)
     dictPickle_oneExp = {
         'surfThFilter'      : surfThFilter,
         'surfThPredict'     : surfThPredict,
@@ -322,20 +329,16 @@ if __name__ == '__main__':
         # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
         # a, b = 0.9, -0.2
         # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
-        # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b-0.4)]
-        # ListeTupleToConsider = [(0.6000000000000001, 0.2, 0.0, 0.8, 0.8)] #11.613509023181257, -1, (0.6000000000000001, 0.2, 0.0, 0.8, 0.8), False, (0.6000000000000001, 0.2, 0.024000000000000007, 0.12000000000000002, 0.12000000000000002)
-        # ListeTupleToConsider = [(0.6000000000000001, 0.4, 0.0, 0.2, 0.2)] #0.02017793627272023, 0.0017366176515231477, 0, (0.6000000000000001, 0.4, 0.0, 0.2, 0.2), False, (0.6000000000000001, 0.4, 0.09600000000000003, 0.24000000000000005, 0.24000000000000005)
-        # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)] #12.013671997831946, 28.561373179964043, -1, (0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273), False, (0.8181818181818182, 0.36363636363636365, 0.1081893313298272, 0.2975206611570248, 0.2975206611570248)
-        # ListeTupleToConsider = [(0.6, 0.2, 0.1, 0.1, 0.9)] # modele avec MSE filter qui tend vers 0
-        # ListeTupleToConsider = [(2/3, 0.0, 2/3, 1/3, 1/3)]
-        # ListeTupleToConsider = [(0.8, 0.2, 0.2, 0.6, 0.4)] 
-        # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)] # Modele avec MSE predicting qui tend lentement vers 1
-        # ListeTupleToConsider = [(0.5454545454545454, 0.36363636363636365, 0.5454545454545454, 0.8181818181818182, 0.8181818181818182)] # Modele avec MSE predicting qui ne tend pas vers 1
-        # ListeTupleToConsider = [(0.6, 0.2, 0.8, 0.2, 0.4)] # Modele avec Pic dans PMM et dans HMM
-        # ListeTupleToConsider = [(0.30000000000000004, 0.30000000000000004, 0.8, 0.0, 0.)]
+        # ListeTupleToConsider = [(0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)]
+        # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
+        # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+        # ListeTupleToConsider = [(0.9, 0.5, 0.0, 0.8, 0.8)]
         
-        ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.09090909090909091, 0.9090909090909092, 0.9090909090909092)]
-        # ListeTupleToConsider = [(0.5454545454545454, 0.2727272727272727, 0.04057099924868519, 0.14876033057851237, 0.14876033057851237)] # C'est le HMM du précédent!
+        ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+        ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]
+        ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]
+        ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]
+    
     else:
         # sampling 
         start, stop = 0., 1.
@@ -348,22 +351,34 @@ if __name__ == '__main__':
     if len(ListeTupleToConsider)<100:
         for tupleparam in list(ListeTupleToConsider):
             # Vérification si le modele est acceptable théoriquement
-            
             aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*tupleparam)
-            
-            
             if aParam_PMM != None:
                 
                 # Vérification si le modele est acceptable numériquement
                 if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
-                    
                     listParamPMM.append((aParam_PMM, aParam_HMM))
-                
                 # print(aParam_PMM.get_abcde())
                 # print(aParam_PMM.get_Gamma())
-                # print(aParam_PMM.get_A())
-                # print(aParam_PMM.get_B())
-                # print(aParam_PMM.get_BBt())
+                print(aParam_PMM.get_A())
+                print(aParam_PMM.get_B())
+                print(aParam_PMM.get_BBt())
+                
+                beta_1  = aParam_PMM.get_beta_1()
+                beta_2  = aParam_PMM.get_beta_2()
+                beta_3  = aParam_PMM.get_beta_3()
+                alpha_1 = aParam_PMM.get_alpha_1()
+                alpha_2 = aParam_PMM.get_alpha_2()
+                alpha_3 = aParam_PMM.get_alpha_3()
+                alpha_4 = aParam_PMM.get_alpha_4()
+                O     = beta_1
+                P     = 2*alpha_2*beta_2
+                Q     = alpha_2**2*beta_3
+                delta = P*P-4*O*Q
+                print('delta=', delta)
+                print('alpha_1=', alpha_1)
+                print('alpha1_1=', -alpha_2*beta_2/beta_1)
+                print('alpha1_1=', -P/(2*O))
+                
                 print('aParam_PMM = ', aParam_PMM.get_abcde_Str_noround())
                 print('aParam_HMM = ', aParam_HMM.get_abcde_Str_noround())
         
@@ -413,7 +428,7 @@ if __name__ == '__main__':
     
     # On sauvegarde le dico pickle
     lzma_dir = os.path.normpath(os.path.join(racine, 'lzma'))
-    filename = os.path.join(lzma_dir, 'listResultsTh_'+str(gridsamples)+'.lzma')
+    filename = os.path.join(lzma_dir, f'listResultsTh_{gridsamples}_{nbsamples}_{indStartPredict}.lzma')
     try:
         with lzma.open(filename, 'wb') as handle:
             pickle.dump(dictPickle, handle)

@@ -1,12 +1,11 @@
-\section{Différence entre erreurs de filtrage et de prédiction / \FIXME{à résoudre}}\label{sec:trois}
+% !TeX root = ../mcsi20232023_detailcalculs.tex
 
-Cette section détaille les calculs sur la différence entre erreur de filtrage et erreur de prédiction, pour comprendre pourquoi, comme semble le suggérer les courbes de certains modèles (\cf figure~\ref{fig:PicHMM}), la prédiction à $k=1$ pas pour \HMM est meilleure que le filtrage. 
+\section{Différence entre erreurs de filtrage et de prédiction}\label{sec:trois}
 
-Le principe des calculs ci-après consiste à comparer $\Varc{\Xnpun}{\Yunnpun}$ et $\Varc{\Xnpun}{\Yunn}$.
+Cette section détaille les calculs de la différence entre erreur de filtrage et erreur de prédiction par comparaison de $\Varc{\Xnpun}{\Yunnpun}$ et $\Varc{\Xnpun}{\Yunn}$:
 
-% Ce calcul est un cas particulier du cas général présenté ci-après, et n'apporte rien. Il est conservé juste pour les archives.
 \begin{comment}
-\subsection{Pour filtrage en $n=2$ et prédiction en ($n=1$, $k=1$)}
+\subsection{Pour filtrage en \texorpdfstring{$n=2$}{\textit{n=2} et prédiction en (\texorpdfstring{$n=1$}{\textit{n=1}, \texorpdfstring{$k=1$}{\textit{k=1})}
 Pour simplifier les calculs, nous avons ici considéré la situation où :
 \begin{itemize}
     \item Pour le filtrage : $n=2$ (filtrage au second temps)
@@ -34,25 +33,40 @@ ce qui donne après quelques calculs
 Donc $D_2^\PMM \leq 0$ si $c^2 \leq 1$. Cette contrainte est toujours vérifiée, donc le filtrage \PMM réduit toujours l'erreur comparée à la prédiction \PMM (c'est assez intuitif !) dans ce cas particulier où $n=2$. Notons que lorsque $c=\pm 1$ il n'y a aucun apport du filtrage comparé à la prédiction en terme de MSE (c'est logique car dans ce cas les données observées sont totalement corrélées, une nouvelle observation n'apportant rien de plus!).
 \end{comment}
 
-%\subsection{Pour filtrage en $n+1$ et prédiction en ($n$, $k=1$) - cas général}
+\subsection{Modèle \PMM (et \HMM comme cas particulier)}
+
+Soit à calculer
+\begin{equation*}
+    D_{n+1}^\PMM = \Vari{\PMM}{\Xnpun}{\Yunnpun} - \Vari{\PMM}{\Xnpun}{\Yunn}
+\end{equation*}
+qui, en utilisant~\eqref{eq:sigmanpun}, sécrit
 \begin{eqnarray*}
-    &D_{n+1}^\PMM  &= \Vari{\PMM}{\Xnpun}{\Yunnpun} - \Vari{\PMM}{\Xnpun}{\Yunn}\\
-                  &&= S_2^{XX} - S_2^{XY} \; \left( S_2^{YX} \right)^{-1} \; S_2^{YX} - S_2^{XX} = - \frac{\left( S_{n+1}^{XY} \right)^2 }{S_{n+1}^{YY}}.
+    &D_{n+1}^\PMM  &= S_{n+1}^{XX} - S_{n+1}^{XY} \; \left( S_{n+1}^{YX} \right)^{-1} \; S_{n+1}^{YX} - S_{n+1}^{XX} \\
+                  &&= - \frac{\left( S_{n+1}^{XY} \right)^2 }{S_{n+1}^{YY}}.
 \end{eqnarray*}
+Ainsi $D_{n+1}^\PMM \leq 0$ quand $S_{n+1}^{YY} > 0$. Or cette dernière contrainte est toujours vérifiée car $S_{n+1}^{YY}$ est une variance (celle de prédiction des observations). 
 
-Donc $D_{n+1}^\PMM \leq 0$ quand $S_{n+1}^{YY} > 0$. Or cette dernière contrainte est toujours vérifiée car $S_{n+1}^{YY}$ est une variance (celle de prédiction des observations). Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plus petite que l'erreur de prédiction, y compris pour le modèle \HMM qui est un cas  particulier de \PMM. Or, dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}, cela semble ne pas être le cas, ni numériquement, ni théoriquement !  \FIXME{Comprendre pourquoi !}
+Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plus petite que l'erreur de prédiction, y compris pour le modèle \HMM qui est un cas particulier de \PMM. Mais qu'en est-il si on simule des données selon un modèle \PMM et que l'on restaure ces données avec le modèle \HMM dégradé (cf éq.~\eqref{eq:cdeHMM}) ?
 
+\textbf{Remarque :} Notons que l'erreur est identique --et donc que le filtrage n'apporte rien à la prédiction-- lorsque $S_{n+1}^{XY}=0$.
+
+\subsection{Modèle \HMM avec données \PMM}
+
+\todo[color=orange,shadow,inline]{Les calculs de cette section n'ont pas pu aboutir !}
+
+Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grace au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/PMM_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp| suivi de la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01|}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM. La courbe orange, par contre, ne montre pas de pic car les données sont simulées puis restaurées par un \PMM. 
 
 \begin{figure}[tbhp] 
     \center  
     \includegraphics[width=0.60\linewidth]{./Figures/Num_80_40_100000.png}
     \includegraphics[width=0.60\linewidth]{./Figures/ThHMM_80_40.png}
-    \caption{Pourquoi ce pic au début de la prédiction pour le modèle \HMM ? Il ne correspond pas aux calculs théoriques, et pourtant il se retrouve aussi bien dans la courbe d'estimation de l'erreur numérique, que dans celle l'erreur théorique.}
+    \caption{Dans la restauration par \HMM, on dstingue un pic en début de prédiction, aussi bien dans les résultats numériques (moyenne de 100 000 expériences) en haut, que dans les résultats théoriques en bas.}
     \label{fig:PicHMM}
 \end{figure}
 
-\textbf{Remarque :} Notons que l'erreur est identique (et donc que le filtrage n'apporte rien lorsqu'on le compare à la prédiction) lorsque $S_{n+1}^{XY}=0$ (les calculs ne permettent pas d'aller plus loin).
 
+
+\begin{comment}
 \vspace*{0.5cm}Voici une liste de 55 modèles qui montrent ce genre d'artefact. Ce résultat a été généré par le programme \texttt{prg/tools/ThResultsAnalysis.py}, suite à l'exécution de la commande\footnote{\texttt{python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --gridsamples 4 --seuilPredict 0.01}.}.
 
 \begin{table}[htbp]
@@ -120,11 +134,10 @@ Donc $D_{n+1}^\PMM \leq 0$ quand $S_{n+1}^{YY} > 0$. Or cette dernière contrain
 \end{tiny}
     \caption{Liste de modèles \HMM qui présentent un pic au premier temps de prédiction.}
 \end{table}
+\end{comment}
 
 
-% Tous les calculs de cette section sont mis en commentaire, temporairement car non aboutis.
-\begin{comment}
-\subsection{Pour \HMM par calcul version longue et non aboutie des calculs!)}
+
 
 Soit à calculer 
 \begin{equation}
@@ -136,8 +149,8 @@ et vérifier sous quelles conditions cette quantité est supérieure à 0. Nous 
     D_2^\HMM &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\&&- \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
       &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
 \end{eqnarray*}
-
-Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test2.py}, et les résultats de $D_2^\HMM$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
+ 
+Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test3.py}, et les résultats de $D_2^\HMM$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
 
 
 \paragraph{Terme $C_1$\\}
@@ -201,4 +214,4 @@ On trouve
 \begin{equation}\label{eq:C3}
     \boxed{C_3 = e-ab}.
 \end{equation}
-\end{comment}
+% \end{comment}

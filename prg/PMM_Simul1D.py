@@ -17,7 +17,9 @@ import tools.read_file  as rf
 
 class PMM_Simul_1D:
 
-    def __init__(self) -> None:
+    def __init__(self,  paramSimul, nbsamples) -> None:
+        self.paramSimul = paramSimul
+        self.nbsamples  = nbsamples
         self.generateNewSeed() # cle pour la génération de nombres aléatoires
     def getSeed(self) -> int:
         return self.__Seed
@@ -28,24 +30,24 @@ class PMM_Simul_1D:
         self.setSeed(secrets.randbits(128))
         return self.__Seed
 
-    def simulg(self, paramSimul:Param_PMM, nbsamples:int) -> tuple[float, float]:
+    def simulg(self) -> tuple[float, float]:
         # the first one
-        znp1 = self.__rng.multivariate_normal(paramSimul.get_Mu0(), paramSimul.get_Gamma0(), 1, check_valid='warn')[0]
+        znp1 = self.__rng.multivariate_normal(self.paramSimul.get_Mu0(), self.paramSimul.get_Gamma0(), 1, check_valid='warn')[0]
         # znp1 = (2, 2)
         yield znp1
 
         # the following
-        A       = paramSimul.get_A()
-        B       = paramSimul.get_B()
-        tabWnp1 = self.__rng.multivariate_normal(paramSimul.get_MuNoise(), paramSimul.get_GammaNoise(), nbsamples, check_valid='warn')
-        for n in range(1, nbsamples):
+        A       = self.paramSimul.get_A()
+        B       = self.paramSimul.get_B()
+        tabWnp1 = self.__rng.multivariate_normal(self.paramSimul.get_MuNoise(), self.paramSimul.get_GammaNoise(), self.nbsamples, check_valid='warn')
+        for n in range(1, self.nbsamples):
             znp1 = A.dot(znp1) + B.dot(tabWnp1[n])
             yield znp1
 
 
 def oneExperiment(aParam_PMM:Param_PMM, nbsamples: int) -> tuple[float, float]:
-    aPMM_Simul_1D   = PMM_Simul_1D()
-    generatorSimul  = aPMM_Simul_1D.simulg(aParam_PMM, nbsamples)
+    aPMM_Simul_1D   = PMM_Simul_1D(aParam_PMM, nbsamples)
+    generatorSimul  = aPMM_Simul_1D.simulg()
     # listeZ = np.array([ele for ele in list(generatorSimul)])
     listeZ = np.array(list(generatorSimul)) # plus rapide
     return listeZ.mean(axis=0)

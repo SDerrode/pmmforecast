@@ -52,13 +52,13 @@ Donc, la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{\yunn}$ a pour moyenne et varianc
     &&=\begin{bmatrix}
         \alpha_1^2 \Sigma_{n} +\beta_1 & \alpha_1 \alpha_3 \Sigma_{n}+\beta_2\\
         \alpha_1 \alpha_3 \Sigma_{n} + \beta_2 & \alpha_3^2 \Sigma_{n}+\beta_3
-    \end{bmatrix}. \label{eq:Snpun}
+    \end{bmatrix} = \mathbf{S}_{n+1}. \label{eq:Snpun}
 \end{eqnarray}
 
 Alors $\pdfc{\Xnpun}{\ynpun, y_1^{n}}$ est une loi gaussienne –obtenue classiquement à partir de la loi gaussienne $\pdfc{\Xnpun, \Ynpun}{y_1^{n}}$- avec moyenne et variance données par:
 \begin{eqnarray}
     &\mu_\npun&= S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; \left(\ynpun - m_\npun^Y \right) + m_\npun^X, \label{eq:munpun}\\
-    &\Sigma_\npun&= S_\npun^{XX} - S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; S_\npun^{YX}.\label{eq:sigmanpun}
+    &\Sigma_\npun&= S_\npun^{XX} - S_\npun^{XY} \; \left(S_\npun^{YY}\right)^{-1} \; S_\npun^{YX} = S_\npun^{XX} - \frac{\left(S_\npun^{XY}\right)^2}{S_\npun^{YY}}.\label{eq:sigmanpun}
 \end{eqnarray}
 
 Pour initialiser les récursions décrites ci-dessus, nous devons caractériser la loi gaussienne $\pdfc{\Xun}{\yun}$, dont les paramètres $\left(\mu_1, \Sigma_1 \right)$, étant donné~\eqref{eq:loiun}, s'écrivent
