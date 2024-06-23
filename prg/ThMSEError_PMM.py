@@ -212,11 +212,11 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     lastThFilterHMM  = thMSE_forHMM[minIndice-1]
     lastThPredictHMM = thMSE_forHMM[-1]
     
-    print('lastThFilterPMM      =', lastThFilterPMM)
-    print('lastThPredictPMM     =', lastThPredictPMM)
+    # print('lastThFilterPMM      =', lastThFilterPMM)
+    # print('lastThPredictPMM     =', lastThPredictPMM)
     
-    print('lastThFilterPMM_Snp1 =', lastThFilterPMM_Snp1)
-    print('lastThPredictPMM_Snp1=', lastThPredictPMM_Snp1)
+    # print('lastThFilterPMM_Snp1 =', lastThFilterPMM_Snp1)
+    # print('lastThPredictPMM_Snp1=', lastThPredictPMM_Snp1)
 
     # si le dernier filtré est plus grand que le premier prédit...
     picPMM = False
@@ -244,10 +244,15 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     # Plot des Diff MSE Th et Num
     aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
 
-    wPMM_MatCov, _ = np.linalg.eig(aParam_PMM.get_Gamma())
-    wPMM_BBt, _    = np.linalg.eig(aParam_PMM.get_BBt())
-    wHMM_MatCov, _ = np.linalg.eig(aParam_HMM.get_Gamma())
-    wHMM_BBt, _    = np.linalg.eig(aParam_HMM.get_BBt())
+    PMM_ValP_MatCov, PMM_VectP_MatCov = np.linalg.eig(aParam_PMM.get_Gamma())
+    PMM_ValP_BBt,    PMM_VectP_BBt    = np.linalg.eig(aParam_PMM.get_BBt())
+    HMM_ValP_MatCov, HMM_VectP_MatCov = np.linalg.eig(aParam_HMM.get_Gamma())
+    HMM_ValP_BBt,    HMM_VectP_BBt    = np.linalg.eig(aParam_HMM.get_BBt())
+
+    # print('det Gamma=', np.linalg.det(aParam_PMM.get_Gamma()))
+    # print('det BBt * det Q1=', np.linalg.det(aParam_PMM.get_BBt()) * np.linalg.det(aParam_PMM.get_Q1()))
+    print('lastThPredictPMM=', lastThPredictPMM)
+
     dictPickle_oneExp = {
         'surfThFilter'      : surfThFilter,
         'surfThPredict'     : surfThPredict,
@@ -256,25 +261,34 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
         'lastThFilterPMM'   : lastThFilterPMM,
         'lastThPredictPMM'  : lastThPredictPMM,
         'GammaPMM'          : aParam_PMM.get_Gamma(),
+        'det_GammaPMM'      : np.linalg.det(aParam_PMM.get_Gamma()),
         'isMatCovHMM'       : aParam_PMM.is_MatCov_HMM(),
         'tupleParamPMM'     : aParam_PMM.get_abcde(),
         'A_PMM'             : aParam_PMM.get_A(),
         'BBt_PMM'           : aParam_PMM.get_BBt(),
-        'eignormPMM_MatCov' : wPMM_MatCov/sum(wPMM_MatCov),
-        'eignormPMM_BBt'    : wPMM_BBt/sum(wPMM_BBt),
+        'det_BBt_PMM'       : np.linalg.det(aParam_PMM.get_BBt()),
+        'PMM_ValP_MatCov'   : PMM_ValP_MatCov,
+        'PMM_VectP_MatCov'  : PMM_VectP_MatCov,
+        'PMM_ValP_BBt'      : PMM_ValP_BBt,
+        'PMM_VectP_BBt'     : PMM_VectP_BBt,
         'picPMM'            : picPMM,
-            
+
         'lastThFilterHMM'   : lastThFilterHMM,
         'lastThPredictHMM'  : lastThPredictHMM,
         'GammaHMM'          : aParam_HMM.get_Gamma(),
+        'det_GammaHMM'      : np.linalg.det(aParam_HMM.get_Gamma()),
         'tupleParamHMM'     : aParam_HMM.get_abcde(),
         'A_HMM'             : aParam_HMM.get_A(),
         'BBt_HMM'           : aParam_HMM.get_BBt(),
-        'eignormHMM_MatCov' : wHMM_MatCov/sum(wHMM_MatCov),
-        'eignormHMM_BBt'    : wHMM_BBt/sum(wHMM_BBt),
+        'det_BBt_HMM'       : np.linalg.det(aParam_HMM.get_BBt()),
+        'HMM_ValP_MatCov'   : HMM_ValP_MatCov,
+        'HMM_VectP_MatCov'  : HMM_VectP_MatCov,
+        'HMM_ValP_BBt'      : HMM_ValP_BBt,
+        'HMM_VectP_BBt'     : HMM_VectP_BBt,
         'picHMM'            : picHMM,
     }
-
+    
+    
     return dictPickle_oneExp
     # return (surfThFilter, surfThPredict, indSeuil, lastThFilterPMM, lastThPredict, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
 
@@ -321,11 +335,7 @@ if __name__ == '__main__':
     #--------------------------- ALGORITHM ----------------------#
 
     if gridsamples == 0:
-        
-        # HMM avec un valeur propre à 0 dans BBt
-        # b = 0.25
-        # a = math.sqrt(1./(1-b*b))
-        # print('a, b=', a, b)
+
         # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
         # a, b = 0.9, -0.2
         # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
@@ -333,13 +343,32 @@ if __name__ == '__main__':
         # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
         # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
         # ListeTupleToConsider = [(0.9, 0.5, 0.0, 0.8, 0.8)]
+        # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+        # ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]
+        # ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]
+        # ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]
+        # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)]
+ 
+        # Tous les modeles d'une grille 10 dont la MSE de filtrage converge vers 0. 
+        # PREDICTION indique que la MSE de prediction ne tend pas vers 1
+        ListeTupleToConsider = [(0.1, 0.9, 0.6000000000000001, 0.30000000000000004, 0.30000000000000004)] # PREDICTION
+        # ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]                                                # PREDICTION
+        # ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]                                                # PREDICTION
+        # ListeTupleToConsider = [(0.9, 0.4, 0.9, 0.30000000000000004, 0.30000000000000004)]                # PREDICTION
+        # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
+        # ListeTupleToConsider = [(0.2, 0.5, 0.2, 0.9, 0.1)]
+        # ListeTupleToConsider = [(0.30000000000000004, 0.5, 0.30000000000000004, 0.8, 0.8)]                # PREDICTION
+        # ListeTupleToConsider = [(0.6000000000000001, 0.8, 0.9, 0.6000000000000001, 0.6000000000000001)]   # PREDICTION
+        # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]                                                # PREDICTION
+        # ListeTupleToConsider = [(0.30000000000000004, 0.9, 0.30000000000000004, 0.4, 0.4)]
+        # ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]   # PREDICTION
+        # ListeTupleToConsider = [(0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)]
         
-        ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
-        ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]
-        ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]
-        ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]
+        # 1 cas particullier
+        # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)] # modele 5 de la table 2
     
     else:
+        
         # sampling 
         start, stop = 0., 1.
         gridparam   = np.linspace(start, stop, num=gridsamples+1, dtype=float)[:-1] # on exclus ainsi 1
@@ -359,28 +388,45 @@ if __name__ == '__main__':
                     listParamPMM.append((aParam_PMM, aParam_HMM))
                 # print(aParam_PMM.get_abcde())
                 # print(aParam_PMM.get_Gamma())
-                print(aParam_PMM.get_A())
-                print(aParam_PMM.get_B())
-                print(aParam_PMM.get_BBt())
+                # print(aParam_PMM.get_A())
+                # print(aParam_PMM.get_B())
+                # print(aParam_PMM.get_BBt())
                 
-                beta_1  = aParam_PMM.get_beta_1()
-                beta_2  = aParam_PMM.get_beta_2()
-                beta_3  = aParam_PMM.get_beta_3()
-                alpha_1 = aParam_PMM.get_alpha_1()
-                alpha_2 = aParam_PMM.get_alpha_2()
-                alpha_3 = aParam_PMM.get_alpha_3()
-                alpha_4 = aParam_PMM.get_alpha_4()
-                O     = beta_1
-                P     = 2*alpha_2*beta_2
-                Q     = alpha_2**2*beta_3
-                delta = P*P-4*O*Q
-                print('delta=', delta)
-                print('alpha_1=', alpha_1)
-                print('alpha1_1=', -alpha_2*beta_2/beta_1)
-                print('alpha1_1=', -P/(2*O))
+                # beta_1  = aParam_PMM.get_beta_1()
+                # beta_2  = aParam_PMM.get_beta_2()
+                # beta_3  = aParam_PMM.get_beta_3()
+                # alpha_1 = aParam_PMM.get_alpha_1()
+                # alpha_2 = aParam_PMM.get_alpha_2()
+                # alpha_3 = aParam_PMM.get_alpha_3()
+                # alpha_4 = aParam_PMM.get_alpha_4()
+                # O     = beta_1
+                # P     = 2*alpha_2*beta_2
+                # Q     = alpha_2**2*beta_3
+                # delta = P*P-4*O*Q
+                # print('delta=', delta)
+                # print('alpha_1=', alpha_1)
+                # print('alpha1_1=', -alpha_2*beta_2/beta_1)
+                # print('alpha1_1=', -P/(2*O))
                 
-                print('aParam_PMM = ', aParam_PMM.get_abcde_Str_noround())
-                print('aParam_HMM = ', aParam_HMM.get_abcde_Str_noround())
+                # print('aParam_PMM = ', aParam_PMM.get_abcde_Str_noround())
+                # print('aParam_HMM = ', aParam_HMM.get_abcde_Str_noround())
+                
+                # print('aParam_PMM.get_A()=', aParam_PMM.get_A())
+                # print('aParam_PMM.get_B()=', aParam_PMM.get_B())
+                # print('aParam_PMM.get_BBt()=', aParam_PMM.get_BBt())
+                # B1 = 1./(math.sqrt(beta_1+beta_3)) * aParam_PMM.get_BBt()
+                # print('B1=', B1)
+                # print('B1*B1t=', np.dot(B1, np.transpose(B1)))
+                # B2 = 1./(math.sqrt(beta_1+beta_3)) * np.array([[-beta_1, beta_2],[-beta_2, beta_3]])
+                # print('B2=', B2)
+                # print('B2*B2t=', np.dot(B2, np.transpose(B2)))
+                
+                # O     = alpha_3**2
+                # P     = beta_3*(1.-alpha_1**2)-beta_1*alpha_3**2+2.*beta_2*alpha_1*alpha_3
+                # Q     = beta_2**2-beta_1*beta_3
+                # delta = P*P-4*O*Q
+                # print('delta=', delta)
+
         
         if len(ListeTupleToConsider) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()

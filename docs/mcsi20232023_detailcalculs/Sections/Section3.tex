@@ -30,7 +30,7 @@ ce qui donne après quelques calculs
     S_2^{YY} =  1-c^2.
 \end{equation*}
 
-Donc $D_2^\PMM \leq 0$ si $c^2 \leq 1$. Cette contrainte est toujours vérifiée, donc le filtrage \PMM réduit toujours l'erreur comparée à la prédiction \PMM (c'est assez intuitif !) dans ce cas particulier où $n=2$. Notons que lorsque $c=\pm 1$ il n'y a aucun apport du filtrage comparé à la prédiction en terme de MSE (c'est logique car dans ce cas les données observées sont totalement corrélées, une nouvelle observation n'apportant rien de plus!).
+Donc $D_2^\PMM \leq 0$ si $c^2 \leq 1$. Cette contrainte est toujours vérifiée, donc le filtrage \PMM réduit toujours l'erreur comparée à la prédiction \PMM (c'est assez intuitif !) dans ce cas particulier où $n=2$. Notons que lorsque $c=\pm 1$ il n'y a aucun apport du filtrage comparé à la prédiction en terme de \MSE (c'est logique car dans ce cas les données observées sont totalement corrélées, une nouvelle observation n'apportant rien de plus!).
 \end{comment}
 
 \subsection{Modèle \PMM (et \HMM comme cas particulier)}
@@ -48,13 +48,12 @@ Ainsi $D_{n+1}^\PMM \leq 0$ quand $S_{n+1}^{YY} > 0$. Or cette dernière contrai
 
 Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plus petite que l'erreur de prédiction, y compris pour le modèle \HMM qui est un cas particulier de \PMM. Mais qu'en est-il si on simule des données selon un modèle \PMM et que l'on restaure ces données avec le modèle \HMM dégradé (cf éq.~\eqref{eq:cdeHMM}) ?
 
-\textbf{Remarque :} Notons que l'erreur est identique --et donc que le filtrage n'apporte rien à la prédiction-- lorsque $S_{n+1}^{XY}=0$.
+\textbf{Remarque :} Notons que les \MSEs sont identiques --et donc que le filtrage n'apporte rien à la prédiction-- lorsque $S_{n+1}^{XY}=0$.
 
 \subsection{Modèle \HMM avec données \PMM}
+\todoerror[shadow,inline]{Les calculs de cette section n'ont pas pu aboutir !}
 
-\todo[color=orange,shadow,inline]{Les calculs de cette section n'ont pas pu aboutir !}
-
-Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grace au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/PMM_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp| suivi de la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01|}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM. La courbe orange, par contre, ne montre pas de pic car les données sont simulées puis restaurées par un \PMM. 
+Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grace au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/PMM_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp| suivi de la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01|}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM (\cad un \PMM différent).
 
 \begin{figure}[tbhp] 
     \center  
@@ -64,10 +63,8 @@ Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la 
     \label{fig:PicHMM}
 \end{figure}
 
-
-
 \begin{comment}
-\vspace*{0.5cm}Voici une liste de 55 modèles qui montrent ce genre d'artefact. Ce résultat a été généré par le programme \texttt{prg/tools/ThResultsAnalysis.py}, suite à l'exécution de la commande\footnote{\texttt{python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --gridsamples 4 --seuilPredict 0.01}.}.
+\vspace*{0.5cm}Voici une liste de 55 modèles qui montrent ce genre d'artefact. Ce résultat a été généré par le programme {\texttt prg/tools/ThResultsAnalysis.py}, suite à l'exécution de la commande\footnote{{\texttt python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --gridsamples 4 --seuilPredict 0.01}.}.
 
 \begin{table}[htbp]
     \begin{tiny}
@@ -136,21 +133,21 @@ Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la 
 \end{table}
 \end{comment}
 
+Soit à calculer aux temps $n=1$ (cas particulier)
+\begin{eqnarray}
+    \nonumber
+    D_2^\HMM &= &\underbrace{\Vari{\HMM}{\Xdeux}{\Yundeux}}_{\text{filtrage à } n=2} - \underbrace{\Vari{\HMM}{\Xdeux}{\Yun}}_{\text{prédiction à } k=1 \text{ pas pour } n=1},\\
+         &= &\E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} - \E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2},
+\end{eqnarray}
+et vérifier sous quelles conditions cette quantité est supérieure à 0. Nous serons amenés dans les calculs suivants à utiliser les expressions développées de $\A$ et $\BBt$ données (i) par les éq.~\eqref{eq:APMM} et~\eqref{eq:BBt_PMM} pour le modèle \PMM, et (ii) par les éq.~\eqref{eq:AHMM} et~\eqref{eq:BBtHMM} pour le modèle \HMM.
 
-
-
-Soit à calculer 
-\begin{equation}
-    D_2 = \underbrace{\E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{\text{filtrage à } n=2} - \underbrace{\E{\left\lVert \Xdeux-\Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{\text{prédiction à } k=1 \text{ pas pour } n=1},
-\end{equation}
-et vérifier sous quelles conditions cette quantité est supérieure à 0. Nous serons amenés dans les calculs suivants à utiliser les expressions développées de $\A$ et $\BBt$ données (i) par les éq.~\eqref{eq:APMM} et~\eqref{eq:BBtPMM} pour le modèle \PMM, et (ii) par les éq.~\eqref{eq:AHMM} et~\eqref{eq:BBtHMM} pour le modèle \HMM.
-
+La quantité précédente s'écrit:
 \begin{eqnarray*}
-    D_2^\HMM &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\&&- \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
+    D_2^\HMM &= &\Vari{\PMM}{\Xdeux}{\Yundeux}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2} \\ &&\quad - \left[ \Vari{\PMM}{\Xdeux}{\Yun}+\E{\left\lVert \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2} \right],\\
       &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
 \end{eqnarray*}
  
-Si la quantité $D$ est négative, cela veut dire que la prédiction à $k=1$ pas est meilleure que le filtrage au même temps (ce qui n'est pas très intuitif !). La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \texttt{prg/tools/test3.py}, et les résultats de $D_2^\HMM$ sur plusieurs modèles semble sugérer que les calculs sont exacts.
+La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$, en utilisan les éq.~\eqref{eq:21} et~\eqref{eq:25}. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|prg/tools/test3.py| et les résultats obtenus sur plusieurs modèles semblent sugérer que les calculs suivants sont exacts.
 
 
 \paragraph{Terme $C_1$\\}
@@ -164,7 +161,7 @@ soit,  en notant que $\Sigma_1 = \Sigma_1^\PMM = \Sigma_1^\HMM = 1-b^2$,
 \end{equation}
 
 \paragraph{Terme $C_2$ - Filtrage}
-
+En utilisant l'éq.~\eqref{eq:21}
 \begin{eqnarray*}
     &C_2 &= \E{\left\lVert  \left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right) \; \Yun + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right) \; \Ydeux  \right\rVert^2},\\
         &&=\left( \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM}\right)^2\; \E{\Yun^2} + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2\; \E{\Ydeux^2}%\\
@@ -173,7 +170,7 @@ soit,  en notant que $\Sigma_1 = \Sigma_1^\PMM = \Sigma_1^\HMM = 1-b^2$,
 avec $\E{\Yun^2} = \E{\Ydeux^2} = 1$, $\E{\Yun \; \Ydeux} = c$ et 
 \begin{eqnarray*}
     &\gamma_{2,2}^v &= \frac{\alpha_1^v \alpha_3^v \Sigma_1 + \beta_2^v}{\left(\alpha_3^v\right)^2 \Sigma_1 + \beta_3^v},\\
-    &\gamma_{1,2}^v &= \left(\alpha_1^v-\alpha_3^v \gamma_{2,2}^v\right) \gamma_{1,1} + \alpha_2^v-\alpha_4^v \gamma_{2,2}^v,
+    &\gamma_{1,2}^v &= \left(\alpha_1^v-\alpha_3^v \gamma_{2,2}^v\right) \gamma_{1,1}^v + \alpha_2^v-\alpha_4^v \gamma_{2,2}^v,
 \end{eqnarray*}
 pour $v=\PMM$ ou $v=\HMM$ et où $\gamma_{1,1} = \gamma_{1,1}^\PMM = \gamma_{1,1}^\HMM = b$. Et donc
 \begin{equation*}
@@ -185,22 +182,26 @@ En notant
     T_{1,2} = \gamma_{1,2}^{\PMM} - \gamma_{1,2}^{\HMM} = T_1\left(1-b^2\right) - \gamma_{2,2}^\PMM \; T_4 + \gamma_{2,2}^\HMM \; T_3 
 \end{equation*}
 avec
-\begin{eqnarray*}
-    &T_{1}             &= \frac{e-ba}{1-b^2}\\
-    &T_{3}             &= ab^2\\
-    &T_{4}             &= c,
-\end{eqnarray*}
+\begin{equation*}
+    T_{1} = \frac{e-ba}{1-b^2}\, \quad
+    T_{3} = ab^2\, \quad
+    T_{4} = c,
+\end{equation*}
 et avec, après quelques calculs,
 \begin{eqnarray*}
-&\gamma_{2,2}^\HMM &= b \; \frac{1-a^2b^2}{1-a^2b^4}\\
-    &\gamma_{2,2}^\PMM &= \frac{b-ce}{c^2-1},       
+    &\gamma_{2,2}^\HMM &= b \; \frac{1-a^2b^2}{1-a^2b^4}\\
+    &\gamma_{2,2}^\PMM &= \frac{b-ce}{1-c^2},
 \end{eqnarray*}
+\todoerror[shadow, inline]{Refaire le calcul de $\gamma_{2,2}^\PMM$.}
+
 nous obtenons finalement 
 \begin{equation} \label{eq:C2}
     \boxed{C_2 = T_{1,2}^2 + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2 +2c \; T_{1,2} \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)}.
 \end{equation}
 
 \paragraph{Terme $C_3$ - Prédiction}
+
+En utilisant l'éq.~\eqref{eq:25}
 \begin{eqnarray*}
     &C_3 &= \E{\left\lVert  \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right) \; \Yun  \right\rVert^2} = \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right)^2 \; \E{\Yun^2},\\ 
         &&= \left( \tilde{\gamma}_{1,2}^{\PMM} - \tilde{\gamma}_{1,2}^{\HMM}\right)^2,

@@ -187,26 +187,53 @@ if __name__ == '__main__':
 
     #--------------------------- ALGORITHM ----------------------#
 
-    # HMM avec un valeur propre à 0 dans BBt
-    # b = 0.25
-    # a = math.sqrt(1./(1-b*b))
-    # print('a, b=', a, b)
-    # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
+   # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
     # a, b = 0.9, -0.2
     # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
     # ListeTupleToConsider = [(0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)]
     # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
-   
-    ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+    # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
+    # ListeTupleToConsider = [(0.9, 0.5, 0.0, 0.8, 0.8)]
+    # ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]
     # ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]
     # ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]
     # ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]
+    # ListeTupleToConsider = [(0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273)]
+
+    # Tous les modeles d'une grille 10 dont la MSE de filtrage converge vers 0. 
+    # PREDICTION indique que la MSE de prediction ne tend pas vers 1
+    ListeTupleToConsider = [(0.1, 0.9, 0.6000000000000001, 0.30000000000000004, 0.30000000000000004)] # PREDICTION
+    ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]                                                # PREDICTION
+    ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]                                                # PREDICTION
+    ListeTupleToConsider = [(0.9, 0.4, 0.9, 0.30000000000000004, 0.30000000000000004)]                # PREDICTION
+    # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)]
+    # ListeTupleToConsider = [(0.2, 0.5, 0.2, 0.9, 0.1)]
+    ListeTupleToConsider = [(0.30000000000000004, 0.5, 0.30000000000000004, 0.8, 0.8)]                # PREDICTION
+    ListeTupleToConsider = [(0.6000000000000001, 0.8, 0.9, 0.6000000000000001, 0.6000000000000001)]   # PREDICTION
+    ListeTupleToConsider = [(0.9, 0.8, 0.9, 0.9, 0.9)]                                                # PREDICTION
+    # ListeTupleToConsider = [(0.30000000000000004, 0.9, 0.30000000000000004, 0.4, 0.4)]
+    ListeTupleToConsider = [(0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)]   # PREDICTION
+    # ListeTupleToConsider = [(0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)]
     
+    # 1 cas particullier
+    # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)] # modele 5 de la table 2
+
     listParamPMMHMM = []
     for tupleparam in list(ListeTupleToConsider):
         aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*(tupleparam))
         if aParam_PMM != None:
             listParamPMMHMM.append((aParam_PMM, aParam_HMM))
+            
+            beta_1  = aParam_PMM.get_beta_1()
+            beta_2  = aParam_PMM.get_beta_2()
+            beta_3  = aParam_PMM.get_beta_3()
+            alpha_1 = aParam_PMM.get_alpha_1()
+            alpha_2 = aParam_PMM.get_alpha_2()
+            alpha_3 = aParam_PMM.get_alpha_3()
+            alpha_4 = aParam_PMM.get_alpha_4()
+            print('### det BBt = ', beta_2**2 - beta_1* beta_3)
+                
+                
     strparamPMM = ''
     if len(list(listParamPMMHMM)) == 0:
         print('Aucun tuple à considérer ! --> EXIT')

@@ -54,7 +54,7 @@ sachant que le premier terme de récursion $\Varc{\Xnpun, \Ynpun}{\yunn}$ est ob
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Simulations de filtrage et de prédiction} \label{sec:unsimul}
 
-On considère le second modèle \PMM du papier~\cite{escudierForecastingPairwiseGaussian2024} : $a=0.9$, $b = -0.2$, $c=abb$, $d=ab-0.2$, $e = ab-0.4$. On simule $N=80$ données que l'on filtre jusqu'au temps d'indice $n=40$, à partir duquel on déclenche la prédiction. On considère 2 cas de figure:
+On considère le second modèle \PMM du papier~\cite{escudierForecastingPairwiseGaussian2024} : $a=0.9$, $b = -0.2$, $c=ab^2$, $d=ab-0.2$, $e = ab-0.4$. On simule $N=80$ données que l'on filtre jusqu'au temps d'indice $n=40$, à partir duquel on déclenche la prédiction. On considère 2 cas de figure:
 \begin{itemize}
     \item on filtre et on prédit par \HMM (\cf illustration de la figure~\ref{fig:HMM});
     \item on filtre et on prédit par \PMM (\cf illustration de la figure~\ref{fig:PMM}).
@@ -63,27 +63,27 @@ On considère le second modèle \PMM du papier~\cite{escudierForecastingPairwise
 \begin{figure}[p] 
     \center 
     \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterHMM_PredictHMM_80_40_0.png} 
-    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \HMM; (modèle décrit dans la section~\ref{sec:unsimul}).}
+    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \HMM (modèle décrit dans la section~\ref{sec:unsimul}).}
     \label{fig:HMM}
 \end{figure}
 
-\begin{figure}[p] 
+\begin{figure}[p]
     \center 
     \includegraphics[width=0.80\linewidth]{./Figures/SimulPMM_FilterPMM_PredictPMM_80_40_0.png} 
-    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \PMM; (modèle décrit dans la section~\ref{sec:unsimul}).}
+    \caption{Simulation : \PMM ; Filtrage \& Prédiction : \PMM (modèle décrit dans la section~\ref{sec:unsimul}).}
     \label{fig:PMM}
 \end{figure}
 
-En répétant la même expérience 100000 fois, et en calculant la moyenne des MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure~\ref{fig:MSEInstant} montre la MSE moyenne instantanée.
+En répétant la même expérience 100000 fois, et en calculant la moyenne des \MSEs, on obtient les résultats du tableau~\ref{Tab:Experiment}. La figure~\ref{fig:MSEInstant} montre la \MSE moyenne instantanée.
 
 \begin{table}[tbhp]
 \begin{center}
-    \caption{Comparaison de la MSE moyenne instantanée entre \HMM et \PMM sur 100000 expériences (modèle décrit dans la section~\ref{sec:unsimul}).}
+    \caption{Comparaison de la \MSE moyenne instantanée entre \HMM et \PMM sur 100000 expériences (modèle décrit dans la section~\ref{sec:unsimul}).}
     \label{Tab:Experiment}
     \begin{tabular}{r|c|c|}
-             & MSE predict \\ \hline
-        \HMM & 0.575\\
-        \PMM & 0.817\\
+             & \MSE predict \\ \hline
+        \HMM & 0.817\\
+        \PMM & 0.575\\
 \end{tabular}
 \end{center}
 \end{table}
@@ -92,6 +92,6 @@ En répétant la même expérience 100000 fois, et en calculant la moyenne des M
     \center 
     \includegraphics[width=0.80\linewidth]{./Figures/NumInstantMeanMSE_FilterPredict_80_40_100000.png} 
     \includegraphics[width=0.80\linewidth]{./Figures/NumInstantMeanMSE_FilterPredict_80_40_100000-withoutSigma.png} 
-    \caption{MSE instantanée moyenne de 100000 expériences (modèle décrit dans la section~\ref{sec:unsimul}). En haut: avec les écarts-types; En bas : sans les écart-types.}
+    \caption{\MSE instantanée moyenne de 100000 expériences (modèle décrit dans la section~\ref{sec:unsimul}). En haut: avec les écarts-types; En bas : sans les écart-types.}
     \label{fig:MSEInstant}
 \end{figure}

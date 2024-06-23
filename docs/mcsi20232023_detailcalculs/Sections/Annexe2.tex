@@ -4,7 +4,7 @@ Cette annexe regroupe les calculs permettant de déterminer les contraintes sur 
 
 \subsection{Cas de la matrice \texorpdfstring{$\BBt$}{\textit{BBt}}}\label{annexedeuxun}
 
-Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 2 valeurs propres de $\BBt$ (définie par l'éq.~\eqref{eq:BBt_PMM}) est nulle. Dans ce cas, la matrice est singulière et son déterminant est nul: $\beta_2^2 = \beta_1 \; \beta_3$. Il ne m'a pas été possible d'aller plus loin dans les calculs.
+Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 2 valeurs propres de $\BBt$ est nulle. Dans ce cas, la matrice est singulière et son déterminant est nul: $\beta_2^2 = \beta_1 \; \beta_3$. Il ne m'a pas été possible d'aller plus loin dans les calculs.
 
 \begin{comment}
     Notons $\mathbf{R}$ la matrice suivante :
@@ -28,7 +28,8 @@ Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 2 vale
     \end{eqnarray*}
     On trouve une valeur propre nulle sous la condition que $P^2=\Delta$, soit $Q=0$, soit $\beta_2^2 = \beta_1 \; \beta_3$, c'est à dire quand $\det{\left( \BBt \right)}=0$.
 \end{comment}
- Le programme {\scriptsize \texttt{python prg/tools/testVPnulle.py}} permet de vérifier les calculs : dans le modèle \PMM spécifié partiellement par $a=0.3636$, $c=0.6363$, $d=0.1818$ et $e=0.9090$, l'une des 2 valeurs de $b$ telles que $\beta_2^2 = \beta_1 \; \beta_3$ est bien $b_0=0.2727$ (l'autre solution est approximativement $b_1=0.72$), \cf figure~\ref{fig:VPnulle}.
+
+Le programme {\scriptsize {\texttt python prg/tools/testVPnulle.py}} permet de vérifier les calculs : dans le modèle \PMM spécifié partiellement par $a=0.3636$, $c=0.6363$, $d=0.1818$ et $e=0.9090$, l'une des 2 valeurs de $b$ telles que $\beta_2^2 = \beta_1 \; \beta_3$ est bien $b_0=0.2727$ (l'autre solution est approximativement $b_1=0.72$), \cf figure~\ref{fig:VPnulle}.
 
 \begin{figure}[tbhp] 
     \center  
@@ -37,50 +38,141 @@ Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 2 vale
     \label{fig:VPnulle}
 \end{figure}
 
-\todo[color=orange,shadow,inline]{Que cela signifie-t'il? Cela veut dire que les 2 lignes de la matrice sont linéairement dépendantes. Pour le modèle, cela voudrait dire que les bruit sur X et sur Y sont proportionnels !}
+\begin{comment}
+    Cela veut dire que les 2 lignes de la matrice \BBt sont linéairement dépendantes. \todoremark[shadow,inline]{Peut on trouver la racine d'une matrice dont le det est nul? Cela permettrait d'interpréter en terme  de modèle.}
+\end{comment}
 
-\todo[color=orange,shadow,inline]{Peut on trouver la racine d'une matrice dont le det est nul? Cela permettrait d'interpréter en terme  de modèle.}
+\noindent \textbf{Remarque : } Dans un modèle \HMM, la contrainte $\beta_2^2 = \beta_1 \beta_3$ se ramène à $b^2=1$, ce qui est exclus par hypothèse sur les valeurs admissibles des paramètres, et donc la matrice $\BBt$ ne peut pas avoir de valeur propre nulle!
 
-\vspace*{0.5cm}\noindent \textbf{Remarque : } Dans un modèle \HMM, la contrainte $\beta_2^2 = \beta_1 \beta_3$ se ramène à $b^2=1$, ce qui est exclus par hypothèse sur les valeurs admissibles des paramètres, et donc la matrice $\BBt$ ne peut pas avoir de valeur propre nulle!
 
-\subsection{Cas de la matrice \texorpdfstring{$\mathbf{\Gamma}_{\PMM}$}{\textit{\Gamma}}}\label{annexetrois}
 
-Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 4 valeurs propres de la matrice de covariance $\mathbf{\Gamma}_{\PMM}$ (définie par l'éq.~\eqref{eq:Gamma_PMM}) est nulle. Cela équivaut à rechercher les combinaisons de paramètres de $\mathbf{\Gamma}_{\PMM}$ qui annulent son déterminant.
+\paragraph*{Calcul de la matrice racine de $\BBt$}
 
-En utilisant la représentation par blocs de l'éq.~\eqref{eq:Gamma_PMM}, calculons la factorisation $\mathbf{L} \mathbf{D} \mathbf{L}^t$\footnote{\cf \href{https://scicomp.stackexchange.com/questions/5050/cholesky-factorization-of-block-matrices}{Factorisation de Cholesky des matrices blocs}.} de $\mathbf{\Gamma}_{\PMM}$:
-\begin{equation}
-    \mathbf{\Gamma}_{\PMM} =
+Recherchons les matrices $\mathcal{B}_i =\sqrt{\BBt}$ sachant que $det{\left(\BBt\right)}=0$, soit sachant que $\beta_2^2 = \beta_1 \beta_3$. Pour cela, commençons par calculer les valeurs et vecteurs  propres de la matrice \BBt. Son polynôme caractéristique s'écrit
+\begin{equation*}
+    \chi (\omega)  
+      = \begin{vmatrix}
+          \beta_1-\omega & \beta_2\\
+          \beta_2        &  \beta_3-\omega
+        \end{vmatrix} 
+      = \omega^2-\left( \beta_1 + \beta_3 \right) \omega+ \underbrace{\beta_2^2-\beta_1 \beta_3}_{=0}.
+\end{equation*}
+Les deux valeurs propres sont donc $\omega_1=0$ et $\omega_2=\beta_1 + \beta_3$. Cherchons maintenant les vecteurs propres.
+
+\paragraph*{Vecteur propre correspondant à $\omega_1=0$}
+\begin{equation*}
+        \left\{ 
+            \begin{array}{l}
+                \beta_1 x + \beta_2y=0 \\
+                \beta_2 x + \beta_3 y = 0
+            \end{array} 
+        \right.
+\end{equation*}
+d'où $y=-\frac{\beta_1}{\beta_2}x$, et donc $V_1=\left( 1, -\frac{\beta_1}{\beta_2} \right)$.
+
+
+\paragraph*{Vecteur propre correspondant à $\omega_2=\beta_1 + \beta_3$}
+
+\begin{equation*}
+    \left\{ 
+        \begin{array}{l}
+            \left(\beta_1 -(\beta_1+\beta_3) \right) x + \beta_2y=0 \\
+            \beta_2 x + \left(\beta_3 -(\beta_1+\beta_3) \right) y = 0
+        \end{array} 
+    \right.
+\end{equation*}
+d'où $y=\frac{\beta_3}{\beta_2}x$, et donc $V_2=\left( 1, \frac{\beta_3}{\beta_2} \right)$.
+
+\vspace*{0.5cm} \noindent La matrice $\mathbf{P}$ des vecteurs propres et son inverse s'écrivent
+\begin{equation*}
+    \mathbf{P}= \begin{bmatrix}
+        1 & 1\\
+        -\frac{\beta_1}{\beta_2} & \frac{\beta_3}{\beta_2} 
+    \end{bmatrix}, \quad 
+    \mathbf{P}^{-1} = \frac{\beta_2}{\beta_1 + \beta_3}
+    \begin{bmatrix}
+        \frac{\beta_3}{\beta_2} & -1 \\
+        \frac{\beta_1}{\beta_2} & 1
+    \end{bmatrix},
+\end{equation*} 
+et donc les deux racines de $\BBt$ s'écrivent
+\begin{equation*}
+    \mathcal{B}_1 = \mathbf{P} 
+        \begin{bmatrix}
+             0 & 0\\
+             0 & \sqrt{\omega_2}
+        \end{bmatrix}
+        \mathbf{P}^{-1}, \quad
+        \mathcal{B}_2 = \mathbf{P} 
+        \begin{bmatrix}
+             0 & 0\\
+             0 & -\sqrt{\omega_2}
+        \end{bmatrix}
+        \mathbf{P}^{-1}.
+\end{equation*} 
+Après quelques calculs, nous obtenons
+\begin{equation*}
+    \mathcal{B}_1 = \frac{1}{\sqrt{\beta_1+\beta_3}} \; \begin{bmatrix}
+        \beta_1 & \beta_2 \\
+        \beta_2 & \beta_3
+    \end{bmatrix}, \quad
+        \mathcal{B}_2 = \frac{1}{\sqrt{\beta_1+\beta_3}} \; \begin{bmatrix}
+            -\beta_1 & \beta_2 \\
+            -\beta_2 & \beta_3
+        \end{bmatrix}.
+\end{equation*} 
+La première matrice racine est proportionnelle à son carré !
+
+
+\subsection{Cas de la matrice \texorpdfstring{$\mathbf{\Gamma}_{\PMM}$}{Gamma}}\label{annexetrois}
+
+Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 4 valeurs propres de la matrice de covariance $\mathbf{\Gamma}_{\PMM}$ est nulle. Cela revient à chercher les combinaisons de paramètres de $\mathbf{\Gamma}_{\PMM}$ qui annulent son déterminant.
+
+En utilisant la représentation par blocs de l'éq.~\eqref{eq:Gamma_PMM}, calculons la factorisation $\mathbf{L} \mathbf{D} \mathbf{L}^t$ de $\mathbf{\Gamma}_{\PMM}$ (\cf \href{https://scicomp.stackexchange.com/questions/5050/cholesky-factorization-of-block-matrices}{Factorisation de Cholesky des matrices blocs}) :
+\begin{eqnarray}
+    \nonumber &\mathbf{\Gamma}_{\PMM} &=
     \begin{bmatrix} 
-        \mathbf{I}_2                                    & \mathbf{0}_2 \\ 
+        \mathbf{I}_2                   & \mathbf{0}_2 \\ 
         \mathbf{Q}_2 \mathbf{Q}_1^{-1} & \mathbf{I}_2
     \end{bmatrix} \;
     \begin{bmatrix} 
         \mathbf{Q}_1 & \mathbf{0}_2 \\ 
-        \mathbf{0}_2   & \mathbf{S}
+        \mathbf{0}_2 & \mathbf{Q}_1-\mathbf{Q}_2\; \mathbf{Q}_1^{-1} \; \mathbf{Q}_2^t
     \end{bmatrix}\;
     \begin{bmatrix} 
         \mathbf{I}_2 & \mathbf{Q}_1^{-t} \mathbf{Q}_2^t\\ 
         \mathbf{0}_2 & \mathbf{I}_2
-    \end{bmatrix},
-\end{equation}
-avec $\mathbf{S}=\BBt=\mathbf{Q}_1-\mathbf{Q}_2\; \mathbf{Q}_1^{-1} \; \mathbf{Q}_2^t$ le complément de Schur (cf éq.~\eqref{eq:BBt_PMM}) de $\mathbf{\Gamma}_{\PMM}$.
+    \end{bmatrix},\\
+    &&= \begin{bmatrix} 
+        \mathbf{I}_2 & \mathbf{0}_2 \\ 
+        \A           & \mathbf{I}_2
+    \end{bmatrix} \;
+    \begin{bmatrix} 
+        \mathbf{Q}_1 & \mathbf{0}_2 \\ 
+        \mathbf{0}_2 & \BBt
+    \end{bmatrix}\;
+    \begin{bmatrix} 
+        \mathbf{I}_2 & \A^t\\ 
+        \mathbf{0}_2 & \mathbf{I}_2
+    \end{bmatrix}.
+\end{eqnarray}
+On note que cette décomposition ne fait intervenir que $\A$ , $\mathbf{Q}_1$ et $\BBt$ !
 
-Le déterminant de $\mathbf{\Gamma}_{\PMM}$ est le produit des déterminants des 3 matrices. Or celles-ci sont toutes triangulaires avec blocs carrés, donc leur déterminant est le produit des déterminants des matrices de leur diagonale\footnote{\cf \href{https://www.bibmath.net/dico/index.php?action=affiche&quoi=./m/matriceblocs.html}{Matrice par blocs}.} :
+Le déterminant de $\mathbf{\Gamma}_{\PMM}$ est le produit des déterminants des 3 matrices. Or ces dernières sont toutes triangulaires avec blocs carrés, donc leur déterminant est le produit des déterminants des matrices de leur diagonale\footnote{\cf \href{https://www.bibmath.net/dico/index.php?action=affiche&quoi=./m/matriceblocs.html}{Matrice par blocs}.}, ce qui se simplifie immédiatement par :
 \begin{equation*}
-    \det{\left(\mathbf{\Gamma}_{\PMM}\right)} = \det{\left(\mathbf{Q}_1\right)} \; \det{\left(\BBt\right)}.
+    \det{\left(\mathbf{\Gamma}_{\PMM}\right)} = \det{\left(\mathbf{Q}_1\right)} \; \det{\left(\BBt\right)}
 \end{equation*}
 avec 
-\begin{eqnarray*}
-    &\det{\left(\mathbf{Q}_1\right)} &= 1-b^2,\\
-    &\det{\left(\BBt\right)}         &= \beta_3 \beta_1 - \beta_2^2.
-\end{eqnarray*}
+\begin{equation*}
+    \det{\left(\mathbf{Q}_1\right)} = 1-b^2, \quad \det{\left(\BBt\right)} = \beta_3 \beta_1 - \beta_2^2.
+\end{equation*}
 Donc nous avons $\det{\left(\mathbf{\Gamma}_{\PMM}\right)} = 0$ 
 \begin{itemize}
-    \item Si $b^2=1$, soit $b= \pm 1$ (ce qui n'est pas possible).
-    \item Si $\beta_3 \beta_1 = \beta_2^2$, c'est à dire quand la matrice $\BBt$ admet une valeur propre nulle.
+    \item Si $b^2=1$, soit quand $b = \pm 1$ (ce cas très particulier n'est pas pris en compte).
+    \item Si $\beta_1 \beta_3 = \beta_2^2$, soit quand la matrice $\BBt$ admet une valeur propre nulle.
 \end{itemize}
 
-En conclusion, si $\BBt$ a un VP nulle, alors $\mathbf{\Gamma}_{\PMM}$ a également une VP nulle.
+En conclusion, si $\BBt$ a un VP nulle, alors $\mathbf{\Gamma}_{\PMM}$ a également une VP nulle. On peut aussi conclure ici qu'aucune matrice $\mathbf{\Gamma}_{\PMM}$ d'un modèle \HMM ne peut avoir de VP nulle.
 
 % Les valeurs propres de $\mathbf{\Gamma}_{\PMM}$ sont les valeurs $\lambda_1$, \ldots, $\lambda_4$ telles que $det(\mathbf{R}^*)=0$, avec 
 % \begin{eqnarray*}

@@ -87,6 +87,10 @@ class Param_PMM:
         return self.__B
     def get_BBt(self) -> np.ndarray:
         return self.__BBt
+    def get_Q1(self) -> np.ndarray:
+        return self.__Q1
+    def get_Q2(self) -> np.ndarray:
+        return self.__Q2
     def get_Mu0(self) -> np.ndarray:
         return self.__Mu0
     def get_Gamma0(self) -> np.ndarray:
@@ -125,8 +129,8 @@ class Param_PMM:
     def __set_Gamma(self):
         self.__Gamma = np.array([[1., self.__b, self.__a, self.__d], [self.__b, 1., self.__e, self.__c], [self.__a, self.__e, 1., self.__b], [self.__d, self.__c, self.__b, 1.]])
         self.__ModeleOK = check_CovMatrix(self.__Gamma)
-        self.__Q1 = self.__Gamma[2:4, 0:2]
-        self.__Q2 = self.__Gamma[0:2, 0:2]
+        self.__Q1 = self.__Gamma[0:2, 0:2]
+        self.__Q2 = self.__Gamma[2:4, 0:2]
     def __set_initial_law(self) -> None:
         self.__Mu0    = np.array([0., 0.])
         self.__Gamma0 = np.array([[1., self.__b], [self.__b, 1.]])
@@ -142,7 +146,7 @@ class Param_PMM:
 
         # A matrix
         try:
-            self.__A = self.__Q1.dot(sc.linalg.inv(self.__Q2, check_finite=True))
+            self.__A = self.__Q2.dot(sc.linalg.inv(self.__Q1, check_finite=True))
         except LA.LinAlgError :
             self.__ModeleOK = False
             return
@@ -161,7 +165,7 @@ class Param_PMM:
         # exit(1)
         
         # BBt matrix
-        self.__BBt = self.__Q2 - self.__A.dot(self.__Q1.T)
+        self.__BBt = self.__Q1 - self.__A.dot(np.transpose(self.__Q2))
         self.__ModeleOK = check_CovMatrix(self.__BBt)
         # vérification == OK
         # BBtbis = np.zeros(shape=(2,2))

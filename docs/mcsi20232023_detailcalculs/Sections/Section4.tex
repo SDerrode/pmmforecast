@@ -1,12 +1,8 @@
-\section{Limite de l'erreur de filtrage et de lissage d'un \PMM}\label{sec:quatre}
+\section{Limite de l'erreur de filtrage  d'un \PMM}\label{sec:quatre}
 
-Cette section détaille les calculs pour caractériser, dans un modèle \PMM, les valeurs vers lesquelles les erreurs de filtrage et de lissage tendent.
+Nous cherchons à calculer la limite, quand $n$ tend vers l'infini, de $\Varc{\Xn}{\Yunn}$. 
 
-\subsection{Limite pour le filtrage}
-
-Nous cherchons à calculer la limite, quand $n$ tend vers l'infini de $\Varc{\Xn}{\Yunn}$. 
-
-\subsubsection{Calculs de la limite}
+\subsection{Calculs de la limite}
 
 D'après l'annexe~\ref{sec:annexeun}, nous pouvons écrire
 \begin{eqnarray*}
@@ -31,36 +27,68 @@ Finalement, après quelques calculs, la limite de l'erreur de filtrage est la so
 \begin{equation} \label{eq:limitefiltrage}
     U^2 \underbrace{\alpha_3^2}_{=O} + U  \underbrace{\left( \beta_3 (1-\alpha_1^2) - \beta_1 \alpha_3^2 + 2 \beta_2 \alpha_1 \alpha_3 \right)}_{=P}  + \underbrace{\beta_2^2-\beta_1 \beta_3}_{=Q} = 0,
 \end{equation}
-avec $\Delta = P^2-4\;O\;Q$ et $l_{1,2} = \frac{-P \pm \sqrt{\Delta}}{2\;O}$ (sous couvert que $\Delta>0$).
+avec $\Delta = P^2-4\;O\;Q$ (supposé positif). 
+\begin{itemize}
+    \item Si $O \neq 0$, nous avons 2 racines réelles : $l_{1,2} = \frac{-P \pm \sqrt{\Delta}}{2\;O}$.
+    \item Si $O = 0$ (soit $\alpha_3 = 0$, soit $d=bc$)
+    \begin{itemize}
+        \item si $P \neq 0$, nous avons 1 seule racine réelle : $l_{1} = \frac{-Q}{P}$.
+        \item si $P = 0$, aucune racine, mais $\beta_2^2-\beta_1 \beta_3= 0$, soit $\det{(\BBt)}=0$.
+    \end{itemize}
+\end{itemize}
+La limite recherchée est la racine comprise dans [0, 1]. Les calculs n'ont pas pu être conduits plus avant. 
 
-La limite recherchée est la racine comprise dans [0, 1]. Les calculs n'ont pas pu être conduits plus avant, mais le programme \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/tools/testLimites.py| nous donne une approximation des 2 racines de l'équation.
-
-
-\vspace*{0.5cm}\noindent \textbf{Illustration} Soit le même modèle \PMM que celui définit dans la section précédente : $(0.6, 0.2, 0.0, 0.8, 0.8)$. La figure~\ref{fig:PicHMM} correspondante montre une convergence de la MSE de filtrage vers $0.7x$. Le programme nous donne la racine de [0,1] suivante comme solution $0.7285$, en cohérence avec le résutat attendu.
-
-\vspace*{0.5cm}\noindent \textbf{Remarque} Il faut noter que le même programme permet de trouver automatiquement la limite pour un \HMM (un \HMM étant un \PMM particulier). Par contre, il ne permet pas de trouver la limite d'un \HMM quand les données ont été simulées par un \PMM. D'après la figure, la valeur se trouverait vers $0.87$.
-
-\subsubsection{Quels modèles ont une MSE qui converge vers 0 ?}
-
-Ces modèles sont particuliers dans la mesure où le filtrage devient parfait. En reprenant l'éq.~\eqref{eq:limitefiltrage}, de tels modèles sont caractérisés par $l_{1}=0$  ou $l_2=0$, soit par $P^2 = \Delta$, soit par $-4\;O\;Q = 0$, donc par
-\begin{equation*}
-    \begin{cases} 
-        $O=0$ \quad \Rightarrow \alpha_3  = 0,\\
-        $Q=0$ \quad \Rightarrow \beta_2^2 = \beta_1 \; \beta_3.
-    \end{cases}
-\end{equation*}
-
-Donc, la limite à l'infini de la MSE de filtrage vaut 0 lorsque $d=bc$ ou lorsque la matrice $\BBt$ a une valeur propre nulle (d'après le résultat principal de l'Annexe~\ref{annexedeux}). 
-
-\todo[color=red,shadow,inline]{La contrainte $d=bc$ semble incorrecte. Vérifier les calculs!}
+\vspace*{0.5cm}\noindent \textbf{Illustration numérique} Le programme suivant nous donne une approximation des 2 racines de l'équation en fonction du modèle \PMM sélectionné: \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/tools/testLimites.py|
+Soit le même modèle \PMM que celui définit dans la section précédente : $(0.6, 0.2, 0.0, 0.8, 0.8)$. La figure~\ref{fig:PicHMM}  montre une convergence de la \MSE de filtrage vers $0.7x$. Le programme nous donne la racine $0.7285 \in [0, 1]$ comme solution, en cohérence avec le résutat attendu.
 
 \begin{comment}
-Voici une liste de 14 modèles, établie par le programme \texttt{prg/tools/ThResultsAnalysis.py}, suite à l'exécution du programme \\
-\begin{tiny}
-    \hspace*{1cm}\texttt{prg/ThMSEError\_PMM.py --nbsamples 70 --indStartPredict 250 --plot --gridsamples 10 --seuilPredict 0.01},
-\end{tiny}\\
-avec la valeur de convergence calculée par le programme \texttt{prg/tools/test4.py}.
+\vspace*{0.5cm}\noindent \textbf{Remarque} Il faut noter que le même programme permet de trouver automatiquement la limite pour un \HMM (un \HMM étant un \PMM particulier). Par contre, il ne permet pas de trouver la limite d'un \HMM quand les données ont été simulées par un \PMM. D'après la figure, la valeur se trouverait vers $0.87$.
+\end{comment}
 
+\subsection{Quels modèles ont une \MSE qui converge vers 0 ?}
+
+Ces modèles sont particuliers dans la mesure où leur MSE devient progressivement nulle. À partir de l'éq.~\eqref{eq:limitefiltrage}, nous considérons 2 cas:
+\begin{itemize}
+    \item \underline{$O \neq 0$ : } Dans ce cas $l_1=0$ ou $l_2=0$ quand $P^2=\Delta$, soit quand $OQ=0$. Comme $O \neq 0$, nous avons $Q=0$, et donc $\beta_2^2 - \beta_1 \; \beta_3=0$, soit $\det{(\BBt)}=0$.
+    \item \underline{$O = 0$ et $P \neq 0$: } Dans ce cas $l_1=0$ quand $Q=0$, et nous retrouvons la solution précédente.
+\end{itemize}
+
+\vspace*{0.5cm} \noindent \textbf{En conclusion}, la limite de la MSE de filtrage tend vers 0 ssi $\det{(\BBt)}=0$. Il faut remarquer que dans un \HMM, c'est impossible (à moins de considérer le cas particulier de $b^2=1$), et donc qu'il ne peut y avoir de modèle \HMM dont la MSE de filtrage converge vers 0!
+
+
+\paragraph*{Illustration} Le tableau~\ref{Tab:ListeModelesDetNul} identifie les modèles \PMM (parmi ceux générés selon une grille 10) tels que $\det{(\BBt)}=0$. Parmi ces 12 modèles, on notera que le modèle 6 ne semble pas converger en filtrgae vers 0, mais vers 0.75. \todowarn[shadow,inline]{(Explication : la convergence vers 0 est très lente ?)}
+
+\begin{table}[tbhp]
+    \begin{center}
+        \begin{scriptsize}
+        \caption{Liste de 12 modèles \PMM pour lesquels leur matrice $\BBt$ a un déterminant égale à 0 (pour une grille d'échantillonnage de 10). Les valeurs ne sont pas arrondies délibéremment. Les deux dernières colonnes indiquent vers quelles valeurs les MSE de filtrage et de prédiction semblent converger graphiquement. La présence de (v) en dernière colonne signifie qu'on retourve bien le modèle correspand dans la Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.}
+        \label{Tab:ListeModelesDetNul}
+        \begin{tabular}{r||c|c|c|c|c||c|l|l||}
+               & $a$ & $b$ & $c$ & $d$ & $e$                     &  $\det \BBt$ & Conv. filtrage visuel      & Conv. prediction visuel \\ \hline
+            1  & 0.1 &0.9 &0.6\ldots1 &0.3\ldots04 &0.3\ldots04  &  $\simeq 0$  & vers 0.0                   & vers 0.75 (v)\\
+            2  & 0.5 &0.0 &0.5 &0.5 &0.5                         &  $\simeq 0$  & vers 0.0                   & vers 0.50 (v)\\
+            3  & 0.1 &0.8 &0.9 &0.5 &0.5                         &  $\simeq 0$  & vers 0.0 (lentement)       & vers 0.60 (v)\\
+            4  & 0.9 &0.4 &0.9 &0.3\ldots04 &0.3\ldots04         &  $\simeq 0$  & vers 0.0 (très lentement!) & vers 0.77 (v)\\
+            5  & 0.8 &0.5 &0.9 &0.7\ldots01 &0.1                 &  $\simeq 0$  & vers 0.0                   & vers 1.00 (forme spéciale, \cf fig.~\ref{fig:PMMPeuBanal})\\
+            6  & 0.2 &0.5 &0.2 &0.9 &0.1                         &  $\simeq 0$  & \textbf{vers 0.75 !}       & vers 1.00\\
+            7  & 0.3\ldots04 &0.5 &0.3\ldots04 &0.8 &0.8         &  $\simeq 0$  & vers 0.0                   & vers 0.70 (v)\\
+            8  & 0.6\ldots01 &0.8 &0.9 &0.6\ldots01 &0.6\ldots01 &  $\simeq 0$  & vers 0.0 (lentement)       & vers 0.77 (v)\\
+            9  & 0.9 &0.8 &0.9 &0.9 &0.9                         &  $\simeq 0$  & vers 0.0                   & vers 0.10 (v)\\
+            10 & 0.3\ldots04 &0.9 &0.3\ldots04 &0.4 &0.4         &  $\simeq 0$  & vers 0.0 (lentement)       & vers 1.00 (lentement)\\
+            11 & 0.6\ldots01 &0.9 &0.9 &0.7\ldots01 &0.7\ldots01 &  $\simeq 0$  & vers 0.0                   & vers 0.55 (v)\\
+            12 & 0.7\ldots01 &0.9 &0.7\ldots01 &0.6\ldots01 &0.9 &  $\simeq 0$  & vers 0.0                   & vers 1.00 \\ \hline
+            %\times \surd \\
+        \end{tabular}
+    \end{scriptsize}
+    \end{center}
+\end{table}
+
+\begin{comment}
+Voici une liste de 14 modèles, établie par le programme {\texttt prg/tools/ThResultsAnalysis.py}, suite à l'exécution du programme \\
+\begin{tiny}
+    \hspace*{1cm}{\textt prg/ThMSEError\_PMM.py --nbsamples 70 --indStartPredict 250 --plot --gridsamples 10 --seuilPredict 0.01},
+\end{tiny}\\
+avec la valeur de convergence calculée par le programme {\texttt prg/tools/test4.py}.
 
 \begin{table}[htbp] 
     \begin{scriptsize}
@@ -85,111 +113,6 @@ avec la valeur de convergence calculée par le programme \texttt{prg/tools/test4
         \end{tabular}
     \end{center}
 \end{scriptsize}
-    \caption{Liste de modèles \PMM dont la MSE de filtrage s'approche de 0.}
+    \caption{Liste de modèles \PMM dont la \MSE de filtrage s'approche de 0.}
 \end{table}
 \end{comment}
-
-
-\subsection{Limite pour le lissage}
-
-Nous cherchons à calculer la limite, quand $n$ tend vers l'infini de $\Varc{\Xnpk}{\Yunn}$. 
-
-\subsubsection{Calculs de la limite}
-
-Pour cela on calcule
-\begin{equation*}
-    \mathbf{U} = \begin{bmatrix}
-            S & T \\ T & V
-    \end{bmatrix}
-        =  \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}.
-\end{equation*}
-En utilisant~\eqref{eq:VarPred}, cette dernière s'écrit:
-\begin{equation*}
-    \mathbf{U} =  \A \; \left(\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}} \right)\; \A^t + \BBt.
-\end{equation*}
-Or $\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}}=\lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}$, et donc cela revient à résoudre l'équation suivante (si la suite converge on cherche son état stable):
-\begin{equation*}
-    \mathbf{U} =  \A \; \mathbf{U} \; \A^t + \BBt.
-\end{equation*}
-En utilisant les notations de l'éq.~\eqref{eq:ABBt}, après quelques calculs, nous obtenons
-\begin{equation}\label{eq:system}
-    \mathbf{\Lambda} \; \psi = \mathbf{\beta},
-\end{equation}
-avec 
-\begin{equation*}
-    \mathbf{\Lambda} = \begin{bmatrix}
-        1-\alpha_1^2       & -2 \alpha_1 \alpha_2                  & -\alpha_2 ^2\\
-        -\alpha_1 \alpha_3 & 1-\alpha_1 \alpha_4-\alpha_2 \alpha_3 & -\alpha_2 \alpha_4\\
-        -\alpha_3^2        & -2 \alpha_3 \alpha_4                  & 1-\alpha_4^2
-    \end{bmatrix}, \quad \quad \psi = \begin{bmatrix}
-        S\\T\\V
-    \end{bmatrix}, \quad \quad
-    \mathbf{\beta}  = 
-    \begin{bmatrix}
-        \beta_1 \\ \beta_2 \\ \beta_3
-    \end{bmatrix}.
-\end{equation*}
-
-\paragraph{Cas où $\det{\mathbf{\Lambda}} \neq 0$\\}
-Dans ce cas, on obtient les trois limites en inversant le système de l'éq.~\eqref{eq:system} (\ie  $\psi = \mathbf{\Lambda}^{-1} \; \mathbf{\beta}$):
-\begin{eqnarray*}
-    &S &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}},\\
-    &T &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}},\\
-    &V &= \lim_{k \rightarrow +\infty}{\Varc{\Ynpk}{\Yunn}}.
-\end{eqnarray*}
-
-Une simple vérification avec le programme \texttt{prg/tools/testLimites.py} permet de constater que, dans le modèle $(a=0.6, b=0.2, c=0.1, d=0.1, e=0.9)$, nous obtenons $S=1$, $T=0.2$ (comme $b$ !) et $V=1$, ce qui correspond aux résultats attendus pour $S$ et $V$. Nous obtenons exactement le même résultat pour le modèle \HMM dégradé.
-
-\paragraph{Cas où $\det{\mathbf{\Lambda}} = 0$\\}
-
-Notons $\mathbf{\Lambda}_k$ la matrice $\mathbf{\Lambda}$ dans laquelle nous avons remplacé la $k\ieme$ colonne par le vecteur colonne $\mathbf{\beta}$. Selon la \href{https://fr.wikipedia.org/wiki/Règle_de_Cramer}{règle de Cramer}, nous avons 2 possibilités:
-\begin{itemize}
-    \item Si l'un de 3 déterminants de $\mathbf{\Lambda}_0$, $\mathbf{\Lambda}_1$ ou $\mathbf{\Lambda}_2$ n'est pas égal à 0, alors il n'y a pas de solution;
-    \item Si les 3 déterminants sont tous nuls : soit pas de solution, soit une infinité de solutions.
-\end{itemize}
- 
-La plupart du temps $S$ tend vers 1 (le pouvoir de prédiction s'amenuise au fur et à mesure que l'horizon de prédiction grandit), mais il arrive sous certaines conditions particulières que cela ne soit pas le cas.
-
-\subsubsection{Quels modèles ont un MSE qui ne tend pas vers 1?}
-
-J'ai pu constater en observant des expériences numériques que cela arrive
-\begin{enumerate}
-    \item quand $\BBt$ et $\mathbf{\Gamma}_{\PMM}$ ont une valeur propre nulle ($\beta_2^2 = \beta_1 \beta_3$),
-    \item et quand la matrice de covariance de prédiction $\Varc{\Xnpk, \Ynpk}{\Yunn}$ reste constante quelque soit $k$. Ainsi l'erreur de prédiction des états reste constante à la dernière valeur $S^{XX}_{n}$.
-\end{enumerate}
-
-Le premier point précise que cela ne peut arriver que lorsque le modèle a une limite de filtrage qui tend vers 0 (\cf Section précédente). Le second point peut se mettre en équation sous la forme $\mathbf{S}_{n+1}= \mathbf{S}_{n+2}$, avec selon l'éq.~\eqref{eq:Snpun}
-\begin{equation*}
-    \mathbf{S}_{n+1} = \Sigma_n\underbrace{
-        \begin{bmatrix}
-            \alpha_1^2        & \alpha_1 \alpha_3\\
-            \alpha_1 \alpha_3 & \alpha_3^2
-        \end{bmatrix}
-        }_{=\mathbf{G}} + \BBt
-\end{equation*}
-et avec, selon l'éq.~\eqref{eq:VarPred}
-\begin{equation*}
-    \mathbf{S}_{n+2} = \A \mathbf{S}_{n+1} \A^t + \BBt.
-\end{equation*}
-Soit à déteriner les contraintes sur les paramètres $a$, $b$, $c$, $d$, et $e$ (ou les paramètres $\alpha_1$, \ldots, $\alpha_4$, $\beta_1$, \ldots, $\beta_3$) telles que, quelque soit $\Sigma_n$, nous ayons l'égalité suivante
-\begin{equation*}
-    \Sigma_n \mathbf{G} = \A \left( \Sigma_n \mathbf{G} + \BBt \right) \At.
-\end{equation*}
-Je n'ai pas réussi à résoudre cette équation matricielle, et à caractériser la relation entre les paramètres. Par contre, en utilisant une grille d'échantillonnage (10 valeurs dans $[0; 1[$ pour chacun des paramètres), j'ai pu trouver 4 modèles (sur les $51xxx$ admissibles!) qui remplissent les conditions :
-
-\begin{table}[tbhp]
-    \begin{center}
-        \caption{Quatre modèles dont la MSE de lissage ne tend pas vers 1.}
-        \label{Tab:ListeModèlesMSELiossageInf1}
-        \begin{tabular}{r||c|c|c|c|c}
-            Modèle      & $a$ & $b$ & $c$ & $d$ & $e$  \\ \hline
-            1           & 0.9 &0.8 &0.9 &0.9 &0.9 \\
-            2           & 0.5 &0.0 &0.5 &0.5 &0.5 \\
-            3           & 0.6000000000000001 &0.9 &0.9 &0.7000000000000001 &0.7000000000000001\\
-            4           & 0.1 &0.8 &0.9 &0.5 &0.5 
-    \end{tabular}
-    \end{center}
-    \end{table}
-
-
-

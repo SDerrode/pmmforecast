@@ -1,0 +1,120 @@
+\section{Limite de l'erreur de prédiction d'un \PMM}\label{sec:cinq}
+
+Nous cherchons à calculer la limite, quand $n$ fixé et $k$ tend vers l'infini, de $S=\Varc{\Xnpk}{\Yunn}$. 
+
+\subsection{Calcul de la limite}
+
+Pour cela on calcule
+\begin{equation*}
+    \mathbf{U} = \begin{bmatrix}
+            S & T \\ T & V
+    \end{bmatrix}
+        =  \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}.
+\end{equation*}
+En utilisant~\eqref{eq:VarPred}, cette dernière s'écrit
+\begin{equation*}
+    \mathbf{U} =  \A \; \left(\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}} \right)\; \A^t + \BBt.
+\end{equation*}
+Or $\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}}=\lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}}$, et donc cela revient à résoudre l'équation suivante (si la suite converge on dit qu'on cherche son état stable):
+\begin{equation*}
+    \mathbf{U} =  \A \; \mathbf{U} \; \A^t + \BBt.
+\end{equation*}
+En utilisant les notations de l'éq.~\eqref{eq:ABBt}, après quelques calculs, nous obtenons
+\begin{equation}\label{eq:system}
+    \mathbf{\Lambda} \; \psi = \mathbf{\beta},
+\end{equation}
+avec 
+\begin{equation*}
+    \mathbf{\Lambda} = \begin{bmatrix}
+        1-\alpha_1^2       & -2 \alpha_1 \alpha_2                  & -\alpha_2 ^2\\
+        -\alpha_1 \alpha_3 & 1-\alpha_1 \alpha_4-\alpha_2 \alpha_3 & -\alpha_2 \alpha_4\\
+        -\alpha_3^2        & -2 \alpha_3 \alpha_4                  & 1-\alpha_4^2
+    \end{bmatrix}, \quad \quad \psi = \begin{bmatrix}
+        S\\T\\V
+    \end{bmatrix}, \quad \quad
+    \mathbf{\beta}  = 
+    \begin{bmatrix}
+        \beta_1 \\ \beta_2 \\ \beta_3
+    \end{bmatrix}.
+\end{equation*}
+
+\paragraph{Cas où $\det{\left(\mathbf{\Lambda}\right)} \neq 0$\\}
+Dans ce cas, on obtient les trois limites en inversant le système de l'éq.~\eqref{eq:system} (\ie  $\psi = \mathbf{\Lambda}^{-1} \; \mathbf{\beta}$):
+\begin{eqnarray*}
+    &S &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}},\\
+    &T &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}},\\
+    &V &= \lim_{k \rightarrow +\infty}{\Varc{\Ynpk}{\Yunn}}.
+\end{eqnarray*}
+
+Une simple vérification avec le programme {\texttt prg/tools/testLimites.py} permet de constater que, dans le modèle $(a=0.6, b=0.2, c=0.1, d=0.1, e=0.9)$, nous obtenons $S=1$, $T=0.2$ et $V=1$, ce qui correspond aux résultats attendus pour $S$ et $V$. Nous obtenons exactement le même résultat pour le modèle \HMM dégradé.
+
+\paragraph{Cas où $\det{\left(\mathbf{\Lambda}\right)} = 0$\\}
+
+Notons $\mathbf{\Lambda}_k$ la matrice $\mathbf{\Lambda}$ dans laquelle nous avons remplacé la $k\ieme$ colonne par le vecteur colonne $\mathbf{\beta}$. Selon la \href{https://fr.wikipedia.org/wiki/Règle_de_Cramer}{règle de Cramer}, nous avons 2 possibilités:
+\begin{itemize}
+    \item Si l'un de 3 déterminants de $\mathbf{\Lambda}_0$, $\mathbf{\Lambda}_1$ ou $\mathbf{\Lambda}_2$ n'est pas égal à 0, alors il n'y a pas de solution;
+    \item Si les 3 déterminants sont tous nuls : soit pas de solution, soit une infinité de solutions.
+\end{itemize}
+ 
+La plupart du temps $S$ tend vers 1 (le pouvoir de prédiction s'amenuise au fur et à mesure que l'horizon de prédiction grandit), mais il arrive sous certaines conditions particulières que cela ne soit pas le cas.
+
+\subsection{Quels modèles ont un \MSE qui ne tend pas vers 1?}\label{sec:cinq_deux}
+
+\todowarn[inline]{Il faut reprendre les calculs de cette section. Clairement il s'agit d'un sous ensemble des 12 modèles dont $\det{\BBt}=0$.}
+
+J'ai pu constater en observant des expériences numériques que cela arrive
+\begin{enumerate}
+    \item quand $\BBt$ et $\mathbf{\Gamma}_{\PMM}$ ont une valeur propre nulle ($\beta_2^2 = \beta_1 \beta_3$), et
+    \item quand la matrice de covariance de prédiction $\Varc{\Xnpk, \Ynpk}{\Yunn}$ reste constante quelque soit $k$. Ainsi l'erreur de prédiction des états reste constante à la dernière valeur $S^{XX}_{n}$.
+\end{enumerate}
+
+Le premier point précise que cela ne peut arriver que lorsque le modèle a une limite de filtrage qui tend vers 0 (\cf Section précédente). Le second point peut se mettre en équation sous la forme $\mathbf{S}_{n+1}= \mathbf{S}_{n+2}$, avec selon l'éq.~\eqref{eq:Snpun}
+\begin{equation*}
+    \mathbf{S}_{n+1} = \Sigma_n\underbrace{
+        \begin{bmatrix}
+            \alpha_1^2        & \alpha_1 \alpha_3\\
+            \alpha_1 \alpha_3 & \alpha_3^2
+        \end{bmatrix}
+        }_{=\mathbf{G}} + \BBt
+\end{equation*}
+et avec, selon l'éq.~\eqref{eq:VarPred}
+\begin{equation*}
+    \mathbf{S}_{n+2} = \A \mathbf{S}_{n+1} \A^t + \BBt.
+\end{equation*}
+Soit à déterminer les contraintes sur les paramètres $a$, $b$, $c$, $d$ et $e$ (ou sur les paramètres $\alpha_1$, \ldots, $\alpha_4$, $\beta_1$, \ldots, $\beta_3$) telles que, quelque soit $\Sigma_n$, nous ayons l'égalité suivante
+\begin{equation*}
+    \Sigma_n \mathbf{G} = \A \left( \Sigma_n \mathbf{G} + \BBt \right) \At.
+\end{equation*}
+Je n'ai pas réussi à résoudre cette équation matricielle, et à caractériser la relation entre les paramètres. Par contre, en utilisant une grille d'échantillonnage (10 valeurs dans $[0; 1[$ pour chacun des paramètres), j'ai pu trouver 8 modèles (sur les $51 781$ admissibles!) qui remplissent les conditions, \cf Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.
+
+\begin{table}[tbhp]
+    \begin{center}
+        \begin{scriptsize}
+        \caption{Huit modèles dont la \MSE de prédiction ne tend pas vers 1. Ces 8 modèles font partie de la liste des cas reportés dans la Table~\ref{Tab:ListeModelesDetNul}. Les 2 dernières colonnes illustrent les 2 conditions énoncé au début de la section~\ref{sec:cinq_deux}}
+        \label{Tab:ListeModelesMSEPreidctionInf1}
+        \begin{tabular}{r||c|c|c|c|c||c|c|c||}
+               & $a$ & $b$ & $c$ & $d$ & $e$                         & Valeur de convergence & $\det{\BBt}$ & Mat. cov. pred. cste ?\\ \hline
+            1  & 0.1 & 0.9 & 0.6\ldots01 & 0.3\ldots04 & 0.3\ldots04 & 0.78                  &  $\simeq 0$  & $\surd$ 1\\
+            2  & 0.5 & 0.0 & 0.5 & 0.5 & 0.5                         & 0.51                  &  $\simeq 0$  & $\surd$ 1\\
+            3  & 0.1 & 0.8 & 0.9 & 0.5 & 0.5                         & 0.62                  &  $\simeq 0$  & $\surd$ 3\\
+            4  & 0.9 & 0.4 & 0.9 & 0.3\ldots04 & 0.3\ldots04         & 0.82                  &  $\simeq 0$  & $\surd$ 9\\
+            7  & 0.3\ldots04 & 0.5 & 0.3\ldots04 & 0.8 & 0.8         & 0.75                  &  $\simeq 0$  & $\surd$ 7\\
+            8  & 0.6\ldots01 & 0.8 & 0.9 & 0.6\ldots01 & 0.6\ldots01 & 0.80                  &  $\simeq 0$  & $\surd$ 4\\
+            9  & 0.9 & 0.8 & 0.9 & 0.9 & 0.9                         & 0.10                  &  $\simeq 0$  & $\surd$ 1 \\
+            11 & 0.6\ldots01 & 0.9 & 0.9 & 0.7\ldots01 & 0.7\ldots01 & 0.55                  &  $\simeq 0$  & $\surd$ 2 \\
+            \hline
+        \end{tabular}
+    \end{scriptsize}
+    \end{center}
+\end{table}
+
+\subsection{Un cas particulier de prédiction}
+
+Le modèle définit par les paramètres $(0.8, 0.5, 0.9, 0.7\ldots01, 0.1)$ (modèle \#5 du tableau~\ref{Tab:ListeModelesDetNul}) présente une forme de prédiction peu banale, \cf figure~\ref{fig:PMMPeuBanal}.
+
+\begin{figure}[tbhp] 
+    \center  
+    \includegraphics[width=0.80\linewidth]{./Figures/casParticulier_ThInstantMSE_PMM_80_30.png}
+    \caption{Modèle \PMM (avec $\det{\BBt }= 0$) dont l'allure de prédiction est peu banale.}
+    \label{fig:PMMPeuBanal}
+\end{figure}

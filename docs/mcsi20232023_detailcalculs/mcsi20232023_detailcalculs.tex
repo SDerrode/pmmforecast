@@ -10,6 +10,11 @@
 \usepackage{minted}
 
 \usepackage[french,loadshadowlibrary]{todonotes} %textsize=tiny
+\newcommand{\todoerror}[2][]{\todo[color=red!70, #1]{#2}}
+\newcommand{\todowarn}[2][]{\todo[color=orange, #1]{#2}}
+\newcommand{\todoremark}[2][]{\todo[color=yellow!80!black, #1]{#2}}
+\newcommand{\todohint}[2][]{\todo[color=green!20, #1]{#2}}
+\newcommand{\tododone}[2][]{\todo[color=blue!50, #1]{#2}}
 
 \usepackage{dsfont}
 \usepackage{xcolor, graphicx}%,graphics,epsfig,subfigure}
@@ -65,7 +70,7 @@
     
     Les équations du papier~\cite{escudierForecastingPairwiseGaussian2024} ont été entièrement vérifiées, reprogrammées et testées (\cf  Sections~\ref{sec:un} et~\ref{sec:deux}). Quelques calculs supplémentaires sont également reportés dans les Sections~\ref{sec:trois} et~\ref{sec:quatre}. Ceux-ci permettent de mieux comprendre les particularité de certains modèles \PMM. 
     
-    \todo[color=red,shadow,inline,inlinewidth=5cm]{Refaire les slides pour Wojciech.}
+    \tododone[shadow,inline]{Refaire les slides pour Wojciech.}
     
 \end{abstract}
 
@@ -81,6 +86,8 @@
 \input{./Sections/Section3.tex}
 \clearpage%
 \input{./Sections/Section4.tex}
+\clearpage%
+\input{./Sections/Section5.tex}
 \clearpage%
 \appendix
 \input{./Sections/Annexe1.tex}

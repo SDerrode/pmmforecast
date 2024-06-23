@@ -148,11 +148,7 @@ if __name__ == '__main__':
     # a, b, c, d, e = 0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273
     # tupleParamPMM = (a, b, c, b*c, e) # modele avec d=bc
     
-    tupleParamPMM = (0.9, 0.8, 0.9, 0.9, 0.9)
-    tupleParamPMM = (0.5, 0.0, 0.5, 0.5, 0.5)
-    tupleParamPMM = (0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)
-    tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5)
-    
+    tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5) # MSE pred tend vers 0.62
     
     aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*tupleParamPMM)
     if aParam_PMM == None: 
@@ -185,17 +181,18 @@ if __name__ == '__main__':
     print('A  =', aParam_PMM.get_A())
     print('B  =', aParam_PMM.get_B())
     print('BBt=', aParam_PMM.get_BBt())
+    print('det BBt=', np.linalg.det(aParam_PMM.get_BBt()))
     
-    matrice= np.zeros(shape=(2,2))
+    # matrice= np.zeros(shape=(2,2))
     
-    matrice[0,0] = 0.10099889 
-    matrice[0,1] = -0.09900111
-    matrice[1,0] = -0.09900111
-    matrice[1,1] = 0.10099889
+    # matrice[0,0] = 0.10099889 
+    # matrice[0,1] = -0.09900111
+    # matrice[1,0] = -0.09900111
+    # matrice[1,1] = 0.10099889
     
-    print('matrice=', matrice)
-    for i in range(4):
-        marice = np.dot(A, np.dot(matrice, A.T))+BBt
-        print('matrice=', matrice)
+    # print('matrice=', matrice)
+    # for i in range(4):
+    #     matrice = np.dot(A, np.dot(matrice, A.T))+BBt
+    #     print('matrice=', matrice)
         
         
