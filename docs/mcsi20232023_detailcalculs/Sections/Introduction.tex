@@ -1,4 +1,4 @@
-\section{Introduction \label{sec:intro}}
+\section{Introduction\label{sec:intro}}
 
 \subsection{Présentation du modèle \PMM}
 
@@ -7,7 +7,7 @@ Le modèle \PMM stationnaire (1D de moyenne nulle et de variance unité) est sp�
     \mathbf{\Gamma}_{\PMM} = \begin{bmatrix} 1 & b & a & d\\ b & 1 &e & c \\ a & e & 1 & b\\ d & c & b & 1\end{bmatrix} \\
                  = \begin{bmatrix} \mathbf{Q}_1 & \mathbf{Q}_2^t \\ \mathbf{Q}_2 & \mathbf{Q}_1\end{bmatrix}.
 \end{equation}
-Pour éviter des cas trop particuliers, nous considèrons que les modèles \PMM tels que $-1 < a,b,c,d,e <1$.
+Pour éviter des cas trop particuliers, nous considérons que les modèles \PMM tels que $-1 < a,b,c,d,e <1$.
 
 Plus classiquement, un modèle \PMM est généralement représenté sous la forme
 \begin{equation} \label{eq:loiun}
@@ -25,7 +25,7 @@ avec
     \A   &= &\mathbf{Q}_2 \; \mathbf{Q}_1^{-1} \label{eq:A},\\
     \BBt &= &\mathbf{Q}_1 - \A  \; \mathbf{Q}_2^{T} \label{eq:B},
 \end{eqnarray}
-où $\BBt$ représente le complément de Schur\footnote{\cf \href{https://fr.wikipedia.org/wiki/Complément_de_Schur}{Complément de Schur - wikipédia}.} de la matrice $\mathbf{\Gamma}_{\PMM}$. Le filtrage optimal sur ce modèle est présenté dans l'Annexe~\ref{sec:annexeun}.
+où $\BBt$ représente le complément de Schur\footnote{\cf \href{https://fr.wikipedia.org/wiki/Complément_de_Schur}{Complément de Schur - Wikipédia}.} de la matrice $\mathbf{\Gamma}_{\PMM}$. Le filtrage optimal sur ce modèle est présenté dans l'Annexe~\ref{sec:annexeun}.
 
 On notera pour la suite
 \begin{equation} \label{eq:Apowk}
@@ -57,7 +57,7 @@ En particulier, pour simplifier l'écriture, on notera:
         \node[Yn] (NY2) at (4, 3) {$y_{2}$} ;
         \node[Xn] (NX2) at (4, 0) {$x_{2}$} ;
         \node[Yn] (NY3) at (8, 3) {$y_{3}$} ;
-        \node[Xn] (NX3) at (8, 0) {$x_{4}$} ;
+        \node[Xn] (NX3) at (8, 0) {$x_{3}$} ;
         % liens
         \draw[fleche] (NY1) edge (NY2);
         \node[font=\small] at (2, 3.2) {c};   
@@ -95,20 +95,20 @@ En particulier, pour simplifier l'écriture, on notera:
         \node[Yn] (NY2) at (4, 3) {$y_{2}$} ;
         \node[Xn] (NX2) at (4, 0) {$x_{2}$} ;
         \node[Yn] (NY3) at (8, 3) {$y_{3}$} ;
-        \node[Xn] (NX3) at (8, 0) {$x_{4}$} ;
+        \node[Xn] (NX3) at (8, 0) {$x_{3}$} ;
         % liens
 
         \draw[fleche] (NX1) edge (NX2);
-        \node[font=\small] at (2, -0.2) {$a$};   
+        \node[font=\small] at (2, -0.2) {$a$};
         \draw[fleche] (NX2) edge (NX3);
         \node[font=\small] at (6, -0.2) {$a$}; 
 
         \draw[fleche] (NX1) edge (NY1);
-        \node[font=\small] at (-0.2, 1.5) {$b$};   
+        \node[font=\small] at (-0.2, 1.5) {$b$};
         \draw[fleche] (NX2) edge (NY2);
-        \node[font=\small] at (3.8, 1.5) {$b$}; 
+        \node[font=\small] at (3.8, 1.5) {$b$};
         \draw[fleche] (NX3) edge (NY3);
-        \node[font=\small] at (8.2, 1.5) {$b$}; 
+        \node[font=\small] at (8.2, 1.5) {$b$};
 
     \end{tikzpicture}
         
@@ -129,7 +129,7 @@ Pour un modèle \PMM, nous obtenons:
     \nonumber &\mathbf{Q}_1^{-1} &= \frac{1}{1-b^2} \; 
     \begin{bmatrix}
         1 & -b \\ -b & 1
-    \end{bmatrix}
+    \end{bmatrix},
     \\ 
     \nonumber
     &\A &= \mathbf{Q}_2 \; \mathbf{Q}_1^{-1} 
@@ -138,7 +138,7 @@ Pour un modèle \PMM, nous obtenons:
     \frac{1}{1-b^2} \; 
     \begin{bmatrix}
         a-be & e-ba \\ d-bc & c-bd
-    \end{bmatrix}\label{eq:APMM}
+    \end{bmatrix},\label{eq:APMM}
 % \\ \nonumber
 %     &\A\;  \mathbf{Q}_2^t &=
 %     \frac{1}{1-b^2} \; 
@@ -161,7 +161,7 @@ Pour un modèle \PMM, nous obtenons:
     \begin{bmatrix}
         1-\frac{a^2+e^2-2abe}{1-b^2}  & b-\frac{ad+ce-bde-abc}{1-b^2} \\ 
         b-\frac{ad+ce-bde-abc}{1-b^2} & 1-\frac{c^2+d^2-2bcd}{1-b^2}
-    \end{bmatrix}
+    \end{bmatrix}.
     \label{eq:BBt_PMM}
 \end{eqnarray}
 
@@ -174,12 +174,12 @@ Pour un modèle \HMM, en utilisant~\eqref{eq:cdeHMM}, nous obtenons:
         a(1-b^2)  & 0 \\ ab(1-b^2) & 0
     \end{bmatrix} = \begin{bmatrix}
         a  & 0 \\ ab & 0
-    \end{bmatrix}\label{eq:AHMM}
+    \end{bmatrix}, \label{eq:AHMM}
     \\ 
     &\BBt &= 
     \begin{bmatrix}
         1-a^2 & b(1-a^2) \\ b(1-a^2) & 1-a^2b^2
-    \end{bmatrix}\label{eq:BBtHMM}
+    \end{bmatrix}. \label{eq:BBtHMM}
 \end{eqnarray}
 
 \vspace*{1cm} Les deux prochaines Sections du rapport détaillent certains calculs du papier~\cite{escudierForecastingPairwiseGaussian2024} qui présente un algorithme pour établir les équations de prédiction à un horizon de $k$ pas dans le modèle couple.

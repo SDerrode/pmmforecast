@@ -10,14 +10,14 @@ directory = path.Path(__file__)
 # setting path
 sys.path.append(directory.parent.parent)
 
-from Param_PMM import Param_PMM, checkTh_PMM_HMM
+from tools.Param_PMM import Param_PMM, checkTh_PMM_HMM
 from settings.plot_settings import *
 
 # pour vérifier la nullité des déterminants
-from settings.parser    import EPS
+from settings.parser import EPS
 
 #########################################################################
-# Calcul pour la section 5 (limites de filtrage et de lissage) 
+# Calcul pour les sections 5 et 6 (limites de filtrage et de lissage) 
 #      du rapport personnel qui accompagne ce projet
 #########################################################################
 
@@ -56,24 +56,25 @@ def getSolLissage(aParam):
     alpha_2 = aParam.get_alpha_2()
     alpha_3 = aParam.get_alpha_3()
     alpha_4 = aParam.get_alpha_4()
-    print('A  =', aParam.get_A())
-    print('B  =', aParam.get_B())
-    print('BBt=', aParam.get_BBt())
+    # print('A  =', aParam.get_A())
+    # print('B  =', aParam.get_B())
+    # print('BBt=', aParam.get_BBt())
 
     LambdaMatrix = np.array([
         [1-alpha_1*alpha_1,  -2*alpha_1*alpha_2,                -alpha_2*alpha_2],
         [ -alpha_1*alpha_3, 1-alpha_1*alpha_4-alpha_2*alpha_3,  -alpha_2*alpha_4],
         [ -alpha_3*alpha_3,  -2*alpha_3*alpha_4,               1-alpha_4*alpha_4]])
-    print('LambdaMatrix=', LambdaMatrix)
+    # print('LambdaMatrix=', LambdaMatrix)
     
     BetaVector = np.array([beta_1, beta_2, beta_3])
-    print('BetaVector=', BetaVector)
+    # print('BetaVector=', BetaVector)
     
     detLambdaMatrix = np.linalg.det(LambdaMatrix)
     print('det = ', detLambdaMatrix)
+    print('det = ', beta_1*beta_3-beta_2**2)
     
-    if detLambdaMatrix>EPS:
-        print('  DET == 0')
+    if detLambdaMatrix>10*EPS:
+        print('  DET != 0')
         # Solution du système par inversion de la matrice
         Sol = np.dot(np.linalg.inv(LambdaMatrix), BetaVector)
         print('Sol = ', Sol)
@@ -84,7 +85,7 @@ def getSolLissage(aParam):
         # limYY = Sol[2]
         return (Sol[0], Sol[1], Sol[2])
     else:
-        print('  DET != 0  <-----------')
+        print('  DET == 0  <-----------')
         
         # Règle de Cramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer
         #################################################################
@@ -117,16 +118,16 @@ def getSolLissage(aParam):
             pp.pprint(LambdaMatrix)
             print('rang=', np.linalg.matrix_rank(LambdaMatrix))
             Sol = sc.linalg.lstsq(LambdaMatrix, BetaVector)[0]
-            # print('***Sol=', sc.linalg.lstsq(LambdaMatrix, BetaVector.T))
+            print('***Sol=', sc.linalg.lstsq(LambdaMatrix, BetaVector.T))
             print('***Sol[0]=', Sol)
             # limXX = Sol[0]
             # limXY = Sol[1]
             # limYY = Sol[2]
             
-            s=0
-            T = 2*beta_2+2*beta_3 + s
-            V = 3*beta_2+  beta_3 + s
-            print('V, T =', V, T) 
+            # s=0
+            # T = 2*beta_2+2*beta_3 + s
+            # V = 3*beta_2+  beta_3 + s
+            # print('V, T =', V, T) 
             return (Sol[0], Sol[1], Sol[2])
         
     # Impossible d'arriver ici !
@@ -148,7 +149,24 @@ if __name__ == '__main__':
     # a, b, c, d, e = 0.8181818181818182, 0.36363636363636365, 0.2727272727272727, 0.7272727272727273, 0.7272727272727273
     # tupleParamPMM = (a, b, c, b*c, e) # modele avec d=bc
     
-    tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5) # MSE pred tend vers 0.62
+    # tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5) # MSE pred tend vers 0.62
+    
+    # a, b = 0.9, -0.2
+    # tupleParamPMM = (a, b, a*b*b, a*b-0.2, a*b-0.4)
+    
+    tupleParamPMM = (0.1, 0.9, 0.6000000000000001, 0.30000000000000004, 0.30000000000000004) # PREDICTION
+    # tupleParamPMM = (0.5, 0.0, 0.5, 0.5, 0.5)                                                # PREDICTION
+    # tupleParamPMM = (0.1, 0.8, 0.9, 0.5, 0.5)                                                # PREDICTION
+    # tupleParamPMM = (0.9, 0.4, 0.9, 0.30000000000000004, 0.30000000000000004)                # PREDICTION
+    # tupleParamPMM = (0.8, 0.5, 0.9, 0.7000000000000001, 0.1)
+    # tupleParamPMM = (0.2, 0.5, 0.2, 0.9, 0.1)
+    # tupleParamPMM = (0.30000000000000004, 0.5, 0.30000000000000004, 0.8, 0.8)                # PREDICTION
+    # tupleParamPMM = (0.6000000000000001, 0.8, 0.9, 0.6000000000000001, 0.6000000000000001)   # PREDICTION
+    # tupleParamPMM = (0.9, 0.8, 0.9, 0.9, 0.9)                                                # PREDICTION
+    # tupleParamPMM = (0.30000000000000004, 0.9, 0.30000000000000004, 0.4, 0.4)                # PREDICTION
+    # tupleParamPMM = (0.6000000000000001, 0.9, 0.9, 0.7000000000000001, 0.7000000000000001)   # PREDICTION
+    # tupleParamPMM = (0.7000000000000001, 0.9, 0.7000000000000001, 0.6000000000000001, 0.9)
+    
     
     aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*tupleParamPMM)
     if aParam_PMM == None: 
@@ -176,12 +194,12 @@ if __name__ == '__main__':
         print('Limite_LissagePMM=', Limite_LissagePMM[0])
         
     
-    A   = aParam_PMM.get_A()
-    BBt = aParam_PMM.get_BBt()
-    print('A  =', aParam_PMM.get_A())
-    print('B  =', aParam_PMM.get_B())
-    print('BBt=', aParam_PMM.get_BBt())
-    print('det BBt=', np.linalg.det(aParam_PMM.get_BBt()))
+    # A   = aParam_PMM.get_A()
+    # BBt = aParam_PMM.get_BBt()
+    # print('A  =', aParam_PMM.get_A())
+    # print('B  =', aParam_PMM.get_B())
+    # print('BBt=', aParam_PMM.get_BBt())
+    # print('det BBt=', np.linalg.det(aParam_PMM.get_BBt()))
     
     # matrice= np.zeros(shape=(2,2))
     

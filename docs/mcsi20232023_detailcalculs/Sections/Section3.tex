@@ -39,7 +39,7 @@ Soit à calculer
 \begin{equation*}
     D_{n+1}^\PMM = \Vari{\PMM}{\Xnpun}{\Yunnpun} - \Vari{\PMM}{\Xnpun}{\Yunn}
 \end{equation*}
-qui, en utilisant~\eqref{eq:sigmanpun}, sécrit
+qui, en utilisant~\eqref{eq:sigmanpun}, s'écrit
 \begin{eqnarray*}
     &D_{n+1}^\PMM  &= S_{n+1}^{XX} - S_{n+1}^{XY} \; \left( S_{n+1}^{YX} \right)^{-1} \; S_{n+1}^{YX} - S_{n+1}^{XX} \\
                   &&= - \frac{\left( S_{n+1}^{XY} \right)^2 }{S_{n+1}^{YY}}.
@@ -53,85 +53,16 @@ Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plu
 \subsection{Modèle \HMM avec données \PMM}
 \todoerror[shadow,inline]{Les calculs de cette section n'ont pas pu aboutir !}
 
-Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grace au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/PMM_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp| suivi de la commande \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/ThMSEError_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01|}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM (\cad un \PMM différent).
+Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grâce au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \emph{\texttt python prg/PMM\_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp} suivi de la commande \emph{\texttt python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01}}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM (\cad un \PMM différent).
 
 \begin{figure}[tbhp] 
     \center  
     \includegraphics[width=0.60\linewidth]{./Figures/Num_80_40_100000.png}
     \includegraphics[width=0.60\linewidth]{./Figures/ThHMM_80_40.png}
-    \caption{Dans la restauration par \HMM, on dstingue un pic en début de prédiction, aussi bien dans les résultats numériques (moyenne de 100 000 expériences) en haut, que dans les résultats théoriques en bas.}
+    \caption{Dans la restauration par \HMM, on distingue un pic en début de prédiction, aussi bien dans les résultats numériques (moyenne de 100 000 expériences) en haut, que dans les résultats théoriques en bas.}
     \label{fig:PicHMM}
 \end{figure}
 
-\begin{comment}
-\vspace*{0.5cm}Voici une liste de 55 modèles qui montrent ce genre d'artefact. Ce résultat a été généré par le programme {\texttt prg/tools/ThResultsAnalysis.py}, suite à l'exécution de la commande\footnote{{\texttt python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --gridsamples 4 --seuilPredict 0.01}.}.
-
-\begin{table}[htbp]
-    \begin{tiny}
-    \begin{center}
-        \begin{tabular}{|c|c|c|c|c||c|c|c|c|c|}
-            $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$ & $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$\\ \hline
-            0.0 & 0.0 & 0.75 & 0.25 & 0.5 &
-            0.25 & 0.0 & 0.0 & 0.5 & 0.75 \\
-            0.25 & 0.0 & 0.0 & 0.75 & 0.75 &
-            0.25 & 0.0 & 0.25 & 0.0 & 0.75 \\
-            0.25 & 0.0 & 0.25 & 0.25 & 0.75 &
-            0.25 & 0.0 & 0.25 & 0.5 & 0.5 \\
-            0.25 & 0.0 & 0.5 & 0.25 & 0.75 &
-            0.25 & 0.0 & 0.75 & 0.25 & 0.5 \\
-            0.25 & 0.0 & 0.75 & 0.5 & 0.25 &
-            0.5 & 0.0 & 0.0 & 0.25 & 0.75 \\
-            0.5 & 0.0 & 0.0 & 0.25 & 0.5 &
-            0.5 & 0.0 & 0.25 & 0.0 & 0.75 \\
-            0.5 & 0.0 & 0.25 & 0.5 & 0.5 &
-            0.5 & 0.0 & 0.5 & 0.0 & 0.5 \\
-            0.5 & 0.25 & 0.5 & 0.5 & 0.75 &
-            0.5 & 0.25 & 0.5 & 0.75 & 0.75 \\
-            0.5 & 0.25 & 0.75 & 0.0 & 0.25 &
-            0.5 & 0.25 & 0.75 & 0.0 & 0.5 \\
-            0.5 & 0.25 & 0.75 & 0.0 & 0.75 &
-            0.5 & 0.25 & 0.75 & 0.25 & 0.25 \\
-            0.5 & 0.25 & 0.75 & 0.25 & 0.5 &
-            0.5 & 0.25 & 0.75 & 0.25 & 0.75 \\
-            0.5 & 0.25 & 0.75 & 0.5 & 0.25 &
-            0.5 & 0.25 & 0.75 & 0.5 & 0.5 \\
-            0.5 & 0.25 & 0.75 & 0.75 & 0.25 &
-            0.5 & 0.5 & 0.75 & 0.5 & 0.75 \\
-            0.5 & 0.5 & 0.75 & 0.75 & 0.75 &
-            0.75 & 0.0 & 0.25 & 0.0 & 0.5 \\
-            0.75 & 0.25 & 0.0 & 0.5 & 0.75 &
-            0.75 & 0.25 & 0.25 & 0.25 & 0.75 \\
-            0.75 & 0.25 & 0.25 & 0.5 & 0.5 &
-            0.75 & 0.25 & 0.25 & 0.5 & 0.75 \\
-            0.75 & 0.25 & 0.25 & 0.75 & 0.5 &
-            0.75 & 0.25 & 0.5 & 0.0 & 0.75 \\
-            0.75 & 0.25 & 0.5 & 0.25 & 0.5 &
-            0.75 & 0.25 & 0.5 & 0.25 & 0.75 \\
-            0.75 & 0.25 & 0.5 & 0.5 & 0.25 &
-            0.75 & 0.25 & 0.5 & 0.5 & 0.5 \\
-            0.75 & 0.25 & 0.5 & 0.75 & 0.25 &
-            0.75 & 0.25 & 0.75 & 0.0 & 0.25 \\
-            0.75 & 0.25 & 0.75 & 0.0 & 0.5 &
-            0.75 & 0.25 & 0.75 & 0.25 & 0.0 \\
-            0.75 & 0.25 & 0.75 & 0.25 & 0.25 &
-            0.75 & 0.25 & 0.75 & 0.25 & 0.5 \\
-            0.75 & 0.25 & 0.75 & 0.5 & 0.0 &
-            0.75 & 0.25 & 0.75 & 0.5 & 0.25 \\
-            0.75 & 0.25 & 0.75 & 0.5 & 0.5 &
-            0.75 & 0.5 & 0.25 & 0.75 & 0.75 \\
-            0.75 & 0.5 & 0.5 & 0.5 & 0.75 &
-            0.75 & 0.5 & 0.5 & 0.75 & 0.75 \\
-            0.75 & 0.5 & 0.75 & 0.25 & 0.5 &
-            0.75 & 0.5 & 0.75 & 0.25 & 0.75 \\
-            0.75 & 0.5 & 0.75 & 0.5 & 0.75 &
-            0.75 & 0.5 & 0.75 & 0.5 & 0.5 \\
-            0.75 & 0.5 & 0.75 & 0.75 & 0.5 \\ \hline
-        \end{tabular}
-    \end{center}
-\end{tiny}
-    \caption{Liste de modèles \HMM qui présentent un pic au premier temps de prédiction.}
-\end{table}
-\end{comment}
 
 Soit à calculer aux temps $n=1$ (cas particulier)
 \begin{eqnarray}
@@ -147,7 +78,7 @@ La quantité précédente s'écrit:
       &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
 \end{eqnarray*}
  
-La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$, en utilisan les éq.~\eqref{eq:21} et~\eqref{eq:25}. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|prg/tools/test3.py| et les résultats obtenus sur plusieurs modèles semblent sugérer que les calculs suivants sont exacts.
+La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$, en utilisant les éq.~\eqref{eq:21} et~\eqref{eq:25}. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \emph{\texttt python prg/tests/test\_Section\_42.py} et les résultats obtenus sur plusieurs modèles semblent suggérer que les calculs suivants sont exacts.
 
 
 \paragraph{Terme $C_1$\\}

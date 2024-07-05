@@ -23,96 +23,78 @@ Comme $\displaystyle  \forall n, \Sigma_n \in [0;1]$, alors $\displaystyle  \lim
 
 \paragraph{Résultat final\\}
 
-Finalement, après quelques calculs, la limite de l'erreur de filtrage est la solution de cette équation du second degré:
+Finalement, après quelques calculs, la limite de l'erreur de filtrage est solution de cette équation du second degré: 
 \begin{equation} \label{eq:limitefiltrage}
     U^2 \underbrace{\alpha_3^2}_{=O} + U  \underbrace{\left( \beta_3 (1-\alpha_1^2) - \beta_1 \alpha_3^2 + 2 \beta_2 \alpha_1 \alpha_3 \right)}_{=P}  + \underbrace{\beta_2^2-\beta_1 \beta_3}_{=Q} = 0,
 \end{equation}
-avec $\Delta = P^2-4\;O\;Q$ (supposé positif). 
+avec $\Delta = P^2-4\;O\;Q$.
+
+\paragraph*{Si $\Delta = 0$}
+\begin{itemize}
+    \item Si $O \neq 0$, nous avons 1 racine double : $l_{1,2} = \frac{-P}{2\;O}$.
+    \item Si $O = 0$ (soit $\alpha_3 = 0$, soit $d=bc$), alors $P=0$ et donc $Q= 0$. Pas de racine.
+\end{itemize}
+
+\paragraph*{Si $\Delta > 0$}
 \begin{itemize}
     \item Si $O \neq 0$, nous avons 2 racines réelles : $l_{1,2} = \frac{-P \pm \sqrt{\Delta}}{2\;O}$.
     \item Si $O = 0$ (soit $\alpha_3 = 0$, soit $d=bc$)
     \begin{itemize}
-        \item si $P \neq 0$, nous avons 1 seule racine réelle : $l_{1} = \frac{-Q}{P}$.
-        \item si $P = 0$, aucune racine, mais $\beta_2^2-\beta_1 \beta_3= 0$, soit $\det{(\BBt)}=0$.
+        \item Si $P \neq 0$, nous avons 1 seule racine réelle : $l_{1} = \frac{-Q}{P}$.
+        \item Si $P = 0$, alors $Q=0$. Pas de racine
     \end{itemize}
 \end{itemize}
-La limite recherchée est la racine comprise dans [0, 1]. Les calculs n'ont pas pu être conduits plus avant. 
 
-\vspace*{0.5cm}\noindent \textbf{Illustration numérique} Le programme suivant nous donne une approximation des 2 racines de l'équation en fonction du modèle \PMM sélectionné: \mint[breaklines, breakafter=d, fontsize=\scriptsize]{bash}|python prg/tools/testLimites.py|
-Soit le même modèle \PMM que celui définit dans la section précédente : $(0.6, 0.2, 0.0, 0.8, 0.8)$. La figure~\ref{fig:PicHMM}  montre une convergence de la \MSE de filtrage vers $0.7x$. Le programme nous donne la racine $0.7285 \in [0, 1]$ comme solution, en cohérence avec le résutat attendu.
+\vspace*{0.5cm} \noindent Lorsqu'il y a plusieurs racines, nous ne considérons que celle(s) comprise(s) entre 0 et 1. Le programme \emph{\texttt python prg/tests/test\_Sections\_5\_6.py} nous donne une approximation des 2 racines de l'équation en fonction du modèle \PMM sélectionné. En choisissant le même modèle \PMM que celui définit dans la section précédente $(0.6, 0.2, 0.0, 0.8, 0.8)$, nous obtenons la figure~\ref{fig:PicHMM}. Celle-ci montre une convergence de la \MSE de filtrage vers $0.7x$. Le programme nous donne la racine $0.7285 \in [0, 1]$ comme solution, en cohérence avec le résultat attendu.
 
 \begin{comment}
 \vspace*{0.5cm}\noindent \textbf{Remarque} Il faut noter que le même programme permet de trouver automatiquement la limite pour un \HMM (un \HMM étant un \PMM particulier). Par contre, il ne permet pas de trouver la limite d'un \HMM quand les données ont été simulées par un \PMM. D'après la figure, la valeur se trouverait vers $0.87$.
 \end{comment}
 
-\subsection{Quels modèles ont une \MSE qui converge vers 0 ?}
+\subsection{Modèles à une ou deux racines nulles}
 
-Ces modèles sont particuliers dans la mesure où leur MSE devient progressivement nulle. À partir de l'éq.~\eqref{eq:limitefiltrage}, nous considérons 2 cas:
+Ces modèles sont particuliers dans la mesure où leur MSE peut devenir progressivement nulle.
+
+\paragraph*{Si $\Delta = 0$}
 \begin{itemize}
-    \item \underline{$O \neq 0$ : } Dans ce cas $l_1=0$ ou $l_2=0$ quand $P^2=\Delta$, soit quand $OQ=0$. Comme $O \neq 0$, nous avons $Q=0$, et donc $\beta_2^2 - \beta_1 \; \beta_3=0$, soit $\det{(\BBt)}=0$.
-    \item \underline{$O = 0$ et $P \neq 0$: } Dans ce cas $l_1=0$ quand $Q=0$, et nous retrouvons la solution précédente.
+    \item Si $O \neq 0$, alors une  racine nulle est obtenue quand $P=0$ (cela implique également $Q=0$).
 \end{itemize}
 
-\vspace*{0.5cm} \noindent \textbf{En conclusion}, la limite de la MSE de filtrage tend vers 0 ssi $\det{(\BBt)}=0$. Il faut remarquer que dans un \HMM, c'est impossible (à moins de considérer le cas particulier de $b^2=1$), et donc qu'il ne peut y avoir de modèle \HMM dont la MSE de filtrage converge vers 0!
+\paragraph*{Si $\Delta > 0$}
+\begin{itemize}
+    \item Si $O \neq 0$ : Dans ce cas $l_1=0$ ou $l_2=0$ quand $P^2=\Delta$, soit quand $OQ=0$, soit quand $Q=0$.
+    \item Si $O = 0$ et $P \neq 0$: Dans ce cas $l_1=0$ quand $Q=0$.
+\end{itemize}
+
+\vspace*{0.5cm} \textbf{En synthèse des résultats précédents}, la présence d'au moins une racine nulle est conditionnée par $Q=0$, soit $\beta_2^2 - \beta_1 \; \beta_3=0$, soit $\det{(\BBt)}=0$. Cela ne garanti pas pour autant la convergence vers 0 de la MSE de filtrage, comme illustré ci-après (c'est une condition nécessaire mais non suffisante).
+
+\vspace*{0.5cm}\emph{Remarque} Il faut remarquer que dans un \HMM, aucune racine ne peut être nulle car $\det \BBt \neq 0$ (à moins de considérer le cas particulier de $b^2=1$), et donc qu'il ne peut y avoir de modèle \HMM dont la MSE de filtrage converge vers 0!
 
 
-\paragraph*{Illustration} Le tableau~\ref{Tab:ListeModelesDetNul} identifie les modèles \PMM (parmi ceux générés selon une grille 10) tels que $\det{(\BBt)}=0$. Parmi ces 12 modèles, on notera que le modèle 6 ne semble pas converger en filtrgae vers 0, mais vers 0.75. \todowarn[shadow,inline]{(Explication : la convergence vers 0 est très lente ?)}
+\paragraph*{Illustration} La Table~\ref{Tab:ListeModelesDetNul} identifie les modèles \PMM (parmi ceux générés selon une grille 10) tels qu'au moins une des deux racines est nulle (soit quand $\det{(\BBt)}=0$). Tous les modèles convergent vers cette racine nulle, sauf le modèle 6, dont la convergence va vers la racine non nulle 0.75 (cette racine est bien comprise entre 0 et 1). \todowarn[inline]{Question: pourquoi ? Je ne sais pas comment déterminer la racine.}
 
 \begin{table}[tbhp]
     \begin{center}
         \begin{scriptsize}
-        \caption{Liste de 12 modèles \PMM pour lesquels leur matrice $\BBt$ a un déterminant égale à 0 (pour une grille d'échantillonnage de 10). Les valeurs ne sont pas arrondies délibéremment. Les deux dernières colonnes indiquent vers quelles valeurs les MSE de filtrage et de prédiction semblent converger graphiquement. La présence de (v) en dernière colonne signifie qu'on retourve bien le modèle correspand dans la Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.}
+        \caption{Liste de 12 modèles \PMM avec une racine nulle, pour une grille d'échantillonnage de 10. Les deux dernières colonnes indiquent vers quelles valeurs les \MSEs de filtrage et de prédiction semblent converger graphiquement (contrôle visuel). La présence de (v) en dernière colonne signifie qu'on retrouve bien le modèle correspondant dans la Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.}
         \label{Tab:ListeModelesDetNul}
-        \begin{tabular}{r||c|c|c|c|c||c|l|l||}
-               & $a$ & $b$ & $c$ & $d$ & $e$                     &  $\det \BBt$ & Conv. filtrage visuel      & Conv. prediction visuel \\ \hline
-            1  & 0.1 &0.9 &0.6\ldots1 &0.3\ldots04 &0.3\ldots04  &  $\simeq 0$  & vers 0.0                   & vers 0.75 (v)\\
-            2  & 0.5 &0.0 &0.5 &0.5 &0.5                         &  $\simeq 0$  & vers 0.0                   & vers 0.50 (v)\\
-            3  & 0.1 &0.8 &0.9 &0.5 &0.5                         &  $\simeq 0$  & vers 0.0 (lentement)       & vers 0.60 (v)\\
-            4  & 0.9 &0.4 &0.9 &0.3\ldots04 &0.3\ldots04         &  $\simeq 0$  & vers 0.0 (très lentement!) & vers 0.77 (v)\\
-            5  & 0.8 &0.5 &0.9 &0.7\ldots01 &0.1                 &  $\simeq 0$  & vers 0.0                   & vers 1.00 (forme spéciale, \cf fig.~\ref{fig:PMMPeuBanal})\\
-            6  & 0.2 &0.5 &0.2 &0.9 &0.1                         &  $\simeq 0$  & \textbf{vers 0.75 !}       & vers 1.00\\
-            7  & 0.3\ldots04 &0.5 &0.3\ldots04 &0.8 &0.8         &  $\simeq 0$  & vers 0.0                   & vers 0.70 (v)\\
-            8  & 0.6\ldots01 &0.8 &0.9 &0.6\ldots01 &0.6\ldots01 &  $\simeq 0$  & vers 0.0 (lentement)       & vers 0.77 (v)\\
-            9  & 0.9 &0.8 &0.9 &0.9 &0.9                         &  $\simeq 0$  & vers 0.0                   & vers 0.10 (v)\\
-            10 & 0.3\ldots04 &0.9 &0.3\ldots04 &0.4 &0.4         &  $\simeq 0$  & vers 0.0 (lentement)       & vers 1.00 (lentement)\\
-            11 & 0.6\ldots01 &0.9 &0.9 &0.7\ldots01 &0.7\ldots01 &  $\simeq 0$  & vers 0.0                   & vers 0.55 (v)\\
-            12 & 0.7\ldots01 &0.9 &0.7\ldots01 &0.6\ldots01 &0.9 &  $\simeq 0$  & vers 0.0                   & vers 1.00 \\ \hline
+        \begin{tabular}{r||c|c|c|c|c||c|c|c|c|c|c||l|l||}
+               & $a$ & $b$ & $c$ & $d$ & $e$ & $O$  & $P$   & $Q=\det \BBt$  & $\Delta$ & $l_1$ & $l_2$ & Conv. filtrage     & Conv. prédiction\\ \hline
+            1  & 0.1 &0.9  & 0.6 & 0.3 & 0.3 & 1.6  & -0.0  & 0.0  & 0.0      & 0.0   & 0.0    & 0.0                   & 0.75 (v)\\
+            2  & 0.5 &0.0  & 0.5 & 0.5 & 0.5 & 0.25 & 0.0   & 0.0  & 0.0      & -0.0  & -0.0   & 0.0                   & 0.50 (v)\\
+            3  & 0.1 &0.8  & 0.9 & 0.5 & 0.5 & 0.37 & -0.0  & 0.0  & -0.0     & 0.0   & 0.0    & 0.0 (lentement)       & 0.60 (v)\\
+            4  & 0.9 &0.4  & 0.9 & 0.3 & 0.3 & 0.01 & 0.0   & 0.0  & 0.0      & -0.0  & -0.0   & 0.0 (très lentement!) & 0.77 (v)\\
+            5  & 0.8 &0.5  & 0.9 & 0.7 & 0.1 & 0.11 & 0.08  & -0.0 & 0.01     & 0.0   & -0.72  & 0.0                   & 1.00 (cf fig.~\ref{fig:PMMPeuBanal})\\
+            6  & 0.2 &0.5  & 0.2 & 0.9 & 0.1 & 1.14 & -0.85 & -0.0 & 0.73     & 0.75  & -0.0   & \textbf{0.75 !}       & 1.00 \\
+            7  & 0.3 &0.5  & 0.3 & 0.8 & 0.8 & 0.75 & 0.0   & -0.0 & 0.0      & -0.0  & -0.0   & 0.0                   & 0.70 (v)\\
+            8  & 0.6 &0.8  & 0.9 & 0.6 & 0.6 & 0.11 & 0.0   & 0.0  & 0.0      & -0.0  & -0.0   & 0.0 (lentement)       & 0.77 (v)\\
+            9  & 0.9 &0.8  & 0.9 & 0.9 & 0.9 & 0.25 & 0.0   & -0.0 & 0.0      & -0.0  & -0.0   & 0.0                   & 0.10 (v)\\
+            10 & 0.3 &0.9  & 0.3 & 0.4 & 0.4 & 0.47 & -0.0  & 0.0  & -0.0     & 0.0   & 0.0    & 0.0 (lentement)       & 0.95 \\
+            11 & 0.6 &0.9  & 0.9 & 0.7 & 0.7 & 0.34 & 0.0   & -0.0 & 0.0      & -0.0  & -0.0   & 0.0                   & 0.55 (v)\\
+            12 & 0.7 &0.9  & 0.7 & 0.6 & 0.9 & 0.02 & 0.38  & -0.0 & 0.14     & 0.0   & -15.2  & 0.0                   & 1.00 \\ \hline
             %\times \surd \\
         \end{tabular}
     \end{scriptsize}
     \end{center}
 \end{table}
 
-\begin{comment}
-Voici une liste de 14 modèles, établie par le programme {\texttt prg/tools/ThResultsAnalysis.py}, suite à l'exécution du programme \\
-\begin{tiny}
-    \hspace*{1cm}{\textt prg/ThMSEError\_PMM.py --nbsamples 70 --indStartPredict 250 --plot --gridsamples 10 --seuilPredict 0.01},
-\end{tiny}\\
-avec la valeur de convergence calculée par le programme {\texttt prg/tools/test4.py}.
-
-\begin{table}[htbp] 
-    \begin{scriptsize}
-    \begin{center}
-        \begin{tabular}{|c|c|c|c|c||c|c|l} \hline
-            &  & &  &  &  \textbf{convergence} & \textbf{convergence}& \textbf{remarque}\\
-            $\mathbf{a}$ & $\mathbf{b}$ &$\mathbf{c}$ & $\mathbf{d}$ & $\mathbf{e}$ &  \textbf{\PMM} &  \textbf{\HMM} & \\ \hline
-            0.8 & 0.5 & 0.9 & 0.7 & 0.1 & 0.00 & 0.59 &\\
-            0.7 & 0.9 & 0.7 & 0.6 & 0.9 & 0.00 & 0.16 &\\
-            0.6 & 0.2 & 0.1 & 0.1 & 0.9 & 0.00 & 0.94 &\\
-            0.1 & 0.2 & 0.6 & 0.1 & 0.9 & 0.00 & 0.96 &\\
-            0.8 & 0.3 & 0.0 & 0.3 & 0.8 & 0.00 & 0.81 &\\
-            0.8 & 0.3 & 0.3 & 0.0 & 0.8 & 0.00 & 0.81 &\\
-            0.8 & 0.7 & 0.4 & 0.3 & 0.9 & 0.00 & 0.38 &\\
-            0.6 & 0.2 & 0.0 & 0.3 & 0.9 & 0.00 & 0.94 &\\
-            0.9 & 0.7 & 0.3 & 0.4 & 0.8 & 0.00 & 0.31 &\\
-            0.9 & 0.2 & 0.1 & 0.1 & 0.6 & 0.00 & 0.84 &\\
-            0.0 & 0.2 & 0.6 & 0.3 & 0.9 & 0.00 & 0.96 & racine double pour \HMM\\
-            0.0 & 0.3 & 0.8 & 0.3 & 0.8 & 0.00 & 0.91 & racine double pour \HMM\\
-            0.9 & 0.7 & 0.4 & 0.6 & 0.9 & 0.00 & 0.31 &\\
-            0.3 & 0.3 & 0.8 & 0.0 & 0.8 & 0.00 & 0.90 &\\ \hline
-        \end{tabular}
-    \end{center}
-\end{scriptsize}
-    \caption{Liste de modèles \PMM dont la \MSE de filtrage s'approche de 0.}
-\end{table}
-\end{comment}

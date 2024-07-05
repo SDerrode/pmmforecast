@@ -39,14 +39,12 @@ avec
 \end{equation*}
 
 \paragraph{Cas où $\det{\left(\mathbf{\Lambda}\right)} \neq 0$\\}
-Dans ce cas, on obtient les trois limites en inversant le système de l'éq.~\eqref{eq:system} (\ie  $\psi = \mathbf{\Lambda}^{-1} \; \mathbf{\beta}$):
+Dans ce cas, on obtient les trois limites en inversant le système de l'éq.~\eqref{eq:system} (\ie  $\psi = \mathbf{\Lambda}^{-1} \; \mathbf{\beta}$). Comme le calcul manuel était trop laborieux, nous avons eu recours à la librairie \emph{\texttt Sympy} de calcul symbolique de \emph{python}, ce qui a permis d'obtenir le résultat très simple suivant\footnote{le programme est disponible dans le fichier \emph{\texttt prg/tests/testSymb\_Section\_5.py}.}:
 \begin{eqnarray*}
-    &S &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}},\\
-    &T &= \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}},\\
-    &V &= \lim_{k \rightarrow +\infty}{\Varc{\Ynpk}{\Yunn}}.
+    &S = \lim_{k \rightarrow +\infty}{\Varc{\Xnpk}{\Yunn}}        &= 1,\\
+    &T = \lim_{k \rightarrow +\infty}{\Varc{\Xnpk, \Ynpk}{\Yunn}} &= b,\\
+    &V = \lim_{k \rightarrow +\infty}{\Varc{\Ynpk}{\Yunn}}        &= 1.
 \end{eqnarray*}
-
-Une simple vérification avec le programme {\texttt prg/tools/testLimites.py} permet de constater que, dans le modèle $(a=0.6, b=0.2, c=0.1, d=0.1, e=0.9)$, nous obtenons $S=1$, $T=0.2$ et $V=1$, ce qui correspond aux résultats attendus pour $S$ et $V$. Nous obtenons exactement le même résultat pour le modèle \HMM dégradé.
 
 \paragraph{Cas où $\det{\left(\mathbf{\Lambda}\right)} = 0$\\}
 
@@ -56,15 +54,14 @@ Notons $\mathbf{\Lambda}_k$ la matrice $\mathbf{\Lambda}$ dans laquelle nous avo
     \item Si les 3 déterminants sont tous nuls : soit pas de solution, soit une infinité de solutions.
 \end{itemize}
  
-La plupart du temps $S$ tend vers 1 (le pouvoir de prédiction s'amenuise au fur et à mesure que l'horizon de prédiction grandit), mais il arrive sous certaines conditions particulières que cela ne soit pas le cas.
 
-\subsection{Quels modèles ont un \MSE qui ne tend pas vers 1?}\label{sec:cinq_deux}
+\subsection{Comment caractériser les modèles tels que $\det{\left(\mathbf{\Lambda}\right)} = 0$}\label{sec:cinq_deux}
 
-\todowarn[inline]{Il faut reprendre les calculs de cette section. Clairement il s'agit d'un sous ensemble des 12 modèles dont $\det{\BBt}=0$.}
+\todowarn[inline]{Il faut reprendre les calculs de cette section. Clairement il s'agit d'un sous ensemble des 12 modèles dont $\det{\BBt}=0$. En fait, $\det{\Lambda}=0 \Rightarrow \det{\BBt}=0$, mais réciproque n'est pas vraie ! Donc on devrait pouvoir écrire : $ \det{\BBt} = \det{\Lambda} \times k$.}
 
 J'ai pu constater en observant des expériences numériques que cela arrive
 \begin{enumerate}
-    \item quand $\BBt$ et $\mathbf{\Gamma}_{\PMM}$ ont une valeur propre nulle ($\beta_2^2 = \beta_1 \beta_3$), et
+    \item quand $\BBt$ et $\mathbf{\Gamma}_{\PMM}$ ont un déterminant nul, et
     \item quand la matrice de covariance de prédiction $\Varc{\Xnpk, \Ynpk}{\Yunn}$ reste constante quelque soit $k$. Ainsi l'erreur de prédiction des états reste constante à la dernière valeur $S^{XX}_{n}$.
 \end{enumerate}
 
@@ -85,23 +82,24 @@ Soit à déterminer les contraintes sur les paramètres $a$, $b$, $c$, $d$ et $e
 \begin{equation*}
     \Sigma_n \mathbf{G} = \A \left( \Sigma_n \mathbf{G} + \BBt \right) \At.
 \end{equation*}
-Je n'ai pas réussi à résoudre cette équation matricielle, et à caractériser la relation entre les paramètres. Par contre, en utilisant une grille d'échantillonnage (10 valeurs dans $[0; 1[$ pour chacun des paramètres), j'ai pu trouver 8 modèles (sur les $51 781$ admissibles!) qui remplissent les conditions, \cf Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.
+Je n'ai pas réussi à résoudre cette équation matricielle, et à caractériser la relation entre les paramètres. Par contre, en utilisant une grille d'échantillonnage (10 valeurs dans $[0; 1[$ pour chacun des paramètres), j'ai pu trouver 9 modèles (sur les $51 781$ admissibles!) qui remplissent les conditions, \cf Table~\ref{Tab:ListeModelesMSEPreidctionInf1}.
 
 \begin{table}[tbhp]
     \begin{center}
         \begin{scriptsize}
-        \caption{Huit modèles dont la \MSE de prédiction ne tend pas vers 1. Ces 8 modèles font partie de la liste des cas reportés dans la Table~\ref{Tab:ListeModelesDetNul}. Les 2 dernières colonnes illustrent les 2 conditions énoncé au début de la section~\ref{sec:cinq_deux}}
+        \caption{Neuf modèles dont la \MSE de prédiction ne tend pas vers 1. Ces 9 modèles font partie de la liste des cas reportés dans la Table~\ref{Tab:ListeModelesDetNul}. Les 2 dernières colonnes illustrent les 2 conditions énoncées au début de la section~\ref{sec:cinq_deux}}
         \label{Tab:ListeModelesMSEPreidctionInf1}
         \begin{tabular}{r||c|c|c|c|c||c|c|c||}
-               & $a$ & $b$ & $c$ & $d$ & $e$                         & Valeur de convergence & $\det{\BBt}$ & Mat. cov. pred. cste ?\\ \hline
-            1  & 0.1 & 0.9 & 0.6\ldots01 & 0.3\ldots04 & 0.3\ldots04 & 0.78                  &  $\simeq 0$  & $\surd$ 1\\
-            2  & 0.5 & 0.0 & 0.5 & 0.5 & 0.5                         & 0.51                  &  $\simeq 0$  & $\surd$ 1\\
-            3  & 0.1 & 0.8 & 0.9 & 0.5 & 0.5                         & 0.62                  &  $\simeq 0$  & $\surd$ 3\\
-            4  & 0.9 & 0.4 & 0.9 & 0.3\ldots04 & 0.3\ldots04         & 0.82                  &  $\simeq 0$  & $\surd$ 9\\
-            7  & 0.3\ldots04 & 0.5 & 0.3\ldots04 & 0.8 & 0.8         & 0.75                  &  $\simeq 0$  & $\surd$ 7\\
-            8  & 0.6\ldots01 & 0.8 & 0.9 & 0.6\ldots01 & 0.6\ldots01 & 0.80                  &  $\simeq 0$  & $\surd$ 4\\
-            9  & 0.9 & 0.8 & 0.9 & 0.9 & 0.9                         & 0.10                  &  $\simeq 0$  & $\surd$ 1 \\
-            11 & 0.6\ldots01 & 0.9 & 0.9 & 0.7\ldots01 & 0.7\ldots01 & 0.55                  &  $\simeq 0$  & $\surd$ 2 \\
+               & $a$ & $b$ & $c$ & $d$ & $e$ & Valeur de convergence & $\det{\BBt}$ & Mat. cov. pred. cste ?\\ \hline
+            1  & 0.1         & 0.9 & 0.6\ldots01 & 0.3\ldots04 & 0.3\ldots04 & 0.78 & $\simeq 0$  & $\surd$ 1\\
+            2  & 0.5         & 0.0 & 0.5         & 0.5         & 0.5         & 0.51 & $\simeq 0$  & $\surd$ 1\\
+            3  & 0.1         & 0.8 & 0.9         & 0.5         & 0.5         & 0.62 & $\simeq 0$  & $\surd$ 3\\
+            4  & 0.9         & 0.4 & 0.9         & 0.3\ldots04 & 0.3\ldots04 & 0.82 & $\simeq 0$  & $\surd$ 9\\
+            7  & 0.3\ldots04 & 0.5 & 0.3\ldots04 & 0.8         & 0.8         & 0.75 & $\simeq 0$  & $\surd$ 7\\
+            8  & 0.6\ldots01 & 0.8 & 0.9         & 0.6\ldots01 & 0.6\ldots01 & 0.80 & $\simeq 0$  & $\surd$ 4\\
+            9  & 0.9         & 0.8 & 0.9         & 0.9         & 0.9         & 0.10 & $\simeq 0$  & $\surd$ 1 \\
+            10 & 0.3\ldots04 & 0.9 & 0.3\ldots04 &0.4          & 0.4         & 0.95 & $\simeq 0$  & $\surd$ 4 \\
+            11 & 0.6\ldots01 & 0.9 & 0.9         & 0.7\ldots01 & 0.7\ldots01 & 0.55 & $\simeq 0$  & $\surd$ 2 \\
             \hline
         \end{tabular}
     \end{scriptsize}

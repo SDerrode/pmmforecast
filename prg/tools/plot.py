@@ -21,7 +21,7 @@ class Plots:
         self.strparamValue   = strparamValue
         self.indStartPredict = indStartPredict
         self.nbExp           = nbExp
-        self.with2sigma   = with2sigma
+        self.with2sigma      = with2sigma
 
     def __fillTwoRegions(self, ax, Tab):
         nbsamples = Tab.shape[0]
@@ -174,10 +174,12 @@ class Plots:
     def PlotX(self, filename, titleFigure, tabFilterPredict, msefilter, msepredict):
         if not self.plot: return
 
-        x      = tabFilterPredict[:, 0]
-        y      = tabFilterPredict[:, 1]
-        Esp    = tabFilterPredict[:, 2]
-        sigma2 = tabFilterPredict[:, 3]
+        x        = tabFilterPredict[:, 0]
+        y        = tabFilterPredict[:, 1]
+        Esp      = tabFilterPredict[:, 2]
+        sigma2XX = tabFilterPredict[:, 3]
+        # sigma2XY = tabFilterPredict[:, 4]
+        # sigma2YY = tabFilterPredict[:, 5]
 
         # open figure
         nbsamples, trange, ax = self.__openFigure(tabFilterPredict.shape[0])
@@ -189,8 +191,8 @@ class Plots:
         trangeFilter = range(0, min(self.indStartPredict+1, nbsamples))
         ax.plot(trangeFilter, Esp[trangeFilter], label=r'$\text{E}\left[ X_n \left  | \mathbf{y}_1^n \right.\right]$', color=colorcycle[1], linewidth=1.0, linestyle='dotted')
         if self.with2sigma:
-            miniStd = Esp[trangeFilter]-2.*np.sqrt(sigma2[trangeFilter])
-            maxiStd = Esp[trangeFilter]+2.*np.sqrt(sigma2[trangeFilter])
+            miniStd = Esp[trangeFilter]-2.*np.sqrt(sigma2XX[trangeFilter])
+            maxiStd = Esp[trangeFilter]+2.*np.sqrt(sigma2XX[trangeFilter])
             ax.fill_between(trangeFilter, miniStd, maxiStd, alpha=0.1, color=colorcycle[1], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_n \left  | \mathbf{y}_1^n \right.\right]$')
         if msefilter != None:
             text = 'MSE filter='+'{}'.format(round(msefilter, 3))
@@ -202,8 +204,8 @@ class Plots:
             text = 'MSE predict='+'{}'.format(round(msepredict, 3))
             ax.annotate(text, xy = (0.9, 1.0), xycoords='axes fraction', ha='center', color="#33FF42", bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1))
             if self.with2sigma:
-                miniStd = Esp[trangePredict]-2.*np.sqrt(sigma2[trangePredict])
-                maxiStd = Esp[trangePredict]+2.*np.sqrt(sigma2[trangePredict])
+                miniStd = Esp[trangePredict]-2.*np.sqrt(sigma2XX[trangePredict])
+                maxiStd = Esp[trangePredict]+2.*np.sqrt(sigma2XX[trangePredict])
                 ax.fill_between(trangePredict, miniStd, maxiStd, alpha=0.1, color=colorcycle[2], linewidth=0.5, label=r'$\pm 2 \sigma, \sigma^2=\text{Var}\left[ X_{n+k} \left  | \mathbf{y}_1^n \right.\right]$')
             
         # close figure
