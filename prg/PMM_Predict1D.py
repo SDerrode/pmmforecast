@@ -215,16 +215,11 @@ if __name__ == '__main__':
         if aParam_PMM != None:
             listParamPMMHMM.append((aParam_PMM, aParam_HMM))
             
-            # beta_1  = aParam_PMM.get_beta_1()
-            # beta_2  = aParam_PMM.get_beta_2()
-            # beta_3  = aParam_PMM.get_beta_3()
-            # alpha_1 = aParam_PMM.get_alpha_1()
-            # alpha_2 = aParam_PMM.get_alpha_2()
-            # alpha_3 = aParam_PMM.get_alpha_3()
-            # alpha_4 = aParam_PMM.get_alpha_4()
+            # beta_1, beta_2, beta_3             = aParam_PMM.get_beta_123()
+            # alpha_1, alpha_2, alpha_3, alpha_4 = aParam_PMM.get_alpha_1234()
             # print('### det BBt = ', beta_2**2 - beta_1* beta_3)
             # print('A=', aParam_PMM.get_A())
-            # print('alpha_1 =', aParam_PMM.get_alpha_1())
+            # print('alpha_1 =', alpha_1)
 
     strparamPMM = ''
     if len(list(listParamPMMHMM)) == 0:

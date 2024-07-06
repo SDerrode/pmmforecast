@@ -12,11 +12,10 @@ data/
 
 prg/*.png
 prg/*.txt
-docs/mcsi20232023_detailcalculs/Figures/*.png
+docs/PMCParametersAnalysis/Figures/*.png
 docs/poly_kalman.pdf
 
 SAVE/
-docs/mcsi20232023_detailcalculs/_minted-mcsi20232023_detailcalculs
 
 ######################### LATEX files
 ## Core latex/pdflatex auxiliary files:

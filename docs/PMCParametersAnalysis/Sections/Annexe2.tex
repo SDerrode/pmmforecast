@@ -17,8 +17,6 @@ Le programme {\scriptsize {\texttt python prg/tests/test\_Annexe\_2.py}} permet 
 
 \noindent \textbf{Remarque : } Dans un modèle \HMM, la contrainte $\beta_2^2 = \beta_1 \beta_3$ se ramène à $b^2=1$, ce qui est exclus par hypothèse sur les valeurs admissibles des paramètres, et donc la matrice $\BBt$ ne peut pas avoir de déterminant nul!
 
-
-
 \paragraph*{Calcul de la matrice racine de $\BBt$ quand $\det \BBt = 0$}
 
 Recherchons les matrices $\mathcal{B}_i =\sqrt{\BBt}$ sachant que $det{\left(\BBt\right)}=0$, soit sachant que $\beta_2^2 = \beta_1 \beta_3$. Pour cela, commençons par calculer les valeurs et vecteurs  propres de la matrice \BBt. Son polynôme caractéristique s'écrit
@@ -94,7 +92,7 @@ Après quelques calculs, nous obtenons
             -\beta_2 & \beta_3
         \end{bmatrix}.
 \end{equation*} 
-La première matrice racine est proportionnelle à son carré !
+La première matrice racine est proportionnelle à son carré ! On note que les déterminants de ces 2 matrices sont nuls (je crois que c'est une propriété générale), et donc que le bruit est contraint dans un sous-espace du plan (\ie une droite).
 
 
 \subsection{Matrice \texorpdfstring{$\mathbf{\Gamma}_{\PMM}$}{Gamma}}\label{annexetrois}
@@ -129,7 +127,7 @@ En utilisant la représentation par blocs de l'éq.~\eqref{eq:Gamma_PMM}, calcul
         \mathbf{0}_2 & \mathbf{I}_2
     \end{bmatrix}.
 \end{eqnarray}
-On note que cette décomposition ne fait intervenir que $\A$ , $\mathbf{Q}_1$ et $\BBt$ !
+On note que cette décomposition ne fait intervenir que $\A$, $\mathbf{Q}_1$ et $\BBt$ !
 
 Le déterminant de $\mathbf{\Gamma}_{\PMM}$ est le produit des déterminants des 3 matrices. Or ces dernières sont toutes triangulaires avec blocs carrés, donc leur déterminant est le produit des déterminants des matrices de leur diagonale\footnote{\cf \href{https://www.bibmath.net/dico/index.php?action=affiche&quoi=./m/matriceblocs.html}{Matrice par blocs}.}, ce qui se simplifie immédiatement par
 \begin{equation*}

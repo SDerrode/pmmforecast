@@ -20,6 +20,7 @@ import pprint
 pp = pprint.PrettyPrinter()
 
 import numpy  as np
+import scipy  as sc
 
 import tools.read_file as rf
 from   PMM_Filter1D    import PMM_Filter_1D
@@ -42,12 +43,9 @@ class ThMSE_PMM_Gamma:
         self.__A       = paramPMM.get_A()
         # self.__BBt     = paramPMM.get_BBt()
         self.__b       = paramPMM.get_b()
-        self.__alpha_1 = paramPMM.get_alpha_1()
-        self.__alpha_2 = paramPMM.get_alpha_2()
-        self.__alpha_3 = paramPMM.get_alpha_3()
-        self.__alpha_4 = paramPMM.get_alpha_4()
-        self.__beta_2  = paramPMM.get_beta_2()
-        self.__beta_3  = paramPMM.get_beta_3()
+        self.__beta_1, self.__beta_2, self.__beta_3                    = self.__paramPMM.get_beta_123()
+        self.__alpha_1, self.__alpha_2, self.__alpha_3, self.__alpha_4 = self.__paramPMM.get_alpha_1234()
+
 
     def computeGammann(self, generatorVarFilter): # EQUATION #19
         VARfilternm1, _ = next(generatorVarFilter)
@@ -192,8 +190,6 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     # Calcul de la diff entre les MSE th à partir de la diff des 2 tableaux gamma
     thMSE_forPMM, thMSE_forPMM_Snp1 = aThMSE_PMM_Gamma.compute_ThMSE_ForPMM()
     diffTh_PMM_HMM = aThMSE_PMM_Gamma.computeInstantMSE(tabGamma_PMM - tabGamma_HMM)
-    # print('diffTh_PMM_HMM=', diffTh_PMM_HMM)
-    # exit(1)
     thMSE_forHMM   = thMSE_forPMM + diffTh_PMM_HMM
 
     # Calcul des caractéristiques de prédiction
@@ -210,26 +206,8 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     lastThFilterPMM_Snp1  = thMSE_forPMM_Snp1[minIndice-1]
     lastThPredictPMM      = thMSE_forPMM[-1]
     lastThPredictPMM_Snp1 = thMSE_forPMM_Snp1[-1]
-    lastThFilterHMM  = thMSE_forHMM[minIndice-1]
-    lastThPredictHMM = thMSE_forHMM[-1]
-    
-    # print('lastThFilterPMM      =', lastThFilterPMM)
-    # print('lastThPredictPMM     =', lastThPredictPMM)
-    
-    # print('lastThFilterPMM_Snp1 =', lastThFilterPMM_Snp1)
-    # print('lastThPredictPMM_Snp1=', lastThPredictPMM_Snp1)
-
-    # si le dernier filtré est plus grand que le premier prédit...
-    picPMM = False
-    if minIndice<nbsamples:
-        if thMSE_forPMM[minIndice-1]>thMSE_forPMM[minIndice]:
-            # print(thMSE_forPMM[minIndice-1])
-            # print(thMSE_forPMM[minIndice])
-            picPMM = True
-    picHMM = False
-    if minIndice<nbsamples:
-        if thMSE_forHMM[minIndice-1]>thMSE_forHMM[minIndice]:
-            picHMM = True
+    lastThFilterHMM       = thMSE_forHMM[minIndice-1]
+    lastThPredictHMM      = thMSE_forHMM[-1]
 
     ###################################################
     # PLOTS
@@ -245,106 +223,158 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     # Plot des Diff MSE Th et Num
     aPlot.PlotInstantDiff_ThMSE('ThInstantDiffMSE', 'diffNum_PMM_HMM_FilterPredict', diffTh_PMM_HMM, listefichiers)
 
-    # PMM_ValP_MatCov, PMM_VectP_MatCov = np.linalg.eig(aParam_PMM.get_Gamma())
-    # PMM_ValP_BBt,    PMM_VectP_BBt    = np.linalg.eig(aParam_PMM.get_BBt())
-    # HMM_ValP_MatCov, HMM_VectP_MatCov = np.linalg.eig(aParam_HMM.get_Gamma())
-    # HMM_ValP_BBt,    HMM_VectP_BBt    = np.linalg.eig(aParam_HMM.get_BBt())
-
-    # print('det Gamma=', np.linalg.det(aParam_PMM.get_Gamma()))
-    # print('det BBt * det Q1=', np.linalg.det(aParam_PMM.get_BBt()) * np.linalg.det(aParam_PMM.get_Q1()))
-    # print('lastThPredictPMM=', lastThPredictPMM)
-
-    a1 = aParam_PMM.get_alpha_1()
-    a2 = aParam_PMM.get_alpha_2()
-    a3 = aParam_PMM.get_alpha_3()
-    a4 = aParam_PMM.get_alpha_4()
-
-    # matrice Lambda (cf Section 6.1)
-    o = 1-a1**2
-    p = -2*a1*a2
-    q = -a2**2
-    r = -a1*a3
-    s = 1-a1*a4-a2*a3
-    t = -a2*a4
-    u = -a3**2
-    v = -2*a3*a4
-    w = 1-a4**2
-    Lambda_PMM = np.array([[o, p, q], [r, s, t], [u, v, w]])
+    ###################################################
+    # PARAMETERS TO SAVE
     
-    # Limite de l'erreur de filtrage
-    beta_1  = aParam_PMM.get_beta_1()
-    beta_2  = aParam_PMM.get_beta_2()
-    beta_3  = aParam_PMM.get_beta_3()
-    alpha_1 = aParam_PMM.get_alpha_1()
-    alpha_2 = aParam_PMM.get_alpha_2()
-    alpha_3 = aParam_PMM.get_alpha_3()
-    alpha_4 = aParam_PMM.get_alpha_4()
+    dictPickle_oneExp = {
+        'nbsamples'         : nbsamples,
+        'indStartPredict'   : indStartPredict,
+        'seuilPredict'      : seuilPredict,
+        
+        'tupleParamPMM'     : aParam_PMM.get_abcde(),
+        'GammaPMM'          : aParam_PMM.get_Gamma(),
+        'det_GammaPMM'      : np.linalg.det(aParam_PMM.get_Gamma()),
+        'isMatCovHMM'       : aParam_PMM.is_MatCov_HMM(),
+        'A_PMM'             : aParam_PMM.get_A(),
+        'det_A_PMM'         : np.linalg.det(aParam_PMM.get_A()),
+        'BBt_PMM'           : aParam_PMM.get_BBt(),
+        'det_BBt_PMM'       : np.linalg.det(aParam_PMM.get_BBt()),
+        
+        'tupleParamHMM'     : aParam_HMM.get_abcde(),
+        'GammaHMM'          : aParam_HMM.get_Gamma(),
+        'det_GammaHMM'      : np.linalg.det(aParam_HMM.get_Gamma()),
+        'isMatCovHMM'       : aParam_HMM.is_MatCov_HMM(),
+        'A_HMM'             : aParam_HMM.get_A(),
+        'det_A_HMM'         : np.linalg.det(aParam_HMM.get_A()),
+        'BBt_HMM'           : aParam_HMM.get_BBt(),
+        'det_BBt_HMM'       : np.linalg.det(aParam_HMM.get_BBt()),
+    }
+    
+    # Parametres calculés numériquement
+    dictPickle_oneExp['surfThFilter'    ] = surfThFilter
+    dictPickle_oneExp['surfThPredict'   ] = surfThPredict
+    dictPickle_oneExp['indSeuil'        ] = indSeuil
+    dictPickle_oneExp['lastThFilterPMM' ] = lastThFilterPMM
+    dictPickle_oneExp['lastThPredictPMM'] = lastThPredictPMM
+    dictPickle_oneExp['lastThFilterHMM' ] = lastThFilterHMM
+    dictPickle_oneExp['lastThPredictHMM'] = lastThPredictHMM
+    
+    # si le dernier filtré est plus grand que le premier prédit...
+    picPMM = False
+    if minIndice<nbsamples:
+        if thMSE_forPMM[minIndice-1]>thMSE_forPMM[minIndice]:
+            picPMM = True
+    picHMM = False
+    if minIndice<nbsamples:
+        if thMSE_forHMM[minIndice-1]>thMSE_forHMM[minIndice]:
+            picHMM = True
+
+    dictPickle_oneExp['picPMM'] = picPMM
+    dictPickle_oneExp['picHMM'] = picHMM
+
+    # Vect et val prpres de cetrains matrice
+    PMM_ValP_MatCov, PMM_VectP_MatCov = np.linalg.eig(aParam_PMM.get_Gamma())
+    PMM_ValP_A,      PMM_VectP_A      = np.linalg.eig(aParam_PMM.get_A())
+    PMM_ValP_BBt,    PMM_VectP_BBt    = np.linalg.eig(aParam_PMM.get_BBt())
+    HMM_ValP_MatCov, HMM_VectP_MatCov = np.linalg.eig(aParam_HMM.get_Gamma())
+    HMM_ValP_A,      HMM_VectP_A      = np.linalg.eig(aParam_HMM.get_A())
+    HMM_ValP_BBt,    HMM_VectP_BBt    = np.linalg.eig(aParam_HMM.get_BBt())
+
+    dictPickle_oneExp['PMM_ValP_MatCov' ] = PMM_ValP_MatCov
+    dictPickle_oneExp['PMM_VectP_MatCov'] = PMM_VectP_MatCov
+    dictPickle_oneExp['PMM_ValP_BBt'    ] = PMM_ValP_BBt
+    dictPickle_oneExp['PMM_VectP_BBt'   ] = PMM_VectP_BBt
+    dictPickle_oneExp['PMM_ValP_A'      ] = PMM_ValP_A
+    dictPickle_oneExp['PMM_VectP_A'     ] = PMM_VectP_A
+        
+    dictPickle_oneExp['HMM_ValP_MatCov' ] = HMM_ValP_MatCov
+    dictPickle_oneExp['HMM_VectP_MatCov'] = HMM_VectP_MatCov
+    dictPickle_oneExp['HMM_ValP_BBt'    ] = HMM_ValP_BBt
+    dictPickle_oneExp['HMM_VectP_BBt'   ] = HMM_VectP_BBt
+    dictPickle_oneExp['HMM_ValP_A'      ] = HMM_ValP_A
+    dictPickle_oneExp['HMM_VectP_A'     ] = HMM_VectP_A
+
+
+    beta_1, beta_2, beta_3             = aParam_PMM.get_beta_123()
+    alpha_1, alpha_2, alpha_3, alpha_4 = aParam_PMM.get_alpha_1234()
+    
+    ###################################################################################
+    # FILTRAGE
+    
+    # Limite de l'erreur de filtrage (cf Section 51)
     O     = alpha_3**2
     P     = beta_3*(1-alpha_1**2)-beta_1*alpha_3**2+2*beta_2*alpha_1*alpha_3
     Q     = beta_2**2-beta_1*beta_3
     delta = P*P-4*O*Q
-    # print('delta=', delta)
-    # print('EPS=', EPS)
     if delta<-EPS:
-        limFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
+        tupleLimFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
     elif abs(delta)<=EPS:
-        if abs(O)!=0.:
-            limFiltragePMM = (O, P, Q, delta, -P/(2*O), -P/(2*O))
+        if abs(O) > EPS:
+            tupleLimFiltragePMM = (O, P, Q, delta, -P/(2*O), -P/(2*O))
         else:
-            limFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
+            tupleLimFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
     else:
         if abs(O) > EPS:
             l_1 = (-P+math.sqrt(delta))/(2*O)
             l_2 = (-P-math.sqrt(delta))/(2*O)
-            limFiltragePMM = (O, P, Q, delta, l_1, l_2)
+            tupleLimFiltragePMM = (O, P, Q, delta, l_1, l_2)
         else:
             if P != 0.:
                 l_1 = -Q/P
-                limFiltragePMM = (O, P, Q, delta, l_1, np.nan)
+                tupleLimFiltragePMM = (O, P, Q, delta, l_1, np.nan)
             else:
-                limFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
-    # print('limFiltragePMM=', limFiltragePMM)
+                tupleLimFiltragePMM = (O, P, Q, delta, np.nan, np.nan)
+    # print('tupleLimFiltragePMM=', tupleLimFiltragePMM)
 
-    dictPickle_oneExp = {
-        # 'surfThFilter'      : surfThFilter,
-        # 'surfThPredict'     : surfThPredict,
-        # 'indSeuil'          : indSeuil,
-
-        'lastThFilterPMM'   : lastThFilterPMM,
-        'lastThPredictPMM'  : lastThPredictPMM,
-        # 'GammaPMM'          : aParam_PMM.get_Gamma(),
-        'det_GammaPMM'      : np.linalg.det(aParam_PMM.get_Gamma()),
-        'det_LambdaPMM'     : np.linalg.det(Lambda_PMM),
-        #'isMatCovHMM'       : aParam_PMM.is_MatCov_HMM(),
-        'tupleParamPMM'     : aParam_PMM.get_abcde(),
-        # 'A_PMM'             : aParam_PMM.get_A(),
-        # 'BBt_PMM'           : aParam_PMM.get_BBt(),
-        'det_BBt_PMM'       : np.linalg.det(aParam_PMM.get_BBt()),
-        # 'PMM_ValP_MatCov'   : PMM_ValP_MatCov,
-        # 'PMM_VectP_MatCov'  : PMM_VectP_MatCov,
-        # 'PMM_ValP_BBt'      : PMM_ValP_BBt,
-        # 'PMM_VectP_BBt'     : PMM_VectP_BBt,
-        # 'picPMM'            : picPMM,
-        'limFiltragePMM'    : limFiltragePMM,
-
-        # 'lastThFilterHMM'   : lastThFilterHMM,
-        # 'lastThPredictHMM'  : lastThPredictHMM,
-        # 'GammaHMM'          : aParam_HMM.get_Gamma(),
-        # 'det_GammaHMM'      : np.linalg.det(aParam_HMM.get_Gamma()),
-        # 'tupleParamHMM'     : aParam_HMM.get_abcde(),
-        # 'A_HMM'             : aParam_HMM.get_A(),
-        # 'BBt_HMM'           : aParam_HMM.get_BBt(),
-        # 'det_BBt_HMM'       : np.linalg.det(aParam_HMM.get_BBt()),
-        # 'HMM_ValP_MatCov'   : HMM_ValP_MatCov,
-        # 'HMM_VectP_MatCov'  : HMM_VectP_MatCov,
-        # 'HMM_ValP_BBt'      : HMM_ValP_BBt,
-        # 'HMM_VectP_BBt'     : HMM_VectP_BBt,
-        # 'picHMM'            : picHMM,
-    }
+    ###################################################################################
+    # PREDICTION
     
+    # matrice Lambda de prédiction (cf Section 6.1)
+    o, p, q = 1.-alpha_1**2,    -2*alpha_1*alpha_2,                -alpha_2**2
+    r, s, t = -alpha_1*alpha_3, 1-alpha_1*alpha_4-alpha_2*alpha_3, -alpha_2*alpha_4
+    u, v, w = -alpha_3**2,      -2*alpha_3*alpha_4,                1.-alpha_4**2
+    Lambda_PMM    = np.array([[o, p, q], [r, s, t], [u, v, w]])
+    detLambda_PMM = np.linalg.det(Lambda_PMM)
+    BetaVector = np.array([beta_1, beta_2, beta_3])
+
+    if detLambda_PMM>10*EPS:
+        # Solution du système par inversion de la matrice
+        Sol = np.dot(np.linalg.inv(Lambda_PMM), BetaVector)
+        # Sol = sc.linalg.lstsq(Lambda_PMM, BetaVector)[0] # kif-kif
+        SolLissage = (Sol[0], Sol[1], Sol[2])
+    else:
+        # Règle de Cramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer
+        # det matrice A_0
+        Lambda_PMM_0       = Lambda_PMM.copy()
+        Lambda_PMM_0[:, 0] = BetaVector.T
+        detLambda_PMM_0    = np.linalg.det(Lambda_PMM_0)
+        # det matrice A_1
+        Lambda_PMM_1       = Lambda_PMM.copy()
+        Lambda_PMM_1[:, 1] = BetaVector.T
+        detLambda_PMM_1    = np.linalg.det(Lambda_PMM_1)
+        # det matrice A_2
+        Lambda_PMM_2       = Lambda_PMM.copy()
+        Lambda_PMM_2[:, 2] = BetaVector.T
+        detLambda_PMM_2    = np.linalg.det(Lambda_PMM_2)
+        
+        # 2 possibilités :
+        #   #1- Si l'un de 3 déterminants de A_0, A_1 ou A_2 n'est pas égal à 0
+        #   #2- Si les 3 déterminants sont tous nuls : soit pas de solution, soit une infinité de solutions
+        # Possibilité #1
+        if detLambda_PMM_0>EPS or detLambda_PMM_0>EPS or detLambda_PMM_0>EPS:
+            SolLissage = (None, None, None) # pas de solution
+        else: # Possibilité #2
+            # print('rang=', np.linalg.matrix_rank(Lambda_PMM))
+            Sol = sc.linalg.lstsq(Lambda_PMM, BetaVector)[0]
+            SolLissage = (Sol[0], Sol[1], Sol[2])
+
+    dictPickle_oneExp['Lambda_PMM'         ] = Lambda_PMM
+    dictPickle_oneExp['det_LambdaPMM'      ] = detLambda_PMM
+    dictPickle_oneExp['SolLissage'         ] = SolLissage
+    dictPickle_oneExp['tupleLimFiltragePMM'] = tupleLimFiltragePMM
     
+    # print('dictPickle_oneExp=', dictPickle_oneExp)
     return dictPickle_oneExp
-    # return (surfThFilter, surfThPredict, indSeuil, lastThFilterPMM, lastThPredict, aParam_PMM.get_abcde(), aParam_PMM.is_MatCov_HMM(), aParam_HMM.get_abcde())
 
 
 if __name__ == '__main__':

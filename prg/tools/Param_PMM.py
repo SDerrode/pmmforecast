@@ -107,12 +107,17 @@ class Param_PMM:
         return self.__A[1, 0]
     def get_alpha_4(self):
         return self.__A[1, 1]
+    def get_alpha_1234(self):
+        return self.get_alpha_1(), self.get_alpha_2(), self.get_alpha_3(), self.get_alpha_4()
     def get_beta_1(self):
         return self.__BBt[0, 0]
     def get_beta_2(self):
         return self.__BBt[0, 1]
     def get_beta_3(self):
         return self.__BBt[1, 1]
+    def get_beta_123(self):
+        return self.get_beta_1(), self.get_beta_2(), self.get_beta_3()
+    
 
     def isModeleOK(self):
         return self.__ModeleOK

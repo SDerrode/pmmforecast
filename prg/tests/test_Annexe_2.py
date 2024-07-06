@@ -11,7 +11,7 @@ sys.path.append(directory.parent.parent)
 from settings.plot_settings import *
 
 #######################################################################
-# Calcul pour l'Annexe 2 du rapport personnel qui accompagne ce projet
+# Calcul pour l'Annexe 2 
 #######################################################################
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 \section{Limite de l'erreur de prédiction d'un \PMM}\label{sec:cinq}
 
-Nous cherchons à calculer la limite, quand $n$ fixé et $k$ tend vers l'infini, de $S=\Varc{\Xnpk}{\Yunn}$. 
+Nous cherchons à calculer la limite, quand $n$ fixé et $k$ tend vers l'infini, de $S=\Varc{\Xnpk}{\Yunn}$.
+
+\todowarn[shadow,inline]{Vérifier l'existence (suite de cauchy) avant de calculer la limite.}
 
 \subsection{Calcul de la limite}
 
@@ -19,6 +21,9 @@ Or $\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}}=\lim_{k \righ
 \begin{equation*}
     \mathbf{U} =  \A \; \mathbf{U} \; \A^t + \BBt.
 \end{equation*}
+
+\todowarn[shadow,inline]{La diagonalisation de $\A$ permet telle le calcul directe ?}
+
 En utilisant les notations de l'éq.~\eqref{eq:ABBt}, après quelques calculs, nous obtenons
 \begin{equation}\label{eq:system}
     \mathbf{\Lambda} \; \psi = \mathbf{\beta},

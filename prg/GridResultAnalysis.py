@@ -73,9 +73,9 @@ class ThAnalysis:
     def findModelsWithl1orl2Zero(self):
         listKeysl1orl2Zero = []
         for k, i in self.dictPickle.items():
-            O, P, Q, delta, l_1, l_2 = i['limFiltragePMM']
+            O, P, Q, delta, l_1, l_2 = i['tupleLimFiltragePMM']
             if abs(l_1)<1E-7 or abs(l_2)<1E-7:
-                listKeysl1orl2Zero.append((k, i['limFiltragePMM']))
+                listKeysl1orl2Zero.append((k, i['tupleLimFiltragePMM']))
         return listKeysl1orl2Zero
     
     def findModelsWithZeroMSEInFiltering(self, seuil):
@@ -108,9 +108,9 @@ class ThAnalysis:
 if __name__ == '__main__':
     
     racine          = ''
-    gridsamples     = 10  # 3, 4, 5, 10, 20
-    nbsamples       = 40 #120 # 80 #120 #80 #80
-    indStartPredict = 41 #30  # 40 #30 #40 #81
+    gridsamples     = 3  # 3, 4, 5, 10, 20
+    nbsamples       = 60 #120 # 80 #120 #80 #80
+    indStartPredict = 30 #30  # 40 #30 #40 #81
     
     aThAnalysis = ThAnalysis(racine, gridsamples, nbsamples, indStartPredict)
 
@@ -165,7 +165,7 @@ if __name__ == '__main__':
     # print('\n######### Modèles with l1 = 0 ou l2 = 0')
     # listKeysl1orl2Zero = aThAnalysis.findModelsWithl1orl2Zero()
 
-    # paramDict = 'limFiltragePMM'
+    # paramDict = 'tupleLimFiltragePMM'
     # listParameter_l1orl2_PMM = aThAnalysis.getListParameter(listKeysl1orl2Zero, paramDict)
     # L=[]
     # for l in listParameter_l1orl2_PMM:

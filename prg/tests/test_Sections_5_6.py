@@ -22,11 +22,8 @@ from settings.parser import EPS
 #########################################################################
 
 def getSolFiltrage(aParam):
-    beta_1  = aParam.get_beta_1()
-    beta_2  = aParam.get_beta_2()
-    beta_3  = aParam.get_beta_3()
-    alpha_1 = aParam.get_alpha_1()
-    alpha_3 = aParam.get_alpha_3()
+    beta_1, beta_2, beta_3             = aParam_PMM.get_beta_123()
+    alpha_1, alpha_2, alpha_3, alpha_4 = aParam_PMM.get_alpha_1234()
 
     O = alpha_3*alpha_3
     P = beta_3*(1-alpha_1*alpha_1)-beta_1*alpha_3*alpha_3+2*beta_2*alpha_1*alpha_3
@@ -49,13 +46,8 @@ def getSolFiltrage(aParam):
 
 def getSolLissage(aParam):
     
-    beta_1  = aParam.get_beta_1()
-    beta_2  = aParam.get_beta_2()
-    beta_3  = aParam.get_beta_3()
-    alpha_1 = aParam.get_alpha_1()
-    alpha_2 = aParam.get_alpha_2()
-    alpha_3 = aParam.get_alpha_3()
-    alpha_4 = aParam.get_alpha_4()
+    beta_1, beta_2, beta_3             = aParam_PMM.get_beta_123()
+    alpha_1, alpha_2, alpha_3, alpha_4 = aParam_PMM.get_alpha_1234()
     # print('A  =', aParam.get_A())
     # print('B  =', aParam.get_B())
     # print('BBt=', aParam.get_BBt())
