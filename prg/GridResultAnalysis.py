@@ -17,6 +17,9 @@ pp = pprint.PrettyPrinter()
 
 from settings.parser import EPS
 
+
+# Ce programme relit les fichiers _lzma/listResultsThX_X_ pour en analyser le contenu.
+
 class ThAnalysis:
     
     def __init__(self, racine, gridsamples, nbsamples, indStartPredict):
@@ -63,6 +66,13 @@ class ThAnalysis:
                 listKeysDetGammaZero.append((k, i['det_GammaPMM']))
         return sorted(listKeysDetGammaZero, key=lambda x: x[1])
 
+    def findModelsWithDetAZero(self):
+        listKeysDetAZero = []
+        for k, i in self.dictPickle.items():
+            if i['det_A_PMM']<10*EPS:
+                listKeysDetAZero.append((k, i['det_A_PMM']))
+        return sorted(listKeysDetAZero, key=lambda x: x[1])
+
     def findModelsWithDetLambdaZero(self):
         listKeysDetLambdaZero = []
         for k, i in self.dictPickle.items():
@@ -73,13 +83,19 @@ class ThAnalysis:
     def findModelsWithl1orl2Zero(self):
         listKeysl1orl2Zero = []
         for k, i in self.dictPickle.items():
-            O, P, Q, delta, l_1, l_2 = i['tupleLimFiltragePMM']
+            O, P, Q, delta, beta_3, alpha_1_2, alpha_3, l_1, l_2 = i['tupleLimFiltragePMM']
             if abs(l_1)<1E-7 or abs(l_2)<1E-7:
                 listKeysl1orl2Zero.append((k, i['tupleLimFiltragePMM']))
         return listKeysl1orl2Zero
     
+    def findModelsWithMSEFiltrageConstante(self):
+        listKeysMSEFiltrageConstante = []
+        for k, i in self.dictPickle.items():
+            if i['Sigma12345Egal'] == True:
+                listKeysMSEFiltrageConstante.append((k, i['Sigma12345Egal']))
+        return listKeysMSEFiltrageConstante
+    
     def findModelsWithZeroMSEInFiltering(self, seuil):
-        
         listKeysZeroMSEInFiltering = []
         for k, i in self.dictPickle.items():
             if i['lastThFilterPMM']<seuil:
@@ -108,28 +124,28 @@ class ThAnalysis:
 if __name__ == '__main__':
     
     racine          = ''
-    gridsamples     = 3  # 3, 4, 5, 10, 20
-    nbsamples       = 60 #120 # 80 #120 #80 #80
-    indStartPredict = 30 #30  # 40 #30 #40 #81
+    gridsamples     = 10  # 3, 4, 5, 10, 20
+    nbsamples       = 20 #120 # 80 #120 #80 #80
+    indStartPredict = 10 #30  # 40 #30 #40 #81
     
     aThAnalysis = ThAnalysis(racine, gridsamples, nbsamples, indStartPredict)
 
     ############## QUESTION #0 : Quels modèles PMM ont la particularité d'avoir det(BBt)=0
-    # print('\n######### Modèles with det(BBt) = 0')
-    # listKeysDetBBtZero = aThAnalysis.findModelsWithDetBBtZero()
+    print('\n######### Modèles with det(BBt) = 0')
+    listKeysDetBBtZero = aThAnalysis.findModelsWithDetBBtZero()
 
-    # paramDict = 'det_BBt_PMM'
-    # listParameter_det_BBt_PMM = aThAnalysis.getListParameter(listKeysDetBBtZero, paramDict)
-    # print('\nlistParameter '+paramDict+'=', listParameter_det_BBt_PMM)
+    paramDict = 'det_BBt_PMM'
+    listParameter_det_BBt_PMM = aThAnalysis.getListParameter(listKeysDetBBtZero, paramDict)
+    print('\nlistParameter '+paramDict+'=', listParameter_det_BBt_PMM)
     
-    # # paramDict = 'det_GammaPMM'
-    # # listParameter_det_GammaPMM = aThAnalysis.getListParameter(listKeysDetBBtZero, paramDict)
-    # # print('\nlistParameter '+paramDict+'=', listParameter_det_GammaPMM)
+    # paramDict = 'det_GammaPMM'
+    # listParameter_det_GammaPMM = aThAnalysis.getListParameter(listKeysDetBBtZero, paramDict)
+    # print('\nlistParameter '+paramDict+'=', listParameter_det_GammaPMM)
     
-    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysDetBBtZero)
-    # print('\nListModelsPMM=', ListModelsPMM)
-    # print('\nlen ListModelsPMM=', len(ListModelsPMM))
-    # input('attente')
+    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysDetBBtZero)
+    print('\nListModelsPMM=', ListModelsPMM)
+    print('\nlen ListModelsPMM=', len(ListModelsPMM))
+    input('attente')
     
     ############## QUESTION #1 : Quels modèles PMM ont la particularité d'avoir det(Gamma)=0
     # print('\n######### Modèles with det(Gamma) = 0')
@@ -148,18 +164,27 @@ if __name__ == '__main__':
     # print('\nlen ListModelsPMM=', len(ListModelsPMM))
     # input('attente')
     
-    # ############## QUESTION #2 : Quels modèles PMM ont la particularité d'avoir det(Lambda)=0
-    print('\n######### Modèles with det(Lambda) = 0')
-    listKeysDetLambdaZero = aThAnalysis.findModelsWithDetLambdaZero()
+    ############# QUESTION #1 : Quels modèles PMM ont la particularité d'avoir det(A)=0
+    print('\n######### Modèles with det(A) = 0')
+    listKeysDetAZero = aThAnalysis.findModelsWithDetAZero()
 
-    paramDict = 'det_LambdaPMM'
-    listParameter_det_Lambda_PMM = aThAnalysis.getListParameter(listKeysDetLambdaZero, paramDict)
-    print('\nlistParameter '+paramDict+'=', listParameter_det_Lambda_PMM)
-    
-    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysDetLambdaZero)
+    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysDetAZero)
     print('\nListModelsPMM=', ListModelsPMM)
     print('\nlen ListModelsPMM=', len(ListModelsPMM))
     input('attente')
+    
+    # ############## QUESTION #2 : Quels modèles PMM ont la particularité d'avoir det(Lambda)=0
+    # print('\n######### Modèles with det(Lambda) = 0')
+    # listKeysDetLambdaZero = aThAnalysis.findModelsWithDetLambdaZero()
+
+    # paramDict = 'det_LambdaPMM'
+    # listParameter_det_Lambda_PMM = aThAnalysis.getListParameter(listKeysDetLambdaZero, paramDict)
+    # print('\nlistParameter '+paramDict+'=', listParameter_det_Lambda_PMM)
+    
+    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysDetLambdaZero)
+    # print('\nListModelsPMM=', ListModelsPMM)
+    # print('\nlen ListModelsPMM=', len(ListModelsPMM))
+    # input('attente')
     
     ############## QUESTION #2bis : Quels modèles PMM ont la particularité d'avoir l1 ou l2 nulle (eq 33)?
     # print('\n######### Modèles with l1 = 0 ou l2 = 0')
@@ -169,10 +194,26 @@ if __name__ == '__main__':
     # listParameter_l1orl2_PMM = aThAnalysis.getListParameter(listKeysl1orl2Zero, paramDict)
     # L=[]
     # for l in listParameter_l1orl2_PMM:
-    #     L.append((round(l[0], 2), round(l[1], 2), round(l[2], 2), round(l[3], 2), round(l[4], 2), round(l[5], 2)))
+    #     L.append((round(l[0], 2), round(l[1], 2), round(l[2], 2), round(l[3], 2), round(l[4], 2), round(l[5], 2), round(l[6], 2), round(l[7], 2), round(l[8], 2)))
     # print('\nlistParameter '+paramDict+'=', listParameter_l1orl2_PMM)
     
     # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysl1orl2Zero)
+    # print('\nListModelsPMM=', ListModelsPMM)
+    # print('\nlen ListModelsPMM=', len(ListModelsPMM))
+    # input('attente')
+    
+    ############## QUESTION #2ter : Quels modèles PMM ont la particularité d'avoir une MSE constante (eq. )?
+    # print('\n######### Modèles with constant Sigma1 == Sigma2')
+    # listKeysMSECste = aThAnalysis.findModelsWithMSEFiltrageConstante()
+
+    # paramDict = 'tupleLimFiltragePMM'
+    # listParameter_MSECste_PMM = aThAnalysis.getListParameter(listKeysMSECste, paramDict)
+    # L=[]
+    # for l in listParameter_MSECste_PMM:
+    #     L.append((round(l[0], 2), round(l[1], 2), round(l[2], 2), round(l[3], 2), round(l[4], 2), round(l[5], 2)))
+    # print('\nlistParameter '+paramDict+'=', listParameter_MSECste_PMM)
+    
+    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysMSECste)
     # print('\nListModelsPMM=', ListModelsPMM)
     # print('\nlen ListModelsPMM=', len(ListModelsPMM))
     # input('attente')
@@ -195,23 +236,23 @@ if __name__ == '__main__':
     # print('\nlen ListModelsPMM=', len(ListModelsPMM))
 
     ############## QUESTION #4 : ANALYSE du PREDICTEUR (lorsque MSE ne tend pas vers 1)
-    print('\n######### Modèles with MSE prediction -> x, x != 1')
-    seuilNotOneMSEInPredicting    = 0.96
-    listKeysNotOneMSEInPredicting = aThAnalysis.findModelsWithNotOneMSEInPredicting(seuilNotOneMSEInPredicting)
+    # print('\n######### Modèles with MSE prediction -> x, x != 1')
+    # seuilNotOneMSEInPredicting    = 0.96
+    # listKeysNotOneMSEInPredicting = aThAnalysis.findModelsWithNotOneMSEInPredicting(seuilNotOneMSEInPredicting)
     
-    paramDict = 'det_BBt_PMM'
-    listParameter_det_BBt_PMM = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
-    sortedIndex = np.argsort(listParameter_det_BBt_PMM)
-    print('sortedIndex=', sortedIndex)
-    listParameter_det_BBt_PMM_sort = [listParameter_det_BBt_PMM[i] for i in sortedIndex]
-    print('\nlistParameter '+paramDict+'=', listParameter_det_BBt_PMM_sort)
+    # paramDict = 'det_BBt_PMM'
+    # listParameter_det_BBt_PMM = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
+    # sortedIndex = np.argsort(listParameter_det_BBt_PMM)
+    # print('sortedIndex=', sortedIndex)
+    # listParameter_det_BBt_PMM_sort = [listParameter_det_BBt_PMM[i] for i in sortedIndex]
+    # print('\nlistParameter '+paramDict+'=', listParameter_det_BBt_PMM_sort)
     
-    paramDict = 'det_GammaPMM'
-    listParameter_det_GammaPMM = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
-    listParameter_det_GammaPMM_sort = [listParameter_det_GammaPMM[i] for i in sortedIndex]
-    print('\nlistParameter '+paramDict+'=', listParameter_det_GammaPMM_sort)
+    # paramDict = 'det_GammaPMM'
+    # listParameter_det_GammaPMM = aThAnalysis.getListParameter(listKeysNotOneMSEInPredicting, paramDict)
+    # listParameter_det_GammaPMM_sort = [listParameter_det_GammaPMM[i] for i in sortedIndex]
+    # print('\nlistParameter '+paramDict+'=', listParameter_det_GammaPMM_sort)
     
-    ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysNotOneMSEInPredicting)
-    ListModelsPMM_sort = [ListModelsPMM[i] for i in sortedIndex]
-    print('ListModelsPMM_sort=', ListModelsPMM_sort)
-    print('len ListModelsPMM_sort=', len(ListModelsPMM_sort))
+    # ListModelsPMM = aThAnalysis.getListModelsPMM(listKeysNotOneMSEInPredicting)
+    # ListModelsPMM_sort = [ListModelsPMM[i] for i in sortedIndex]
+    # print('ListModelsPMM_sort=', ListModelsPMM_sort)
+    # print('len ListModelsPMM_sort=', len(ListModelsPMM_sort))

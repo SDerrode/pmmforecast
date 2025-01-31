@@ -151,12 +151,14 @@ class ThMSE_PMM_Gamma:
         generatorVarFilter = aPMM_Filter_1D.VARfilterg()
         for colonne in range(0, self.__minIndice):
             thMSE_forPMM[colonne], thMSE_forPMM_Snp1[colonne] = next(generatorVarFilter)
-        
+            # print(colonne, thMSE_forPMM[colonne], '    , ', thMSE_forPMM_Snp1[colonne])
+            # input('attente')
+
         ############ Partie Prédiction
         if self.__indStartPredict+1 < self.__nbsamples:
             _, Snp1 = next(generatorVarFilter)
             thMSE_forPMM[self.__indStartPredict+1]      = Snp1[0, 0]
-            thMSE_forPMM_Snp1[self.__indStartPredict+1] = Snp1            
+            thMSE_forPMM_Snp1[self.__indStartPredict+1] = Snp1
             # Prédicteur et générateur de Variance
             aPMM_Predict_1D     = PMM_Predict_1D(self.__paramPMM, self.__paramPMM, self.__paramPMM, self.__nbsamples, self.__indStartPredict)
             generatorVARPredict = aPMM_Predict_1D.VARpredictg(self.__nbsamples-(self.__indStartPredict+1)-1, Snp1)
@@ -191,6 +193,8 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     thMSE_forPMM, thMSE_forPMM_Snp1 = aThMSE_PMM_Gamma.compute_ThMSE_ForPMM()
     diffTh_PMM_HMM = aThMSE_PMM_Gamma.computeInstantMSE(tabGamma_PMM - tabGamma_HMM)
     thMSE_forHMM   = thMSE_forPMM + diffTh_PMM_HMM
+    
+    
 
     # Calcul des caractéristiques de prédiction
     surfThFilter  = np.sum(diffTh_PMM_HMM[0:minIndice])
@@ -286,18 +290,25 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
     dictPickle_oneExp['PMM_VectP_BBt'   ] = PMM_VectP_BBt
     dictPickle_oneExp['PMM_ValP_A'      ] = PMM_ValP_A
     dictPickle_oneExp['PMM_VectP_A'     ] = PMM_VectP_A
-        
+
     dictPickle_oneExp['HMM_ValP_MatCov' ] = HMM_ValP_MatCov
     dictPickle_oneExp['HMM_VectP_MatCov'] = HMM_VectP_MatCov
     dictPickle_oneExp['HMM_ValP_BBt'    ] = HMM_ValP_BBt
     dictPickle_oneExp['HMM_VectP_BBt'   ] = HMM_VectP_BBt
     dictPickle_oneExp['HMM_ValP_A'      ] = HMM_ValP_A
     dictPickle_oneExp['HMM_VectP_A'     ] = HMM_VectP_A
-
+    
+    dictPickle_oneExp['Sigma1EgalSigma2'] = thMSE_forPMM[0]==thMSE_forPMM[1]
+    dictPickle_oneExp['Sigma12345Egal'] = (thMSE_forPMM[0]==thMSE_forPMM[1]) and (thMSE_forPMM[1]==thMSE_forPMM[2]) and (thMSE_forPMM[2]==thMSE_forPMM[3]) and (thMSE_forPMM[3]==thMSE_forPMM[4])
 
     beta_1, beta_2, beta_3             = aParam_PMM.get_beta_123()
     alpha_1, alpha_2, alpha_3, alpha_4 = aParam_PMM.get_alpha_1234()
     
+    # print('thMSE_forPMM=', thMSE_forPMM)
+    # print('alpha_3=', alpha_3)
+    # print('alpha_1**2-1=', alpha_1**2-1)
+    # print('det BBt=', np.linalg.det(aParam_HMM.get_BBt()))
+
     ###################################################################################
     # FILTRAGE
     
@@ -343,7 +354,7 @@ def oneExperiment(aParam_PMM, aParam_HMM, nbsamples, indStartPredict, seuilPredi
         # Sol = sc.linalg.lstsq(Lambda_PMM, BetaVector)[0] # kif-kif
         SolLissage = (Sol[0], Sol[1], Sol[2])
     else:
-        # Règle de Cramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer
+        # Règle de Cramer : https://fr.wikipedia.org/wiki/Règle_de_Cramer@
         # det matrice A_0
         Lambda_PMM_0       = Lambda_PMM.copy()
         Lambda_PMM_0[:, 0] = BetaVector.T
@@ -423,10 +434,14 @@ if __name__ == '__main__':
         # a, b = 0.9, -0.2
         # ListeTupleToConsider = [(a, b, a*b*b, a*b, a*b)]
         # ListeTupleToConsider = [(a, b, a*b*b, a*b-0.2, a*b-0.4)]
+        
+        # a, c, e = 0.6, 0.3, 0.2
+        # b= 0.2
+        # ListeTupleToConsider = [(a, b, c, 0.3, e)]
 
         # Tous les modeles d'une grille 10 dont la MSE de filtrage converge vers 0. 
         # PREDICTION indique que la MSE de prediction ne tend pas vers 1
-        ListeTupleToConsider = [(0.1, 0.9, 0.6000000000000001, 0.30000000000000004, 0.30000000000000004)] # PREDICTION
+        # ListeTupleToConsider = [(0.1, 0.9, 0.6000000000000001, 0.30000000000000004, 0.30000000000000004)] # PREDICTION
         # ListeTupleToConsider = [(0.5, 0.0, 0.5, 0.5, 0.5)]                                                # PREDICTION
         # ListeTupleToConsider = [(0.1, 0.8, 0.9, 0.5, 0.5)]                                                # PREDICTION
         # ListeTupleToConsider = [(0.9, 0.4, 0.9, 0.30000000000000004, 0.30000000000000004)]                # PREDICTION
@@ -441,6 +456,10 @@ if __name__ == '__main__':
         
         # 1 cas particullier
         # ListeTupleToConsider = [(0.8, 0.5, 0.9, 0.7000000000000001, 0.1)] # modele 5 de la table 2
+        
+        # modele
+        # ListeTupleToConsider = [(0.9, 0.5, 0.1, 0.30000000000000004, 0.30000000000000004)]
+        ListeTupleToConsider = [(0.5, 0.8, 0.7000000000000001, 0.7000000000000001, 0.5)] # det A = 0
     
     else:
         
@@ -457,12 +476,12 @@ if __name__ == '__main__':
             # Vérification si le modele est acceptable théoriquement
             aParam_PMM, aParam_HMM = checkTh_PMM_HMM(*tupleparam)
             if aParam_PMM != None:
-                
                 # Vérification si le modele est acceptable numériquement
                 if checkNum_PMM_HMM(aParam_PMM, aParam_HMM) == True:
                     listParamPMM.append((aParam_PMM, aParam_HMM))
-
-        
+            else:
+                print('Parametres non valables : ', tupleparam)
+                exit(1)
         if len(ListeTupleToConsider) == 1:
             strparamValue = aParam_PMM.get_abcde_Str()
     else: # on parallélise

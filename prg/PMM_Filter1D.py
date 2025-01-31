@@ -14,7 +14,7 @@ import numpy  as np
 
 import tools.read_file as    rf
 from   settings.parser import *
-from   tools.plot      import Plots
+# from   tools.plot      import Plots
 from   tools.Param_PMM import Param_PMM, checkTh_PMM_HMM, check_CovMatrix
 from   PMM_Simul1D     import PMM_Simul_1D
 
@@ -42,6 +42,7 @@ class PMM_Filter_1D:
             if n==0: Snp1 = self.paramFilter.get_Gamma0()
             else:    Snp1 = VARfilternp1 * A13A13T + BBt 
             VARfilternp1 = Snp1[0, 0]-Snp1[0, 1]**2/Snp1[1, 1]
+            # print('  ', VARfilternp1, Snp1)
             yield VARfilternp1, Snp1
 
     def filterg(self) -> tuple[float, float, float, float, np.ndarray]:
@@ -143,7 +144,7 @@ if __name__ == '__main__':
     elif len(listParamPMMHMM) == 1:
         strparamPMM = listParamPMMHMM[0][0].get_abcde_Str()
 
-    # tableaux pour les stats et les plot
+    # tableaux pour les stats
     PMM_tabMSEInstantFilter = np.zeros(shape=(nbExp, nbsamples))
     HMM_tabMSEInstantFilter = np.zeros(shape=(nbExp, nbsamples))
     list_PMM_mseFilter = []

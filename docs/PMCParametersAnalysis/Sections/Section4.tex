@@ -54,7 +54,7 @@ avec $\Delta = P^2-4\;O\;Q$.
 \vspace*{0.5cm}\noindent \textbf{Remarque} Il faut noter que le même programme permet de trouver automatiquement la limite pour un \HMM (un \HMM étant un \PMM particulier). Par contre, il ne permet pas de trouver la limite d'un \HMM quand les données ont été simulées par un \PMM. D'après la figure, la valeur se trouverait vers $0.87$.
 \end{comment}
 
-\subsection{Modèles à une ou deux racines nulles}
+\subsection{Modèles à limite nulle}
 
 Ces modèles sont particuliers dans la mesure où leur MSE peut devenir progressivement nulle.
 
@@ -101,3 +101,19 @@ Ces modèles sont particuliers dans la mesure où leur MSE peut devenir progress
     \end{center}
 \end{table}
 
+\subsection{Modèles à MSE constante}
+
+Il s'agit ici de caractériser les modèles qui ont une MSE constante (\ie quelquesoit $n$). Nous cherchons donc les modèles tels que $\Sigma_1 = \Sigma_2$ (et par suite $\forall n, \Sigma_{n}=\Sigma_{n+1}$). 
+
+Après quelques calculs, nous obtenons :
+\begin{equation}\label{eq:ModeleMSEconstante}
+    \Sigma_1^2 \underbrace{\alpha_3^2}_{=O} + \Sigma_1 \underbrace{\left( \beta_3 (1-\alpha_1^2) - \beta_1 \alpha_3^2 + 2 \beta_2 \alpha_1 \alpha_3 \right)}_{=P}  + \underbrace{\beta_2^2-\beta_1 \beta_3}_{=Q} = 0,
+\end{equation}
+Il s'agit de la même équation que l'éq.\eqref{eq:limitefiltrage}. Pour obtenir l'égalité à 0, quelque soit $\Sigma_1$, nous avons donc trois conditions ($O=P=Q=0$):
+\begin{eqnarray*}
+    &\alpha_3  &= 0,\\
+    &\beta_2^2 - \beta_1 \beta_3 &= 0, \\
+    &\beta_3 (1-\alpha_1^2) - \beta_1 \alpha_3^2 + 2 \beta_2 \alpha_1 \alpha_3 &=0
+\end{eqnarray*}
+
+Sur la grille de 10, aucun modèle ne réalise ces 3 conditions simultanément. Par contre, 1721 modèles réalisent l'éq.\eqref{eq:ModeleMSEconstante} (dont $(0.2, 0.5, 0.2, 0.9, 0.1)$).
