@@ -1,0 +1,59 @@
+cff-version: 1.2.0
+title: "pmmforecast — Forecasting with Pairwise Gaussian Markov Models"
+message: >-
+  If you use this software, please cite the conference paper below.
+type: software
+authors:
+  - family-names: Escudier
+    given-names: Marc
+    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
+    email: marc.escudier@telecom-sudparis.eu
+  - family-names: Abdelkefi
+    given-names: Ikram
+    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
+    email: ikram.abdelkefi@telecom-sudparis.eu
+  - family-names: Fernandes
+    given-names: Clément
+    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
+    email: clement.fernandes@telecom-sudparis.eu
+  - family-names: Pieczynski
+    given-names: Wojciech
+    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
+    email: wojciech.pieczynski@telecom-sudparis.eu
+  - family-names: Derrode
+    given-names: Stéphane
+    affiliation: École Centrale de Lyon, LIRIS UMR CNRS 5205
+repository-code: "https://github.com/sderrode/PMMforecast"
+license: AGPL-3.0-or-later
+version: "0.2.0"
+date-released: "2026-05-06"
+keywords:
+  - forecasting
+  - hidden Markov models
+  - pairwise Markov models
+  - Gaussian models
+  - Bayesian filtering
+  - Bayesian prediction
+preferred-citation:
+  type: conference-paper
+  title: "Forecasting with Pairwise Gaussian Markov Models"
+  authors:
+    - family-names: Escudier
+      given-names: Marc
+    - family-names: Abdelkefi
+      given-names: Ikram
+    - family-names: Fernandes
+      given-names: Clément
+    - family-names: Pieczynski
+      given-names: Wojciech
+  collection-title: "8th International Conference on Mathematics and Computers in Sciences and Industry (CMCSI)"
+  conference:
+    name: "IEEE CMCSI 2023"
+    city: Athens
+    country: GR
+    date-start: "2023-10-01"
+  year: 2023
+  publisher:
+    name: IEEE
+  doi: "10.1109/MCSI60294.2023.00009"
+  url: "https://hal.science/hal-04450999v1"

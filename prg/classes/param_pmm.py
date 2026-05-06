@@ -1,0 +1,287 @@
+"""Parameters of a stationary 1D Pairwise Markov Model with zero mean and unit variance.
+
+The model is fully specified by the five-tuple (a, b, c, d, e). The covariance
+matrix of (X_1, Y_1, X_2, Y_2)^T is
+
+    Gamma = [[1, b, a, d],
+             [b, 1, e, c],
+             [a, e, 1, b],
+             [d, c, b, 1]].
+
+The Hidden Markov Model (HMM) corresponds to the special case
+    c = a*b**2,  d = a*b,  e = a*b.
+"""
+
+from __future__ import annotations
+
+import pickle
+import pprint
+import warnings
+
+import numpy as np
+import scipy as sp
+from scipy import linalg as LA
+
+from prg.utils.parser import EPS
+
+_PP = pprint.PrettyPrinter(width=100)
+
+
+def check_cov_matrix(matrix: np.ndarray) -> bool:
+    """Return True if ``matrix`` is a valid (real, positive-definite) covariance matrix."""
+    eig_values, _ = LA.eig(matrix)
+    if not np.all(np.logical_not(np.iscomplex(eig_values))):
+        return False
+    return bool(np.all(eig_values > 0.0))
+
+
+def check_th_pmm_hmm(
+    a: float, b: float, c: float, d: float, e: float,
+) -> tuple["ParamPMM | None", "ParamPMM | None"]:
+    """Return ``(param_pmm, param_hmm)`` if both models are theoretically valid.
+
+    The HMM is built from the same ``(a, b)`` with the constraint
+    ``c = a*b**2``, ``d = a*b``, ``e = a*b``. Returns ``(None, None)`` if either
+    model has an invalid covariance matrix.
+    """
+    param_pmm = ParamPMM(a, b, c, d, e)
+    param_hmm = ParamPMM(a, b, a * b * b, a * b, a * b)
+    if param_pmm.is_valid() and param_hmm.is_valid():
+        return param_pmm, param_hmm
+    return None, None
+
+
+class ParamPMM:
+    """Covariance matrix of a 1D PMM with zero mean and unit variance.
+
+    Parameters ``(a, b, c, d, e)`` are independent covariances; see the module
+    docstring for the matrix layout. The full set of derived quantities
+    (transition matrix ``A``, noise covariance ``BBt``, ``B`` factor, initial
+    law) is computed lazily at construction time.
+    """
+
+    def __init__(self, a: float, b: float, c: float, d: float, e: float) -> None:
+        self._a = a
+        self._b = b
+        self._c = c
+        self._d = d
+        self._e = e
+
+        self._valid = True
+
+        # b = ±1 makes Q_2^{-1} (which divides by 1 - b^2) undefined.
+        if self._b == 1.0 or self._b == -1.0:
+            self._valid = False
+            return
+        # c = ±1 leads to alpha_3 = beta_3 = 0 and the MSE recursion degenerates.
+        if self._c == 1.0 or self._c == -1.0:
+            self._valid = False
+            return
+
+        self._set_gamma()
+        if not self._valid:
+            return
+        self._set_initial_law()
+        self._set_noise_uv()
+        self._set_a_bbt()
+
+    # ------------------------------------------------------------------ getters
+
+    def get_a(self) -> float: return self._a
+    def get_b(self) -> float: return self._b
+    def get_c(self) -> float: return self._c
+    def get_d(self) -> float: return self._d
+    def get_e(self) -> float: return self._e
+
+    def get_gamma(self) -> np.ndarray: return self._gamma
+    def get_a_matrix(self) -> np.ndarray: return self._a_matrix
+    def get_a_row_xy(self) -> np.ndarray: return self._a_matrix[:, 0]
+    def get_a_col_xy(self) -> np.ndarray: return self._a_matrix[:, 0][:, np.newaxis]
+    def get_a_row_uv(self) -> np.ndarray: return self._a_matrix[:, 1]
+    def get_a_col_uv(self) -> np.ndarray: return self._a_matrix[:, 1][:, np.newaxis]
+    def get_b_matrix(self) -> np.ndarray: return self._b_matrix
+    def get_bbt(self) -> np.ndarray: return self._bbt
+    def get_q1(self) -> np.ndarray: return self._q1
+    def get_q2(self) -> np.ndarray: return self._q2
+    def get_mu_0(self) -> np.ndarray: return self._mu_0
+    def get_gamma_0(self) -> np.ndarray: return self._gamma_0
+    def get_mu_noise(self) -> np.ndarray: return self._mu_noise
+    def get_gamma_noise(self) -> np.ndarray: return self._gamma_noise
+
+    def get_alpha_1(self) -> float: return self._a_matrix[0, 0]
+    def get_alpha_2(self) -> float: return self._a_matrix[0, 1]
+    def get_alpha_3(self) -> float: return self._a_matrix[1, 0]
+    def get_alpha_4(self) -> float: return self._a_matrix[1, 1]
+
+    def get_alpha_1234(self) -> tuple[float, float, float, float]:
+        return self.get_alpha_1(), self.get_alpha_2(), self.get_alpha_3(), self.get_alpha_4()
+
+    def get_beta_1(self) -> float: return self._bbt[0, 0]
+    def get_beta_2(self) -> float: return self._bbt[0, 1]
+    def get_beta_3(self) -> float: return self._bbt[1, 1]
+
+    def get_beta_123(self) -> tuple[float, float, float]:
+        return self.get_beta_1(), self.get_beta_2(), self.get_beta_3()
+
+    # ------------------------------------------------------------------ predicates
+
+    def is_valid(self) -> bool:
+        return self._valid
+
+    def is_hmm(self) -> bool:
+        return (
+            self._c == self._a * self._b * self._b
+            and self._d == self._a * self._b
+            and self._e == self._a * self._b
+        )
+
+    # ------------------------------------------------------------------ string helpers
+
+    def get_abcde(self) -> tuple[float, float, float, float, float]:
+        return self._a, self._b, self._c, self._d, self._e
+
+    def get_abcde_str(self) -> str:
+        return (
+            f"a={round(self._a, 2)}, b={round(self._b, 2)}, "
+            f"c={round(self._c, 2)}, d={round(self._d, 2)}, e={round(self._e, 2)}"
+        )
+
+    def get_abcde_str_full(self) -> str:
+        return f"a={self._a}, b={self._b}, c={self._c}, d={self._d}, e={self._e}"
+
+    def __repr__(self) -> str:
+        return (
+            "Gamma = " + _PP.pformat(self._gamma)
+            + "\nA = " + _PP.pformat(self._a_matrix)
+            + "\nBBt = " + _PP.pformat(self._bbt)
+        )
+
+    # ------------------------------------------------------------------ generators
+
+    def power_a_generator(self, n: int):
+        """Yield A, A^2, ..., A^n."""
+        a_matrix = self._a_matrix.copy()
+        yield a_matrix
+        for _ in range(1, n):
+            a_matrix = a_matrix.dot(self._a_matrix)
+            yield a_matrix
+
+    # ------------------------------------------------------------------ internals
+
+    def _set_gamma(self) -> None:
+        self._gamma = np.array(
+            [
+                [1.0, self._b, self._a, self._d],
+                [self._b, 1.0, self._e, self._c],
+                [self._a, self._e, 1.0, self._b],
+                [self._d, self._c, self._b, 1.0],
+            ]
+        )
+        self._valid = check_cov_matrix(self._gamma)
+        self._q1 = self._gamma[0:2, 0:2]
+        self._q2 = self._gamma[2:4, 0:2]
+
+    def _set_initial_law(self) -> None:
+        self._mu_0 = np.array([0.0, 0.0])
+        self._gamma_0 = np.array([[1.0, self._b], [self._b, 1.0]])
+
+    def _set_noise_uv(self) -> None:
+        self._mu_noise = np.array([0.0, 0.0])
+        self._gamma_noise = np.array([[1.0, 0.0], [0.0, 1.0]])
+
+    def _set_a_bbt(self) -> None:
+        if not self._valid:
+            return
+
+        # Transition matrix A = Q_2 * Q_1^{-1}.
+        # Catch only numerical warnings (RuntimeWarning / LinAlgWarning); leave
+        # DeprecationWarning untouched so library upgrades do not invalidate
+        # otherwise valid models.
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings("error", category=RuntimeWarning)
+                warnings.filterwarnings("error", category=sp.linalg.LinAlgWarning)
+                self._a_matrix = self._q2.dot(sp.linalg.inv(self._q1, check_finite=True))
+        except (LA.LinAlgError, RuntimeWarning, sp.linalg.LinAlgWarning):
+            self._valid = False
+            return
+
+        # Noise covariance BBt = Q_1 - A Q_2^T.
+        self._bbt = self._q1 - self._a_matrix.dot(np.transpose(self._q2))
+        self._valid = check_cov_matrix(self._bbt)
+        if not self._valid:
+            return
+
+        # Square-root factor B such that B B^T = BBt.
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings("error", category=RuntimeWarning)
+                warnings.filterwarnings("error", category=sp.linalg.LinAlgWarning)
+                result = sp.linalg.sqrtm(self._bbt, disp=False)
+            # SciPy returns (B, err) when ``disp=False``; on newer versions it
+            # may return just ``B``. Handle both shapes.
+            if isinstance(result, tuple):
+                self._b_matrix, err = result
+                if err > EPS:
+                    self._valid = False
+                    return
+            else:
+                self._b_matrix = result
+        except (RuntimeWarning, sp.linalg.LinAlgWarning):
+            self._valid = False
+            return
+
+
+class ParamPMMGenerator:
+    """Generator yielding a sequence of ``ParamPMM`` instances.
+
+    Three sources are supported:
+
+    * ``param=(a, b, c, d, e)`` — yields a single model.
+    * ``param_set_number=k`` — yields one of the hardcoded reference tuples.
+    * ``filename="path.pkl"`` — yields one model per tuple in
+      ``pickle.load(filename)['ListeTupleOK']``.
+    """
+
+    _PRESETS = {
+        0: lambda: (0.9, -0.2, 0.9 * (-0.2) ** 2, 0.9 * -0.2, 0.9 * -0.2 - 0.4),
+        1: lambda: (0.9, -0.2, 0.9 * (-0.2) ** 2, 0.9 * -0.2 - 0.2, 0.9 * -0.2 - 0.4),
+    }
+
+    def __init__(
+        self,
+        filename: str | None = None,
+        param: tuple = (None, None, None, None, None),
+        param_set_number: int | None = None,
+    ) -> None:
+        self.filename = filename
+        self.param = param
+        self.param_set_number = param_set_number
+
+    def get_n_models(self) -> int:
+        if self.param != (None, None, None, None, None):
+            return 1
+        if self.param_set_number is not None:
+            return 1
+        if self.filename is not None:
+            with open(self.filename, "rb") as f:
+                payload = pickle.load(f)
+            return len(payload["ListeTupleOK"])
+        return 0
+
+    def iter_params(self):
+        if self.param != (None, None, None, None, None):
+            yield ParamPMM(*self.param)
+            return
+        if self.param_set_number is not None:
+            preset = self._PRESETS.get(self.param_set_number)
+            if preset is None:
+                raise KeyError(f"Unknown preset number: {self.param_set_number!r}")
+            yield ParamPMM(*preset())
+            return
+        if self.filename is not None:
+            with open(self.filename, "rb") as f:
+                payload = pickle.load(f)
+            for tup in payload["ListeTupleOK"]:
+                yield ParamPMM(*tup)
+            return

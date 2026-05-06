@@ -1,0 +1,11 @@
+# Core dependencies (see pyproject.toml for version constraints)
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+pandas>=2.0
+tqdm>=4.65
+
+# Development / testing (optional)
+pytest>=7.0
+pytest-cov>=4.0
+ruff>=0.5

@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+---
+
+## [0.2.0] - 2026-05-06
+
+Initial public release. The repository implements the algorithms from:
+
+> Marc Escudier, Ikram Abdelkefi, Clément Fernandes, Wojciech Pieczynski.
+> **Forecasting with Pairwise Gaussian Markov Models**.
+> 8th IEEE Int. Conf. on Mathematics and Computers in Sciences and Industry
+> (CMCSI 23), Oct. 2023, Athens, Greece. DOI 10.1109/MCSI60294.2023.00009.
+
+### Added
+
+- **AGPL-3.0 license** (`LICENSE`) and **paper citation** (`CITATION.cff`).
+- **Python package layout** (`prg/`) installable via `pip install .`:
+  - `prg/classes/` — modelling and inference classes:
+    `ParamPMM`, `ParamPMMGenerator`, `PMMSimulator1D`, `PMMFilter1D`,
+    `PMMPredictor1D`, `TheoreticalMSE`, `GridAnalysis`.
+  - `prg/utils/` — `parser`, `plot`, `plot_settings`, `io`.
+  - `prg/run_simulator.py`, `prg/run_filter.py`, `prg/run_predictor.py`,
+    `prg/run_theoretical_error.py`, `prg/run_grid_analysis.py` —
+    CLI entry points wired through `[project.scripts]` in `pyproject.toml`
+    (`pmmforecast-simulate`, `pmmforecast-filter`, `pmmforecast-predict`,
+    `pmmforecast-therror`, `pmmforecast-grid`).
+- **`pyproject.toml`** (hatchling build backend, ruff lint config, AGPL-3.0).
+- **`requirements.txt`** with version floors.
+- **`README.md`** with installation, quick start, programs description,
+  paper reproducibility section and citation block.
+- **`update_readme_structure.sh`** — regenerates the auto folder-tree section
+  in `README.md` between the `<!-- PROJECT_STRUCTURE_START -->`
+  and `<!-- PROJECT_STRUCTURE_END -->` markers.
+- **`archive/legacy_scripts/`** — frozen French analysis scripts from the
+  pre-package era (`commandes.sh`, `test_Annexe_2.py`, `test_Section_42.py`,
+  `test_Sections_5_6.py`, `testSymb_Section_5.py`, `test.py`); kept for
+  reference, no longer wired to the public API.
+
+### Changed
+
+- **All identifiers, docstrings and comments translated to English.**
+  Class names follow PascalCase (`PMMSimulator1D`); methods and variables
+  follow snake_case (`simulate_generator`, `n_samples`, `start_predict_index`).
+- Old French-named modules (`PMM_Simul1D.py`, `PMM_Filter1D.py`,
+  `PMM_Predict1D.py`, `PMM_ThMSEError.py`, `GridResultAnalysis.py`,
+  `tools/`, `settings/`) reorganised into `classes/` + `utils/` and replaced
+  by thin CLI shims under `run_*.py`.
+- `.gitignore` extended with `data/`, `lzma/`, `dist/`, `build/`,
+  `*.egg-info/`, `.pytest_cache/`, `.ruff_cache/`.
+- GitHub homepage set to <https://github.com/sderrode/PMMforecast>.
+
+### Fixed
+
+- **`ParamPMM` rejected every model on recent SciPy releases.** The original
+  `__set_A_BBt` relied on `warnings.filterwarnings('error')` at import time,
+  which turned SciPy's `disp=False` deprecation notice into a fatal exception
+  inside `sp.linalg.sqrtm` and propagated as `is_valid() == False`. The new
+  `_set_a_bbt` only escalates `RuntimeWarning` and `LinAlgWarning` to errors;
+  it tolerates SciPy's tuple/scalar return shape variants.

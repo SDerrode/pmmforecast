@@ -1,0 +1,121 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pmmforecast"
+version = "0.2.0"
+description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Marc Escudier",     email = "marc.escudier@telecom-sudparis.eu" },
+    { name = "Ikram Abdelkefi",   email = "ikram.abdelkefi@telecom-sudparis.eu" },
+    { name = "Clément Fernandes", email = "clement.fernandes@telecom-sudparis.eu" },
+    { name = "Wojciech Pieczynski", email = "wojciech.pieczynski@telecom-sudparis.eu" },
+]
+maintainers = [
+    { name = "Stéphane Derrode" },
+]
+keywords = [
+    "forecasting",
+    "hidden markov models",
+    "pairwise markov models",
+    "gaussian models",
+    "bayesian filtering",
+    "bayesian prediction",
+    "state-space models",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "pandas>=2.0",
+    "tqdm>=4.65",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+pmmforecast-simulate = "prg.run_simulator:main"
+pmmforecast-filter   = "prg.run_filter:main"
+pmmforecast-predict  = "prg.run_predictor:main"
+pmmforecast-therror  = "prg.run_theoretical_error:main"
+pmmforecast-grid     = "prg.run_grid_analysis:main"
+
+[project.urls]
+Homepage   = "https://github.com/sderrode/PMMforecast"
+Repository = "https://github.com/sderrode/PMMforecast"
+Paper      = "https://hal.science/hal-04450999v1"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "W",      # pycodestyle warnings
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "SIM",    # flake8-simplify
+    "PTH",    # flake8-use-pathlib
+    "RUF",    # ruff-specific
+    "NPY",    # numpy-specific
+    "ICN",    # import conventions
+    "RET",    # return-related
+    "C4",     # comprehensions
+]
+ignore = [
+    "E402",     # imports not at top — intentional in some scripts
+    "E501",     # line too long — handled by formatter, math expressions tolerated
+    "RUF001",   # ambiguous unicode in strings — math symbols intentional
+    "RUF002",   # idem in docstrings
+    "RUF003",   # idem in comments
+    "B008",     # function call in default arg — common with np.array
+    "SIM108",   # ternary if/else — not always more readable
+]
+
+[tool.ruff.lint.per-file-ignores]
+"prg/run_*.py" = ["PLR0915"]      # CLI scripts have intentionally long mains
+"archive/**/*.py" = ["B011"]      # archived French analysis scripts (frozen)
+
+[tool.hatch.build.targets.wheel]
+packages = ["prg"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "prg/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "pyproject.toml",
+]
+exclude = [
+    "data/",
+    "lzma/",
+    "archive/",
+    ".claude/",
+    "docs/Slides/",
+    "docs/PMCParametersAnalysis/",
+]
