@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`notebooks/tutorial_02_filter_asymptote.ipynb`** — paper Section 5.1
+  walkthrough: extract $(O, P, Q)$ from a PMM, solve the quadratic for
+  $\ell_1, \ell_2$, and compare with the deterministic recursion and a
+  Monte-Carlo estimator for both PMM and HMM.
+- **GitHub remote** at <https://github.com/SDerrode/pmmforecast> (initial push
+  on 2026-05-06; default branch `main`). CI workflow now exercised on every
+  push.
+
 ---
 
 ## [0.3.0] - 2026-05-06

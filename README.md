@@ -90,6 +90,7 @@ pmmforecast-grid     --grid-samples 10 --n-samples 20 --start-predict-index 10
 | # | Notebook | Description |
 |---|----------|-------------|
 | 01 | [`tutorial_01_pmm_vs_hmm.ipynb`](notebooks/tutorial_01_pmm_vs_hmm.ipynb) | End-to-end walkthrough: simulate a PMM, filter under PMM and HMM hypotheses, forecast, and overlay the closed-form theoretical MSE on the empirical estimate. |
+| 02 | [`tutorial_02_filter_asymptote.ipynb`](notebooks/tutorial_02_filter_asymptote.ipynb) | Paper Section 5.1 — closed-form filter MSE asymptote: extract $(O, P, Q)$, solve the quadratic for $\ell_1, \ell_2$, and compare with the deterministic and Monte-Carlo recursions for both PMM and HMM. |
 
 ---
 
@@ -193,7 +194,8 @@ CI on every push and PR runs ruff lint + pytest matrix on Python 3.10 / 3.11 /
 │   ├── matrixcookbook.pdf
 │   └── mcsi2023.pdf
 ├── notebooks/
-│   └── tutorial_01_pmm_vs_hmm.ipynb
+│   ├── tutorial_01_pmm_vs_hmm.ipynb
+│   └── tutorial_02_filter_asymptote.ipynb
 ├── prg/
 │   ├── classes/
 │   │   ├── __init__.py
