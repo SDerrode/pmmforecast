@@ -8,8 +8,7 @@ HMM models, and the analytic prediction MSE.
 from __future__ import annotations
 
 import math
-import os
-from glob import glob
+from pathlib import Path
 
 import numpy as np
 import scipy as sp
@@ -215,11 +214,9 @@ def run_one_experiment(
     last_th_predict_hmm = th_mse_hmm[-1]
 
     # Compare with prior numerical estimates if available.
-    numpy_dir = os.path.join(data_dir, "Numpy")
-    files_glob = os.path.join(
-        numpy_dir, f"NumInstantDiffMSE_FilterPredict_*_{start_predict_index}_*.npy"
-    )
-    files = sorted(glob(files_glob))
+    numpy_dir = Path(data_dir) / "Numpy"
+    glob_pattern = f"NumInstantDiffMSE_FilterPredict_*_{start_predict_index}_*.npy"
+    files = sorted(str(p) for p in numpy_dir.glob(glob_pattern))
 
     plotter.plot_instant_th_mse(
         "ThInstantMSE_PMM",

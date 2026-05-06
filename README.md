@@ -20,8 +20,10 @@ them against the corresponding Hidden Markov Model (HMM) baseline.
 
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Tutorials](#tutorials)
 - [Programs](#programs)
 - [Reproducing the Paper](#reproducing-the-paper)
+- [Tests](#tests)
 - [Folders Structure](#folders-structure)
 - [Citation](#citation)
 - [License](#license)
@@ -83,6 +85,14 @@ pmmforecast-grid     --grid-samples 10 --n-samples 20 --start-predict-index 10
 
 ---
 
+## Tutorials
+
+| # | Notebook | Description |
+|---|----------|-------------|
+| 01 | [`tutorial_01_pmm_vs_hmm.ipynb`](notebooks/tutorial_01_pmm_vs_hmm.ipynb) | End-to-end walkthrough: simulate a PMM, filter under PMM and HMM hypotheses, forecast, and overlay the closed-form theoretical MSE on the empirical estimate. |
+
+---
+
 ## Programs
 
 | CLI                       | Module                          | Purpose |
@@ -132,6 +142,24 @@ LZMA-compressed grid results under `lzma/`.
 
 ---
 
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest prg/tests/ -v
+```
+
+The 44 test cases cover the `ParamPMM` validity rules, the simulator's seed
+reproducibility, both filter and predictor MSE invariants, the `TheoreticalMSE`
+recursion (matched against a Monte-Carlo estimator within statistical bounds),
+and a subprocess smoke test on every CLI entry point.
+
+CI on every push and PR runs ruff lint + pytest matrix on Python 3.10 / 3.11 /
+3.12 + a `python -m build` wheel/sdist build (see
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+---
+
 ## Folders Structure
 
 <!-- PROJECT_STRUCTURE_START -->
@@ -164,6 +192,8 @@ LZMA-compressed grid results under `lzma/`.
 │   ├── Stochastic_process.pdf
 │   ├── matrixcookbook.pdf
 │   └── mcsi2023.pdf
+├── notebooks/
+│   └── tutorial_01_pmm_vs_hmm.ipynb
 ├── prg/
 │   ├── classes/
 │   │   ├── __init__.py
@@ -173,6 +203,15 @@ LZMA-compressed grid results under `lzma/`.
 │   │   ├── pmm_predictor.py
 │   │   ├── pmm_simulator.py
 │   │   └── pmm_theoretical.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── conftest.py
+│   │   ├── test_cli.py
+│   │   ├── test_param_pmm.py
+│   │   ├── test_pmm_filter.py
+│   │   ├── test_pmm_predictor.py
+│   │   ├── test_pmm_simulator.py
+│   │   └── test_pmm_theoretical.py
 │   ├── utils/
 │   │   ├── __init__.py
 │   │   ├── io.py
@@ -185,6 +224,9 @@ LZMA-compressed grid results under `lzma/`.
 │   ├── run_predictor.py
 │   ├── run_simulator.py
 │   └── run_theoretical_error.py
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── .gitignore
 ├── CHANGELOG.md
 ├── CITATION.cff

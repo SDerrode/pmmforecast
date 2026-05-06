@@ -17,6 +17,8 @@ from __future__ import annotations
 import pickle
 import pprint
 import warnings
+from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import scipy as sp
@@ -37,7 +39,7 @@ def check_cov_matrix(matrix: np.ndarray) -> bool:
 
 def check_th_pmm_hmm(
     a: float, b: float, c: float, d: float, e: float,
-) -> tuple["ParamPMM | None", "ParamPMM | None"]:
+) -> tuple[ParamPMM | None, ParamPMM | None]:
     """Return ``(param_pmm, param_hmm)`` if both models are theoretically valid.
 
     The HMM is built from the same ``(a, b)`` with the constraint
@@ -243,7 +245,7 @@ class ParamPMMGenerator:
       ``pickle.load(filename)['ListeTupleOK']``.
     """
 
-    _PRESETS = {
+    _PRESETS: ClassVar[dict] = {
         0: lambda: (0.9, -0.2, 0.9 * (-0.2) ** 2, 0.9 * -0.2, 0.9 * -0.2 - 0.4),
         1: lambda: (0.9, -0.2, 0.9 * (-0.2) ** 2, 0.9 * -0.2 - 0.2, 0.9 * -0.2 - 0.4),
     }
@@ -264,7 +266,7 @@ class ParamPMMGenerator:
         if self.param_set_number is not None:
             return 1
         if self.filename is not None:
-            with open(self.filename, "rb") as f:
+            with Path(self.filename).open("rb") as f:
                 payload = pickle.load(f)
             return len(payload["ListeTupleOK"])
         return 0
@@ -280,7 +282,7 @@ class ParamPMMGenerator:
             yield ParamPMM(*preset())
             return
         if self.filename is not None:
-            with open(self.filename, "rb") as f:
+            with Path(self.filename).open("rb") as f:
                 payload = pickle.load(f)
             for tup in payload["ListeTupleOK"]:
                 yield ParamPMM(*tup)

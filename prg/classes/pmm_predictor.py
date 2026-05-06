@@ -5,7 +5,7 @@ Filters until ``start_predict_index`` then forecasts until ``n_samples``.
 
 from __future__ import annotations
 
-from typing import Iterator
+from collections.abc import Iterator
 
 import numpy as np
 
@@ -21,7 +21,7 @@ def check_num_pmm_hmm(
     try:
         run_one_experiment(pmm_params, hmm_params, n_samples=n_samples,
                            start_predict_index=start_predict_index)
-    except Exception:  # noqa: BLE001 — research script, swallow numeric explosions
+    except Exception:
         print(f"Model {pmm_params.get_abcde_str_full()} raised an exception (numeric)")
         return False
     return True

@@ -40,22 +40,21 @@ def main() -> None:
     pmm_params = accepted[0][0]
     means_x: list[float] = []
     means_y: list[float] = []
-    with tqdm(total=args.n_exp) as pbar:
-        with concurrent.futures.ProcessPoolExecutor() as executor:
-            futures = {
-                executor.submit(_run_one, pmm_params, args.n_samples): exp_id
-                for exp_id in range(args.n_exp)
-            }
-            for fut in concurrent.futures.as_completed(futures):
-                exp_id = futures[fut]
-                try:
-                    mean = fut.result()
-                except Exception as exc:  # noqa: BLE001
-                    print(f"Experiment {exp_id} raised: {exc}")
-                else:
-                    means_x.append(mean[0])
-                    means_y.append(mean[1])
-                pbar.update(1)
+    with tqdm(total=args.n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
+        futures = {
+            executor.submit(_run_one, pmm_params, args.n_samples): exp_id
+            for exp_id in range(args.n_exp)
+        }
+        for fut in concurrent.futures.as_completed(futures):
+            exp_id = futures[fut]
+            try:
+                mean = fut.result()
+            except Exception as exc:
+                print(f"Experiment {exp_id} raised: {exc}")
+            else:
+                means_x.append(mean[0])
+                means_y.append(mean[1])
+            pbar.update(1)
 
     print("mean E[X] =", np.mean(means_x))
     print("mean E[Y] =", np.mean(means_y))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import os
+from pathlib import Path
 
 import numpy as np
 from tqdm import tqdm
@@ -27,10 +28,8 @@ def main() -> None:
     plot = args.plot
     with_2sigma = args.with_2sigma
     n_exp = args.n_exp
-    verbose = args.verbose
 
     if n_exp > 3:
-        verbose = 0
         plot = False
     if n_samples < 1:
         print("--n-samples must be >= 1; aborting.")
@@ -76,29 +75,28 @@ def main() -> None:
     pmm_mse_predict: list[float] = []
     hmm_mse_predict: list[float] = []
 
-    with tqdm(total=n_exp) as pbar:
-        with concurrent.futures.ProcessPoolExecutor() as executor:
-            futures = {
-                executor.submit(
-                    run_one_experiment, *accepted[0],
-                    n_samples, start_predict_index, exp_id, plotter,
-                ): exp_id
-                for exp_id in range(n_exp)
-            }
-            for fut in concurrent.futures.as_completed(futures):
-                exp_id = futures[fut]
-                try:
-                    result = fut.result()
-                except Exception as exc:  # noqa: BLE001
-                    print(f"Experiment {exp_id} raised: {exc}")
-                else:
-                    pmm_mse_predict.append(result[0])
-                    pmm_mse_x[exp_id, :] = result[1]
-                    pmm_mse_y[exp_id, :] = result[2]
-                    hmm_mse_predict.append(result[3])
-                    hmm_mse_x[exp_id, :] = result[4]
-                    hmm_mse_y[exp_id, :] = result[5]
-                pbar.update(1)
+    with tqdm(total=n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
+        futures = {
+            executor.submit(
+                run_one_experiment, *accepted[0],
+                n_samples, start_predict_index, exp_id, plotter,
+            ): exp_id
+            for exp_id in range(n_exp)
+        }
+        for fut in concurrent.futures.as_completed(futures):
+            exp_id = futures[fut]
+            try:
+                result = fut.result()
+            except Exception as exc:
+                print(f"Experiment {exp_id} raised: {exc}")
+            else:
+                pmm_mse_predict.append(result[0])
+                pmm_mse_x[exp_id, :] = result[1]
+                pmm_mse_y[exp_id, :] = result[2]
+                hmm_mse_predict.append(result[3])
+                hmm_mse_x[exp_id, :] = result[4]
+                hmm_mse_y[exp_id, :] = result[5]
+            pbar.update(1)
 
     if len(pmm_mse_predict) > 1:
         if start_predict_index + 1 < n_samples:
@@ -130,11 +128,10 @@ def main() -> None:
         )
         plotter.plot_instant_diff_num_mse("NumInstantDiffMSE_FilterPredict", diff_num)
 
-        filename = os.path.join(
-            numpy_dir,
-            f"NumInstantDiffMSE_FilterPredict_{n_samples}_{start_predict_index}_{n_exp}.npy",
+        filename = Path(numpy_dir) / (
+            f"NumInstantDiffMSE_FilterPredict_{n_samples}_{start_predict_index}_{n_exp}.npy"
         )
-        with open(filename, "wb") as f:
+        with filename.open("wb") as f:
             np.savez(
                 f,
                 PMM_tabMeanMSEInstantFilterPredict_X=pmm_mean_x,

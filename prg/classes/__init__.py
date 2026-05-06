@@ -9,11 +9,11 @@ from prg.classes.pmm_theoretical import TheoreticalMSE
 
 __all__ = [
     "GridAnalysis",
-    "ParamPMM",
-    "ParamPMMGenerator",
     "PMMFilter1D",
     "PMMPredictor1D",
     "PMMSimulator1D",
+    "ParamPMM",
+    "ParamPMMGenerator",
     "TheoreticalMSE",
     "check_cov_matrix",
     "check_th_pmm_hmm",

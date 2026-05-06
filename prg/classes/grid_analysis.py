@@ -8,8 +8,8 @@ and exposes filters by determinant, MSE asymptote, etc.
 from __future__ import annotations
 
 import lzma
-import os
 import pickle
+from pathlib import Path
 
 from prg.utils.parser import EPS
 
@@ -23,9 +23,10 @@ class GridAnalysis:
         self.root = root
         self.grid_samples = grid_samples
 
-        lzma_dir = os.path.normpath(os.path.join(root, "lzma"))
-        filename = os.path.join(
-            lzma_dir, f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
+        lzma_dir = (Path(root) / "lzma").resolve()
+        filename = (
+            lzma_dir
+            / f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
         )
         with lzma.open(filename, "rb") as handle:
             self._results: dict = pickle.load(handle)

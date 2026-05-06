@@ -42,24 +42,23 @@ def main() -> None:
     pmm_mse_means: list[float] = []
     hmm_mse_means: list[float] = []
 
-    with tqdm(total=n_exp) as pbar:
-        with concurrent.futures.ProcessPoolExecutor() as executor:
-            futures = {
-                executor.submit(run_one_experiment, *accepted[0], n_samples): exp_id
-                for exp_id in range(n_exp)
-            }
-            for fut in concurrent.futures.as_completed(futures):
-                exp_id = futures[fut]
-                try:
-                    pmm_mse, hmm_mse = fut.result()
-                except Exception as exc:  # noqa: BLE001
-                    print(f"Experiment {exp_id} raised: {exc}")
-                else:
-                    pmm_mse_means.append(pmm_mse.mean())
-                    pmm_mse_inst[exp_id, :] = pmm_mse
-                    hmm_mse_means.append(hmm_mse.mean())
-                    hmm_mse_inst[exp_id, :] = hmm_mse
-                pbar.update(1)
+    with tqdm(total=n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
+        futures = {
+            executor.submit(run_one_experiment, *accepted[0], n_samples): exp_id
+            for exp_id in range(n_exp)
+        }
+        for fut in concurrent.futures.as_completed(futures):
+            exp_id = futures[fut]
+            try:
+                pmm_mse, hmm_mse = fut.result()
+            except Exception as exc:
+                print(f"Experiment {exp_id} raised: {exc}")
+            else:
+                pmm_mse_means.append(pmm_mse.mean())
+                pmm_mse_inst[exp_id, :] = pmm_mse
+                hmm_mse_means.append(hmm_mse.mean())
+                hmm_mse_inst[exp_id, :] = hmm_mse
+            pbar.update(1)
 
     print("mean HMM filter MSE =", round(np.mean(hmm_mse_means), 3))
     print("mean PMM filter MSE =", round(np.mean(pmm_mse_means), 3))

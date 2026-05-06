@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import os
 import warnings
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -53,7 +53,7 @@ class PlotManager:
             text,
             xy=((min(self.start_predict_index, n_samples)) - 1, 0.0),
             xycoords="data", ha="right", color=COLOR_CYCLE[2],
-            bbox=dict(boxstyle="square", fc=COLOR_CYCLE[2], alpha=0.1, ec="k", lw=1),
+            bbox={"boxstyle": "square", "fc": COLOR_CYCLE[2], "alpha": 0.1, "ec": "k", "lw": 1},
         )
 
         if self.start_predict_index + 1 <= n_samples:
@@ -68,7 +68,7 @@ class PlotManager:
                 text,
                 xy=((min(self.start_predict_index, n_samples)) + 1, 0.0),
                 xycoords="data", ha="left", color=COLOR_CYCLE[3],
-                bbox=dict(boxstyle="square", fc=COLOR_CYCLE[3], alpha=0.1, ec="k", lw=1),
+                bbox={"boxstyle": "square", "fc": COLOR_CYCLE[3], "alpha": 0.1, "ec": "k", "lw": 1},
             )
 
     def _draw_numerical(
@@ -77,8 +77,9 @@ class PlotManager:
     ) -> float:
         max_num = 0.0
         for filename in files:
-            n_exp = int(os.path.splitext(filename)[0].split("_")[-1])
-            with open(filename, "rb") as f:
+            path = Path(filename)
+            n_exp = int(path.stem.split("_")[-1])
+            with path.open("rb") as f:
                 npz = np.load(f)
                 mean_numerical = npz[mean_key]
                 std_numerical = npz[std_key] if std_key is not None else None
@@ -101,7 +102,7 @@ class PlotManager:
 
     def _open_figure(self, n_samples: int):
         trange = range(0, n_samples)
-        fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=FACECOLOR)
+        _fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=FACECOLOR)
         ax.set_xlim([trange[0], trange[-1]])
         return n_samples, trange, ax
 
@@ -145,8 +146,8 @@ class PlotManager:
             "Theoretical MSE for " + tag.split("_")[1]
             + "\nComparison with numerical estimation"
         )
-        full_path = os.path.join(
-            self.plot_dir, tag + f"_{n_samples}_{self.start_predict_index}.png",
+        full_path = str(
+            Path(self.plot_dir) / f"{tag}_{n_samples}_{self.start_predict_index}.png"
         )
         self._close_figure(ax, title, full_path)
 
@@ -166,8 +167,8 @@ class PlotManager:
             r" Y_1^n\right. \right]\right|\right|^2\right]$"
             "\nComparison with numerical estimation"
         )
-        full_path = os.path.join(
-            self.plot_dir, tag + f"_{n_samples}_{self.start_predict_index}.png",
+        full_path = str(
+            Path(self.plot_dir) / f"{tag}_{n_samples}_{self.start_predict_index}.png"
         )
         self._close_figure(ax, title, full_path)
 
@@ -181,9 +182,9 @@ class PlotManager:
         )
         self._plot_k0_line(ax, trange, n_samples)
         title = "Empirical MSE difference between PMM and HMM"
-        full_path = os.path.join(
-            self.plot_dir,
-            tag + f"_{n_samples}_{self.start_predict_index}_{self.n_exp}.png",
+        full_path = str(
+            Path(self.plot_dir)
+            / f"{tag}_{n_samples}_{self.start_predict_index}_{self.n_exp}.png"
         )
         self._close_figure(ax, title, full_path)
 
@@ -223,9 +224,9 @@ class PlotManager:
 
         self._plot_k0_line(ax, trange, n_samples)
         title = f"Mean instantaneous MSE — n_exp={self.n_exp}"
-        full_path = os.path.join(
-            self.plot_dir,
-            tag + f"_{n_samples}_{self.start_predict_index}_{self.n_exp}.png",
+        full_path = str(
+            Path(self.plot_dir)
+            / f"{tag}_{n_samples}_{self.start_predict_index}_{self.n_exp}.png"
         )
         self._close_figure(ax, title, full_path)
 
@@ -270,7 +271,7 @@ class PlotManager:
             ax.annotate(
                 text, xy=(0.9, 0.1), xycoords="axes fraction",
                 ha="center", color="#33FF42",
-                bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1),
+                bbox={"boxstyle": "square", "fc": "#5A5B5B", "ec": "#33FF42", "lw": 1},
             )
 
         if self.start_predict_index <= trange[-1]:
@@ -284,7 +285,7 @@ class PlotManager:
             ax.annotate(
                 text, xy=(0.9, 1.0), xycoords="axes fraction",
                 ha="center", color="#33FF42",
-                bbox=dict(boxstyle="square", fc="#5A5B5B", ec="#33FF42", lw=1),
+                bbox={"boxstyle": "square", "fc": "#5A5B5B", "ec": "#33FF42", "lw": 1},
             )
             if self.with_2sigma:
                 lower = e_x[predict_range] - 2.0 * np.sqrt(var_xx[predict_range])
@@ -298,5 +299,5 @@ class PlotManager:
                     ),
                 )
 
-        full_path = os.path.join(self.plot_dir, filename)
+        full_path = str(Path(self.plot_dir) / filename)
         self._close_figure(ax, title, full_path)

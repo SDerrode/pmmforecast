@@ -11,6 +11,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-05-06
+
+### Added
+
+- **`prg/tests/`** — 44 pytest test cases covering `ParamPMM` validity rules,
+  the simulator's seed reproducibility and ergodic behaviour, the filter's
+  recursions and PMM-vs-HMM advantage, the predictor's filter+forecast path,
+  the `TheoreticalMSE` recursion (numerical match within Monte-Carlo noise),
+  and CLI entry points (subprocess smoke tests).
+- **`.github/workflows/ci.yml`** — three jobs on every push and PR:
+  ruff lint, pytest matrix (Python 3.10 / 3.11 / 3.12, with coverage upload),
+  and `python -m build` of wheel + sdist.
+- **`notebooks/tutorial_01_pmm_vs_hmm.ipynb`** — first walkthrough of the
+  package: simulate a PMM trajectory, filter under PMM and HMM hypotheses,
+  forecast, and overlay the closed-form theoretical MSE on the empirical
+  estimate.
+
+### Changed
+
+- **`os.path.*` → `pathlib.Path`** — internal IO refactored to use
+  `pathlib`. Public APIs unchanged.
+- **`pyproject.toml`** ships a `[tool.pytest.ini_options]` block (testpaths,
+  filtered SciPy `disp` deprecation warning) and lifts `E702` to the
+  ignored-rules list (compact math triplets are intentional).
+
+### Fixed
+
+- `ParamPMMGenerator._PRESETS` typed as `ClassVar[dict]` to silence the
+  `RUF012` mutable-class-default warning.
+
+---
+
 ## [0.2.0] - 2026-05-06
 
 Initial public release. The repository implements the algorithms from:
