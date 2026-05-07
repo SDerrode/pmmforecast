@@ -45,12 +45,15 @@ def _run(session: SessionConfig) -> tuple[float, float]:
     pmm, hmm = check_th_pmm_hmm(*session.model.as_tuple())
     if pmm is None or hmm is None:
         _LOGGER.error(
-            "model %s is invalid; cannot run experiment", session.model.as_tuple(),
+            "model %s is invalid; cannot run experiment",
+            session.model.as_tuple(),
         )
         raise SystemExit(1)
     _LOGGER.info(
         "filter run: n_samples=%d, n_exp=%d, model=%s",
-        n_samples, n_exp, pmm.get_abcde_str(),
+        n_samples,
+        n_exp,
+        pmm.get_abcde_str(),
     )
 
     pmm_mse_inst = np.zeros(shape=(n_exp, n_samples))
@@ -59,10 +62,7 @@ def _run(session: SessionConfig) -> tuple[float, float]:
     hmm_mse_means: list[float] = []
 
     with tqdm(total=n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
-        futures = {
-            executor.submit(run_one_experiment, pmm, hmm, n_samples): exp_id
-            for exp_id in range(n_exp)
-        }
+        futures = {executor.submit(run_one_experiment, pmm, hmm, n_samples): exp_id for exp_id in range(n_exp)}
         for fut in concurrent.futures.as_completed(futures):
             exp_id = futures[fut]
             try:
@@ -92,12 +92,15 @@ def main() -> None:
     add_cli_common_flags(parser)
     args = parser.parse_args()
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "simulation.n_exp": args.n_exp,
-        "output.repobase": args.repobase,
-        "output.with_2sigma": args.with_2sigma,
-    })
+    session = prepare_session(
+        args,
+        {
+            "simulation.n_samples": args.n_samples,
+            "simulation.n_exp": args.n_exp,
+            "output.repobase": args.repobase,
+            "output.with_2sigma": args.with_2sigma,
+        },
+    )
     _run(session)
 
 

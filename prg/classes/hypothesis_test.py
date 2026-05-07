@@ -221,7 +221,10 @@ def bootstrap_lrt_p_value(
     n = x_arr.size
 
     obs_result = likelihood_ratio_test_hmm_vs_pmm(
-        x_arr, y_arr, method=method, max_iter=max_iter,
+        x_arr,
+        y_arr,
+        method=method,
+        max_iter=max_iter,
     )
     t_obs = obs_result.statistic
 
@@ -234,7 +237,10 @@ def bootstrap_lrt_p_value(
         traj = np.array(list(sim.simulate_generator()))
         try:
             res_k = likelihood_ratio_test_hmm_vs_pmm(
-                traj[:, 0], traj[:, 1], method=method, max_iter=max_iter,
+                traj[:, 0],
+                traj[:, 1],
+                method=method,
+                max_iter=max_iter,
             )
             t_boot[k] = res_k.statistic
         except (ParamPMMError, ValueError) as exc:

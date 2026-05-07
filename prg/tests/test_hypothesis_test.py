@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 from prg.classes.hypothesis_test import (
@@ -11,21 +10,9 @@ from prg.classes.hypothesis_test import (
     likelihood_ratio_test_hmm_vs_pmm,
 )
 from prg.classes.param_pmm import ParamPMM
-from prg.classes.pmm_simulator import PMMSimulator1D
+from prg.tests.conftest import simulate_xy as _simulate_xy
 
-
-def _simulate_xy(params: ParamPMM, n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
-    sim = PMMSimulator1D(params, n_samples=n)
-    sim.set_seed(seed)
-    traj = np.array(list(sim.simulate_generator()))
-    return traj[:, 0], traj[:, 1]
-
-
-# Reuse the well-conditioned tuple from test_estimation; defined here too so
-# the test module is self-contained.
-@pytest.fixture
-def well_conditioned_pmm() -> ParamPMM:
-    return ParamPMM(0.5, 0.3, 0.1, 0.4, 0.2)
+# ``well_conditioned_pmm`` fixture is provided by ``conftest.py``.
 
 
 class TestLikelihoodRatioTest:
@@ -48,8 +35,7 @@ class TestLikelihoodRatioTest:
         result = likelihood_ratio_test_hmm_vs_pmm(x, y)
         # Loose threshold; chi^2(3) at p=0.001 -> ~16.3, very rare under H0.
         assert result.p_value > 0.001, (
-            f"HMM data falsely rejected H0: stat={result.statistic:.2f}, "
-            f"p={result.p_value:.3f}"
+            f"HMM data falsely rejected H0: stat={result.statistic:.2f}, p={result.p_value:.3f}"
         )
 
     def test_result_dataclass_has_expected_fields(self, well_conditioned_pmm: ParamPMM) -> None:
@@ -89,6 +75,4 @@ class TestBootstrap:
         hmm = ParamPMM(a, b, a * b * b, a * b, a * b)
         x, y = _simulate_xy(hmm, n=500, seed=11)
         _t_obs, p_value, _t_boot = bootstrap_lrt_p_value(x, y, n_bootstrap=30, seed=0)
-        assert p_value > 0.05, (
-            f"HMM data falsely rejected by bootstrap: p={p_value:.3f}"
-        )
+        assert p_value > 0.05, f"HMM data falsely rejected by bootstrap: p={p_value:.3f}"

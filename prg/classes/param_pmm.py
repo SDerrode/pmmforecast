@@ -59,7 +59,11 @@ def check_cov_matrix(matrix: np.ndarray) -> bool:
 
 
 def check_th_pmm_hmm(
-    a: float, b: float, c: float, d: float, e: float,
+    a: float,
+    b: float,
+    c: float,
+    d: float,
+    e: float,
 ) -> tuple[ParamPMM | None, ParamPMM | None]:
     """Return ``(param_pmm, param_hmm)`` if both models are theoretically valid.
 
@@ -76,7 +80,12 @@ def check_th_pmm_hmm(
     except ParamPMMError as exc:
         _LOGGER.warning(
             "skipping invalid tuple (a=%g, b=%g, c=%g, d=%g, e=%g): %s",
-            a, b, c, d, e, exc,
+            a,
+            b,
+            c,
+            d,
+            e,
+            exc,
         )
         return None, None
     return param_pmm, param_hmm
@@ -101,16 +110,10 @@ class ParamPMM:
 
         # b = ±1 makes Q_2^{-1} (which divides by 1 - b^2) undefined.
         if self._b == 1.0 or self._b == -1.0:
-            raise ParamPMMError(
-                f"b must not equal ±1 (got b={self._b}); "
-                "the recursion divides by 1 - b**2."
-            )
+            raise ParamPMMError(f"b must not equal ±1 (got b={self._b}); the recursion divides by 1 - b**2.")
         # c = ±1 leads to alpha_3 = beta_3 = 0 and the MSE recursion degenerates.
         if self._c == 1.0 or self._c == -1.0:
-            raise ParamPMMError(
-                f"c must not equal ±1 (got c={self._c}); "
-                "would force alpha_3 = beta_3 = 0."
-            )
+            raise ParamPMMError(f"c must not equal ±1 (got c={self._c}); would force alpha_3 = beta_3 = 0.")
 
         self._set_gamma()
         self._set_initial_law()
@@ -120,38 +123,86 @@ class ParamPMM:
 
     # ------------------------------------------------------------------ getters
 
-    def get_a(self) -> float: return self._a
-    def get_b(self) -> float: return self._b
-    def get_c(self) -> float: return self._c
-    def get_d(self) -> float: return self._d
-    def get_e(self) -> float: return self._e
+    def get_a(self) -> float:
+        return self._a
 
-    def get_gamma(self) -> np.ndarray: return self._gamma
-    def get_a_matrix(self) -> np.ndarray: return self._a_matrix
-    def get_a_row_xy(self) -> np.ndarray: return self._a_matrix[:, 0]
-    def get_a_col_xy(self) -> np.ndarray: return self._a_matrix[:, 0][:, np.newaxis]
-    def get_a_row_uv(self) -> np.ndarray: return self._a_matrix[:, 1]
-    def get_a_col_uv(self) -> np.ndarray: return self._a_matrix[:, 1][:, np.newaxis]
-    def get_b_matrix(self) -> np.ndarray: return self._b_matrix
-    def get_bbt(self) -> np.ndarray: return self._bbt
-    def get_q1(self) -> np.ndarray: return self._q1
-    def get_q2(self) -> np.ndarray: return self._q2
-    def get_mu_0(self) -> np.ndarray: return self._mu_0
-    def get_gamma_0(self) -> np.ndarray: return self._gamma_0
-    def get_mu_noise(self) -> np.ndarray: return self._mu_noise
-    def get_gamma_noise(self) -> np.ndarray: return self._gamma_noise
+    def get_b(self) -> float:
+        return self._b
 
-    def get_alpha_1(self) -> float: return self._a_matrix[0, 0]
-    def get_alpha_2(self) -> float: return self._a_matrix[0, 1]
-    def get_alpha_3(self) -> float: return self._a_matrix[1, 0]
-    def get_alpha_4(self) -> float: return self._a_matrix[1, 1]
+    def get_c(self) -> float:
+        return self._c
+
+    def get_d(self) -> float:
+        return self._d
+
+    def get_e(self) -> float:
+        return self._e
+
+    def get_gamma(self) -> np.ndarray:
+        return self._gamma
+
+    def get_a_matrix(self) -> np.ndarray:
+        return self._a_matrix
+
+    def get_a_row_xy(self) -> np.ndarray:
+        return self._a_matrix[:, 0]
+
+    def get_a_col_xy(self) -> np.ndarray:
+        return self._a_matrix[:, 0][:, np.newaxis]
+
+    def get_a_row_uv(self) -> np.ndarray:
+        return self._a_matrix[:, 1]
+
+    def get_a_col_uv(self) -> np.ndarray:
+        return self._a_matrix[:, 1][:, np.newaxis]
+
+    def get_b_matrix(self) -> np.ndarray:
+        return self._b_matrix
+
+    def get_bbt(self) -> np.ndarray:
+        return self._bbt
+
+    def get_q1(self) -> np.ndarray:
+        return self._q1
+
+    def get_q2(self) -> np.ndarray:
+        return self._q2
+
+    def get_mu_0(self) -> np.ndarray:
+        return self._mu_0
+
+    def get_gamma_0(self) -> np.ndarray:
+        return self._gamma_0
+
+    def get_mu_noise(self) -> np.ndarray:
+        return self._mu_noise
+
+    def get_gamma_noise(self) -> np.ndarray:
+        return self._gamma_noise
+
+    def get_alpha_1(self) -> float:
+        return self._a_matrix[0, 0]
+
+    def get_alpha_2(self) -> float:
+        return self._a_matrix[0, 1]
+
+    def get_alpha_3(self) -> float:
+        return self._a_matrix[1, 0]
+
+    def get_alpha_4(self) -> float:
+        return self._a_matrix[1, 1]
 
     def get_alpha_1234(self) -> tuple[float, float, float, float]:
         return self.get_alpha_1(), self.get_alpha_2(), self.get_alpha_3(), self.get_alpha_4()
 
-    def get_beta_1(self) -> float: return self._bbt[0, 0]
-    def get_beta_2(self) -> float: return self._bbt[0, 1]
-    def get_beta_3(self) -> float: return self._bbt[1, 1]
+    def get_beta_1(self) -> float:
+        return self._bbt[0, 0]
+
+    def get_beta_2(self) -> float:
+        return self._bbt[0, 1]
+
+    def get_beta_3(self) -> float:
+        return self._bbt[1, 1]
 
     def get_beta_123(self) -> tuple[float, float, float]:
         return self.get_beta_1(), self.get_beta_2(), self.get_beta_3()
@@ -169,11 +220,7 @@ class ParamPMM:
         return True
 
     def is_hmm(self) -> bool:
-        return (
-            self._c == self._a * self._b * self._b
-            and self._d == self._a * self._b
-            and self._e == self._a * self._b
-        )
+        return self._c == self._a * self._b * self._b and self._d == self._a * self._b and self._e == self._a * self._b
 
     # ------------------------------------------------------------------ string helpers
 
@@ -191,9 +238,12 @@ class ParamPMM:
 
     def __repr__(self) -> str:
         return (
-            "Gamma = " + _PP.pformat(self._gamma)
-            + "\nA = " + _PP.pformat(self._a_matrix)
-            + "\nBBt = " + _PP.pformat(self._bbt)
+            "Gamma = "
+            + _PP.pformat(self._gamma)
+            + "\nA = "
+            + _PP.pformat(self._a_matrix)
+            + "\nBBt = "
+            + _PP.pformat(self._bbt)
         )
 
     # ------------------------------------------------------------------ generators
@@ -246,15 +296,14 @@ class ParamPMM:
             self._a_matrix = self._q2.dot(inv_q1)
         except (LA.LinAlgError, RuntimeWarning, sp.linalg.LinAlgWarning) as exc:
             _LOGGER.warning(
-                "scipy.linalg.inv(Q_1) failed (%s); falling back to pinv.", exc,
+                "scipy.linalg.inv(Q_1) failed (%s); falling back to pinv.",
+                exc,
             )
             try:
                 inv_q1 = sp.linalg.pinv(self._q1)
                 self._a_matrix = self._q2.dot(inv_q1)
             except LA.LinAlgError as exc2:
-                raise ParamPMMError(
-                    f"Q_1 is too ill-conditioned for both inv and pinv: {exc2}"
-                ) from exc2
+                raise ParamPMMError(f"Q_1 is too ill-conditioned for both inv and pinv: {exc2}") from exc2
 
         # Noise covariance BBt = Q_1 - A Q_2^T.
         self._bbt = self._q1 - self._a_matrix.dot(np.transpose(self._q2))
@@ -292,7 +341,12 @@ class ParamPMM:
         if abs(det_bbt) < _DET_BBT_WARN_BELOW:
             _LOGGER.warning(
                 "BBt nearly singular (det=%.3e) for tuple (%g, %g, %g, %g, %g)",
-                det_bbt, self._a, self._b, self._c, self._d, self._e,
+                det_bbt,
+                self._a,
+                self._b,
+                self._c,
+                self._d,
+                self._e,
             )
 
         # cond(A) on an HMM is mathematically infinite: the constraint
@@ -303,15 +357,24 @@ class ParamPMM:
             if cond_a > _COND_A_WARN_ABOVE:
                 _LOGGER.warning(
                     "A is ill-conditioned (cond=%.3e) for tuple (%g, %g, %g, %g, %g)",
-                    cond_a, self._a, self._b, self._c, self._d, self._e,
+                    cond_a,
+                    self._a,
+                    self._b,
+                    self._c,
+                    self._d,
+                    self._e,
                 )
 
         spectral_radius = float(np.max(np.abs(np.linalg.eigvals(self._a_matrix))))
         if spectral_radius > _SPECTRAL_RADIUS_WARN_ABOVE:
             _LOGGER.warning(
-                "|eig(A)|_max=%.4f close to 1 → slow mixing for tuple "
-                "(%g, %g, %g, %g, %g)",
-                spectral_radius, self._a, self._b, self._c, self._d, self._e,
+                "|eig(A)|_max=%.4f close to 1 → slow mixing for tuple (%g, %g, %g, %g, %g)",
+                spectral_radius,
+                self._a,
+                self._b,
+                self._c,
+                self._d,
+                self._e,
             )
 
 

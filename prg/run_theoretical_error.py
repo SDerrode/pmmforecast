@@ -69,9 +69,11 @@ def _run(session: SessionConfig) -> Path:
         grid = np.linspace(0.0, 1.0, num=grid_samples + 1, dtype=float)[:-1]
         candidates = list(product(grid, repeat=5))
     _LOGGER.info(
-        "theoretical run: n_samples=%d, start_predict_index=%d, "
-        "grid_samples=%d, candidates=%d",
-        n_samples, start_predict_index, grid_samples, len(candidates),
+        "theoretical run: n_samples=%d, start_predict_index=%d, grid_samples=%d, candidates=%d",
+        n_samples,
+        start_predict_index,
+        grid_samples,
+        len(candidates),
     )
 
     accepted: list[tuple[ParamPMM, ParamPMM]] = []
@@ -88,9 +90,7 @@ def _run(session: SessionConfig) -> Path:
             param_str = accepted[0][0].get_abcde_str()
     else:
         with tqdm(total=len(candidates)) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
-            check_futures = {
-                executor.submit(check_th_pmm_hmm, *tup): tup for tup in candidates
-            }
+            check_futures = {executor.submit(check_th_pmm_hmm, *tup): tup for tup in candidates}
             for check_fut in concurrent.futures.as_completed(check_futures):
                 tup = check_futures[check_fut]
                 try:
@@ -105,7 +105,11 @@ def _run(session: SessionConfig) -> Path:
 
     plot_dir = set_dir(data_dir, "Plot")
     plotter = PlotManager(
-        plot, plot_dir, param_str, start_predict_index, with_2sigma=with_2sigma,
+        plot,
+        plot_dir,
+        param_str,
+        start_predict_index,
+        with_2sigma=with_2sigma,
     )
 
     results: dict = {}
@@ -113,8 +117,14 @@ def _run(session: SessionConfig) -> Path:
         with tqdm(total=len(accepted)) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
             run_futures = {
                 executor.submit(
-                    run_one_experiment, pmm_h[0], pmm_h[1],
-                    n_samples, start_predict_index, predict_threshold, data_dir, plotter,
+                    run_one_experiment,
+                    pmm_h[0],
+                    pmm_h[1],
+                    n_samples,
+                    start_predict_index,
+                    predict_threshold,
+                    data_dir,
+                    plotter,
                 ): (exp_id, pmm_h)
                 for exp_id, pmm_h in enumerate(accepted)
             }
@@ -124,21 +134,26 @@ def _run(session: SessionConfig) -> Path:
                     results[exp_id] = run_fut.result()
                 except Exception as exc:
                     _LOGGER.warning(
-                        "tuple %s raised: %s", pmm_h[0].get_abcde_str_full(), exc,
+                        "tuple %s raised: %s",
+                        pmm_h[0].get_abcde_str_full(),
+                        exc,
                     )
                 pbar.update(1)
     else:
         for exp_id, pmm_h in enumerate(accepted):
             results[exp_id] = run_one_experiment(
-                pmm_h[0], pmm_h[1], n_samples, start_predict_index,
-                predict_threshold, data_dir, plotter,
+                pmm_h[0],
+                pmm_h[1],
+                n_samples,
+                start_predict_index,
+                predict_threshold,
+                data_dir,
+                plotter,
             )
 
     lzma_dir = Path(session.output.repobase) / "lzma"
     lzma_dir.mkdir(parents=True, exist_ok=True)
-    filename = lzma_dir / (
-        f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
-    )
+    filename = lzma_dir / (f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma")
     with lzma.open(filename, "wb") as handle:
         pickle.dump(results, handle)
     _LOGGER.info("wrote %s", filename)
@@ -150,22 +165,29 @@ def main() -> None:
     add_args_to_parser(
         parser,
         [
-            "repobase", "n_samples", "start_predict_index",
-            "grid_samples", "predict_threshold", "with_2sigma",
+            "repobase",
+            "n_samples",
+            "start_predict_index",
+            "grid_samples",
+            "predict_threshold",
+            "with_2sigma",
         ],
     )
     add_cli_common_flags(parser)
     args = parser.parse_args()
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "predictor.start_predict_index": args.start_predict_index,
-        "theoretical.grid_samples": args.grid_samples,
-        "theoretical.predict_threshold": args.predict_threshold,
-        "output.repobase": args.repobase,
-        "output.plot": args.plot,
-        "output.with_2sigma": args.with_2sigma,
-    })
+    session = prepare_session(
+        args,
+        {
+            "simulation.n_samples": args.n_samples,
+            "predictor.start_predict_index": args.start_predict_index,
+            "theoretical.grid_samples": args.grid_samples,
+            "theoretical.predict_threshold": args.predict_threshold,
+            "output.repobase": args.repobase,
+            "output.plot": args.plot,
+            "output.with_2sigma": args.with_2sigma,
+        },
+    )
     _run(session)
 
 

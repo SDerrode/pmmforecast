@@ -57,14 +57,14 @@ def _standardise(arr: np.ndarray) -> np.ndarray:
     std = centred.std(ddof=0)
     if std < 1e-12:
         raise ValueError(
-            f"input series has near-zero variance (std={std:.3e}); "
-            "PMM estimation requires non-degenerate data.",
+            f"input series has near-zero variance (std={std:.3e}); PMM estimation requires non-degenerate data.",
         )
     return centred / std
 
 
 def _empirical_moments(
-    x: _FloatLike, y: _FloatLike,
+    x: _FloatLike,
+    y: _FloatLike,
 ) -> tuple[float, float, float, float, float]:
     """Return ``(a, b, c, d, e)`` from the empirical lag-0/lag-1 covariances
     of an observed ``(X_n, Y_n)`` trajectory.
@@ -104,7 +104,8 @@ def _empirical_moments(
 
 
 def estimate_pmm_from_moments(
-    x: _FloatLike, y: _FloatLike,
+    x: _FloatLike,
+    y: _FloatLike,
 ) -> ParamPMM:
     """Estimate the (a, b, c, d, e) tuple from sample lag-1 covariances.
 
@@ -199,7 +200,8 @@ def _neg_log_likelihood(
 
 
 def estimate_pmm_mle(
-    x: _FloatLike, y: _FloatLike,
+    x: _FloatLike,
+    y: _FloatLike,
     *,
     x0: tuple[float, float, float, float, float] | None = None,
     method: str = "Nelder-Mead",
@@ -245,9 +247,7 @@ def estimate_pmm_mle(
         raise ValueError(f"need at least 5 samples for MLE, got {x_arr.size}")
 
     x0_arr = (
-        np.asarray(x0, dtype=float)
-        if x0 is not None
-        else np.asarray(_empirical_moments(x_arr, y_arr), dtype=float)
+        np.asarray(x0, dtype=float) if x0 is not None else np.asarray(_empirical_moments(x_arr, y_arr), dtype=float)
     )
 
     result = sp_opt.minimize(

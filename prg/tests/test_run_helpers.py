@@ -61,6 +61,7 @@ def _session(
 # run_simulator._run
 # ---------------------------------------------------------------------------
 
+
 class TestRunSimulator:
     def test_returns_finite_means(self, tmp_path: Path) -> None:
         mean_x, mean_y = run_simulator(_session(n_samples=200, n_exp=2, repobase=str(tmp_path)))
@@ -76,6 +77,7 @@ class TestRunSimulator:
 # ---------------------------------------------------------------------------
 # run_filter._run
 # ---------------------------------------------------------------------------
+
 
 class TestRunFilter:
     def test_returns_pmm_hmm_means(self, tmp_path: Path) -> None:
@@ -100,6 +102,7 @@ class TestRunFilter:
 # run_predictor._run
 # ---------------------------------------------------------------------------
 
+
 class TestRunPredictor:
     def test_writes_npy_bundle(self, tmp_path: Path) -> None:
         # n_exp >= 2 is required for the helper to write the bundle.
@@ -123,6 +126,7 @@ class TestRunPredictor:
 # ---------------------------------------------------------------------------
 # run_theoretical_error._run
 # ---------------------------------------------------------------------------
+
 
 class TestRunTheoreticalError:
     def test_writes_lzma_pickle(self, tmp_path: Path, monkeypatch) -> None:
@@ -228,9 +232,7 @@ class TestRunGridAnalysis:
         # Each filter logs an "########## filter=<name> — ..." header.
         # print(f"DEBUG records: {len(cap.records)}, messages: {cap.messages[:3]}")
         for name in ALL_FILTERS:
-            assert any(f"filter={name}" in m for m in cap.messages), (
-                f"filter={name} not in {cap.messages}"
-            )
+            assert any(f"filter={name}" in m for m in cap.messages), f"filter={name} not in {cap.messages}"
 
     def test_runs_single_filter(self, tmp_path: Path) -> None:
         grid = _toy_grid(tmp_path)

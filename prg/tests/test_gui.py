@@ -80,13 +80,15 @@ def test_main_window_constructs(qapp) -> None:
 def test_main_window_theoretical_button(qapp) -> None:
     """Click the Theoretical button on a known-valid model — no exception."""
     window = MainWindow()
-    window.param_group.set_tuple((
-        0.5454545454545454,
-        0.2727272727272727,
-        0.09090909090909091,
-        0.9090909090909092,
-        0.9090909090909092,
-    ))
+    window.param_group.set_tuple(
+        (
+            0.5454545454545454,
+            0.2727272727272727,
+            0.09090909090909091,
+            0.9090909090909092,
+            0.9090909090909092,
+        )
+    )
     window.run_group.n_samples.setValue(20)
     window.run_group.start_predict_index.setValue(10)
     window.on_theoretical()

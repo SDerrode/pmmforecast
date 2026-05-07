@@ -71,6 +71,7 @@ _LOGGER = get_logger(__name__)
 # Worker
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class NumericalResult:
     """Payload emitted by :class:`MonteCarloWorker` on successful completion."""
@@ -154,16 +155,22 @@ class MonteCarloWorker(QObject):
                     self.error.emit("cancelled by user")
                     return
                 hmm_pred = PMMPredictor1D(
-                    self._pmm, self._hmm, self._hmm,
-                    self._n_samples, self._start,
+                    self._pmm,
+                    self._hmm,
+                    self._hmm,
+                    self._n_samples,
+                    self._start,
                 )
                 seed = hmm_pred.generate_new_seed()
                 _, hmm_x, _ = hmm_pred.run(exp_id=k)
                 hmm_mse_x[k] = hmm_x
 
                 pmm_pred = PMMPredictor1D(
-                    self._pmm, self._pmm, self._pmm,
-                    self._n_samples, self._start,
+                    self._pmm,
+                    self._pmm,
+                    self._pmm,
+                    self._n_samples,
+                    self._start,
                 )
                 pmm_pred.set_seed(seed)
                 _, pmm_x, _ = pmm_pred.run(exp_id=k)
@@ -180,9 +187,7 @@ class MonteCarloWorker(QObject):
             th_pmm_obj = TheoreticalMSE(self._pmm, self._n_samples, self._start)
             th_hmm_obj = TheoreticalMSE(self._hmm, self._n_samples, self._start)
             th_pmm, _ = th_pmm_obj.compute_th_mse_for_pmm()
-            diff = th_pmm_obj.compute_instant_mse_diff(
-                th_pmm_obj.compute_gamma() - th_hmm_obj.compute_gamma()
-            )
+            diff = th_pmm_obj.compute_instant_mse_diff(th_pmm_obj.compute_gamma() - th_hmm_obj.compute_gamma())
             th_hmm = th_pmm + diff
 
             self.finished.emit(
@@ -207,6 +212,7 @@ class MonteCarloWorker(QObject):
 # ---------------------------------------------------------------------------
 # Widgets
 # ---------------------------------------------------------------------------
+
 
 class ParamGroup(QGroupBox):
     """Five ``QDoubleSpinBox`` widgets for ``(a, b, c, d, e)`` + status."""
@@ -314,8 +320,10 @@ class RunGroup(QGroupBox):
     def set_running(self, running: bool) -> None:
         """Disable run / load / save buttons while a job is in flight."""
         for btn in (
-            self.btn_theoretical, self.btn_numerical,
-            self.btn_load, self.btn_save,
+            self.btn_theoretical,
+            self.btn_numerical,
+            self.btn_load,
+            self.btn_save,
         ):
             btn.setEnabled(not running)
 
@@ -323,6 +331,7 @@ class RunGroup(QGroupBox):
 # ---------------------------------------------------------------------------
 # Plot panel
 # ---------------------------------------------------------------------------
+
 
 class PlotPanel(QWidget):
     """Three-axes matplotlib canvas embedded in a Qt widget."""
@@ -375,7 +384,10 @@ class PlotPanel(QWidget):
         self.ax_th.plot(th_mse_pmm, label="PMM", color="C0")
         self.ax_th.plot(th_mse_hmm, label="HMM", color="C1")
         self.ax_th.axvline(
-            start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            start_predict_index,
+            color="m",
+            linestyle="dashed",
+            alpha=0.5,
         )
         self.ax_th.legend(fontsize=8)
         self.canvas.draw_idle()
@@ -387,21 +399,30 @@ class PlotPanel(QWidget):
         self.ax_x.plot(result.x_traj, label=r"$X_n$ (sim)", color="C2")
         self.ax_x.plot(result.e_traj, label=r"$\hat X_n$ (PMM)", color="C0", linestyle="dashed")
         self.ax_x.axvline(
-            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index,
+            color="m",
+            linestyle="dashed",
+            alpha=0.5,
         )
         self.ax_x.legend(fontsize=8)
 
         self.ax_filter.plot(result.pmm_mean_mse, label="PMM (mean)", color="C0")
         self.ax_filter.plot(result.hmm_mean_mse, label="HMM (mean)", color="C1")
         self.ax_filter.axvline(
-            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index,
+            color="m",
+            linestyle="dashed",
+            alpha=0.5,
         )
         self.ax_filter.legend(fontsize=8)
 
         self.ax_th.plot(result.th_pmm, label="PMM (theoretical)", color="C0")
         self.ax_th.plot(result.th_hmm, label="HMM (theoretical)", color="C1")
         self.ax_th.axvline(
-            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index,
+            color="m",
+            linestyle="dashed",
+            alpha=0.5,
         )
         self.ax_th.legend(fontsize=8)
 
@@ -411,6 +432,7 @@ class PlotPanel(QWidget):
 # ---------------------------------------------------------------------------
 # Main window
 # ---------------------------------------------------------------------------
+
 
 class MainWindow(QMainWindow):
     """Top-level window — wires the three groups together."""
@@ -456,7 +478,8 @@ class MainWindow(QMainWindow):
             pmm, hmm = check_th_pmm_hmm(*tup)
             if pmm is None or hmm is None:
                 self.param_group.set_status(
-                    "model rejected at PMM/HMM construction", ok=False,
+                    "model rejected at PMM/HMM construction",
+                    ok=False,
                 )
                 return None
         except ParamPMMError as exc:
@@ -486,18 +509,14 @@ class MainWindow(QMainWindow):
             th_pmm = TheoreticalMSE(pmm, n_samples, start)
             th_hmm = TheoreticalMSE(hmm, n_samples, start)
             mse_pmm, _ = th_pmm.compute_th_mse_for_pmm()
-            diff = th_pmm.compute_instant_mse_diff(
-                th_pmm.compute_gamma() - th_hmm.compute_gamma()
-            )
+            diff = th_pmm.compute_instant_mse_diff(th_pmm.compute_gamma() - th_hmm.compute_gamma())
             mse_hmm = mse_pmm + diff
         except Exception as exc:
             self.status.showMessage(f"theoretical computation failed: {exc}")
             _LOGGER.exception("theoretical failed")
             return
         self.plot_panel.render_theoretical(mse_pmm, mse_hmm, start)
-        self.status.showMessage(
-            f"theoretical MSE @ last step: PMM={mse_pmm[-1]:.4f}  HMM={mse_hmm[-1]:.4f}"
-        )
+        self.status.showMessage(f"theoretical MSE @ last step: PMM={mse_pmm[-1]:.4f}  HMM={mse_hmm[-1]:.4f}")
 
     def on_numerical(self) -> None:
         if self._worker is not None:
@@ -545,8 +564,7 @@ class MainWindow(QMainWindow):
     def _on_numerical_done(self, result: NumericalResult) -> None:
         self.plot_panel.render_numerical(result)
         self.status.showMessage(
-            f"numerical n_exp={result.n_exp}  mean PMM MSE={result.pmm_mean:.4f}  "
-            f"mean HMM MSE={result.hmm_mean:.4f}"
+            f"numerical n_exp={result.n_exp}  mean PMM MSE={result.pmm_mean:.4f}  mean HMM MSE={result.hmm_mean:.4f}"
         )
 
     def _on_error(self, message: str) -> None:
@@ -560,7 +578,10 @@ class MainWindow(QMainWindow):
 
     def on_load_toml(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Load session TOML", "", "TOML files (*.toml);;All files (*)",
+            self,
+            "Load session TOML",
+            "",
+            "TOML files (*.toml);;All files (*)",
         )
         if not path:
             return
@@ -577,7 +598,10 @@ class MainWindow(QMainWindow):
 
     def on_save_toml(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
-            self, "Save session TOML", "session.toml", "TOML files (*.toml)",
+            self,
+            "Save session TOML",
+            "session.toml",
+            "TOML files (*.toml)",
         )
         if not path:
             return

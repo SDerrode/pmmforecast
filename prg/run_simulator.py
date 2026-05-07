@@ -55,10 +55,7 @@ def _run(session: SessionConfig) -> tuple[float, float]:
     means_x: list[float] = []
     means_y: list[float] = []
     with tqdm(total=n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
-        futures = {
-            executor.submit(_run_one, pmm_params, n_samples): exp_id
-            for exp_id in range(n_exp)
-        }
+        futures = {executor.submit(_run_one, pmm_params, n_samples): exp_id for exp_id in range(n_exp)}
         for fut in concurrent.futures.as_completed(futures):
             exp_id = futures[fut]
             try:
@@ -86,11 +83,14 @@ def main() -> None:
     add_cli_common_flags(parser)
     args = parser.parse_args()
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "simulation.n_exp": args.n_exp,
-        "output.repobase": args.repobase,
-    })
+    session = prepare_session(
+        args,
+        {
+            "simulation.n_samples": args.n_samples,
+            "simulation.n_exp": args.n_exp,
+            "output.repobase": args.repobase,
+        },
+    )
     _run(session)
 
 

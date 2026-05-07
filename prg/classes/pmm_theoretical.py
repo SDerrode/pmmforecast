@@ -87,21 +87,18 @@ class TheoreticalMSE:
     # -------------------------------------------- closed-form Gamma recursion
 
     def compute_gamma_n_n(
-        self, var_filter_gen: Iterator[tuple[float, np.ndarray]],
+        self,
+        var_filter_gen: Iterator[tuple[float, np.ndarray]],
     ) -> float:
         """Equation (19) of the paper."""
         var_filter_prev, _ = next(var_filter_gen)
-        return (
-            (self._alpha_1 * self._alpha_3 * var_filter_prev + self._beta_2)
-            / (self._alpha_3 * self._alpha_3 * var_filter_prev + self._beta_3)
+        return (self._alpha_1 * self._alpha_3 * var_filter_prev + self._beta_2) / (
+            self._alpha_3 * self._alpha_3 * var_filter_prev + self._beta_3
         )
 
     def compute_gamma_n_nm1(self, gamma_n_n: float, gamma_nm1_nm1: float) -> float:
         """Equation (20) of the paper."""
-        return (
-            (self._alpha_1 - self._alpha_3 * gamma_n_n) * gamma_nm1_nm1
-            + self._alpha_2 - self._alpha_4 * gamma_n_n
-        )
+        return (self._alpha_1 - self._alpha_3 * gamma_n_n) * gamma_nm1_nm1 + self._alpha_2 - self._alpha_4 * gamma_n_n
 
     def compute_gamma_i_n(self, gamma_n_n: float, gamma_i_nm1: float) -> float:
         """Equation (21) of the paper."""
@@ -128,13 +125,9 @@ class TheoreticalMSE:
                 tab_gamma[0, 0] = self._b  # Equation (18).
                 continue
             tab_gamma[col, col] = self.compute_gamma_n_n(var_filter_gen)
-            tab_gamma[col - 1, col] = self.compute_gamma_n_nm1(
-                tab_gamma[col, col], tab_gamma[col - 1, col - 1]
-            )
+            tab_gamma[col - 1, col] = self.compute_gamma_n_nm1(tab_gamma[col, col], tab_gamma[col - 1, col - 1])
             for row in range(col - 2, -1, -1):
-                tab_gamma[row, col] = self.compute_gamma_i_n(
-                    tab_gamma[col, col], tab_gamma[row, col - 1]
-                )
+                tab_gamma[row, col] = self.compute_gamma_i_n(tab_gamma[col, col], tab_gamma[row, col - 1])
 
         # Prediction region — re-use the pre-computed A^k table from __init__
         # rather than spinning a fresh generator (the value at col is A^k with
@@ -143,13 +136,9 @@ class TheoreticalMSE:
             for col in range(self._min_index, self._n_samples):
                 a_k = self._a_powers[col - self._min_index + 1]
                 row = self._start_predict_index
-                tab_gamma[row, col] = self.compute_gamma_n_npk(
-                    tab_gamma[row, self._start_predict_index], a_k
-                )
+                tab_gamma[row, col] = self.compute_gamma_n_npk(tab_gamma[row, self._start_predict_index], a_k)
                 for row in range(self._start_predict_index - 1, -1, -1):
-                    tab_gamma[row, col] = self.compute_gamma_i_npk(
-                        tab_gamma[row, self._start_predict_index], a_k
-                    )
+                    tab_gamma[row, col] = self.compute_gamma_i_npk(tab_gamma[row, self._start_predict_index], a_k)
 
         return tab_gamma
 
@@ -202,8 +191,11 @@ class TheoreticalMSE:
             th_mse[self._start_predict_index + 1] = s_n[0, 0]
             th_mse_s[self._start_predict_index + 1] = s_n
             predictor = PMMPredictor1D(
-                self._params, self._params, self._params,
-                self._n_samples, self._start_predict_index,
+                self._params,
+                self._params,
+                self._params,
+                self._n_samples,
+                self._start_predict_index,
             )
             n_predict = self._n_samples - (self._start_predict_index + 1) - 1
             var_predict_gen = predictor.var_predict_generator(n_predict, s_n)
@@ -218,6 +210,7 @@ class TheoreticalMSE:
 # Helpers used by run_one_experiment — each isolated so it is independently
 # testable and so the orchestrator stays a thin assembly.
 # ---------------------------------------------------------------------------
+
 
 def _basic_param_summary(name: str, params: ParamPMM) -> dict[str, Any]:
     """Return the basic summary keys for one model (PMM or HMM).
@@ -306,9 +299,9 @@ def _compute_smoothing_lambda(
     alpha_1, alpha_2, alpha_3, alpha_4 = params.get_alpha_1234()
     beta_1, beta_2, beta_3 = params.get_beta_123()
 
-    o, p, q = 1.0 - alpha_1**2, -2 * alpha_1 * alpha_2, -alpha_2**2
+    o, p, q = 1.0 - alpha_1**2, -2 * alpha_1 * alpha_2, -(alpha_2**2)
     r, s, t = -alpha_1 * alpha_3, 1 - alpha_1 * alpha_4 - alpha_2 * alpha_3, -alpha_2 * alpha_4
-    u, v, w = -alpha_3**2, -2 * alpha_3 * alpha_4, 1.0 - alpha_4**2
+    u, v, w = -(alpha_3**2), -2 * alpha_3 * alpha_4, 1.0 - alpha_4**2
     lambda_pmm = np.array([[o, p, q], [r, s, t], [u, v, w]])
     det_lambda_pmm = float(np.linalg.det(lambda_pmm))
     beta_vec = np.array([beta_1, beta_2, beta_3])
@@ -322,9 +315,12 @@ def _compute_smoothing_lambda(
         return lambda_pmm, det_lambda_pmm, smoothing
 
     # Cramer's rule fallback when det Lambda is ~ 0.
-    l0 = lambda_pmm.copy(); l0[:, 0] = beta_vec.T
-    l1m = lambda_pmm.copy(); l1m[:, 1] = beta_vec.T
-    l2m = lambda_pmm.copy(); l2m[:, 2] = beta_vec.T
+    l0 = lambda_pmm.copy()
+    l0[:, 0] = beta_vec.T
+    l1m = lambda_pmm.copy()
+    l1m[:, 1] = beta_vec.T
+    l2m = lambda_pmm.copy()
+    l2m[:, 2] = beta_vec.T
     det_l0, det_l1, det_l2 = (np.linalg.det(m) for m in (l0, l1m, l2m))
     if det_l0 > EPS or det_l1 > EPS or det_l2 > EPS:
         return lambda_pmm, det_lambda_pmm, (None, None, None)
@@ -333,7 +329,10 @@ def _compute_smoothing_lambda(
 
 
 def _peak_detection(
-    th_mse_pmm: np.ndarray, th_mse_hmm: np.ndarray, min_index: int, n_samples: int,
+    th_mse_pmm: np.ndarray,
+    th_mse_hmm: np.ndarray,
+    min_index: int,
+    n_samples: int,
 ) -> tuple[bool, bool]:
     """``True`` if filter-region last MSE > predict-region first MSE."""
     if min_index >= n_samples:
@@ -369,23 +368,30 @@ def _plot_th_results(
         "ThInstantMSE_PMM",
         "PMM_tabMeanMSEInstantFilterPredict_X",
         "PMM_tabStdMSEInstantFilterPredict_X",
-        th_mse_pmm, files, color=1,
+        th_mse_pmm,
+        files,
+        color=1,
     )
     plotter.plot_instant_th_mse(
         "ThInstantMSE_HMM",
         "HMM_tabMeanMSEInstantFilterPredict_X",
         "HMM_tabStdMSEInstantFilterPredict_X",
-        th_mse_hmm, files, color=2,
+        th_mse_hmm,
+        files,
+        color=2,
     )
     plotter.plot_instant_diff_th_mse(
-        "ThInstantDiffMSE", "diffNum_PMM_HMM_FilterPredict",
-        diff_th, files,
+        "ThInstantDiffMSE",
+        "diffNum_PMM_HMM_FilterPredict",
+        diff_th,
+        files,
     )
 
 
 # ---------------------------------------------------------------------------
 # Orchestrator
 # ---------------------------------------------------------------------------
+
 
 def run_one_experiment(
     pmm_params: ParamPMM,

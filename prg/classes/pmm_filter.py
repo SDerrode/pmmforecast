@@ -77,8 +77,7 @@ class PMMFilter1D:
         """
         if self._simulator is None:
             raise RuntimeError(
-                "PMMFilter1D was constructed with simul_params=None; pass a "
-                "ParamPMM to enable internal simulation."
+                "PMMFilter1D was constructed with simul_params=None; pass a ParamPMM to enable internal simulation."
             )
         return self._simulator
 
@@ -113,19 +112,13 @@ class PMMFilter1D:
             else:
                 s_n = var_filter * a13_outer + bbt
             if not np.all(np.isfinite(s_n)):
-                raise NumericError(
-                    f"non-finite S_n at filter step {n}: {s_n.tolist()}"
-                )
+                raise NumericError(f"non-finite S_n at filter step {n}: {s_n.tolist()}")
             denom = s_n[1, 1]
             if not np.isfinite(denom) or abs(denom) < 1e-300:
-                raise NumericError(
-                    f"S_n[1,1] degenerate at filter step {n}: {denom!r}"
-                )
+                raise NumericError(f"S_n[1,1] degenerate at filter step {n}: {denom!r}")
             var_filter = s_n[0, 0] - s_n[0, 1] ** 2 / denom
             if not np.isfinite(var_filter):
-                raise NumericError(
-                    f"non-finite Var[X_n|Y_1^n] at filter step {n}: {var_filter!r}"
-                )
+                raise NumericError(f"non-finite Var[X_n|Y_1^n] at filter step {n}: {var_filter!r}")
             yield var_filter, s_n
 
     def _apply_observation(
@@ -154,13 +147,13 @@ class PMMFilter1D:
         e_filter = s_n[0, 1] / denom * (y_n - m[1]) + m[0]
         if not np.isfinite(e_filter):
             raise NumericError(
-                f"non-finite E[X_n|Y_1^n] at step {n}: {e_filter!r} "
-                f"(y_n={y_n}, m={m.tolist()}, S_n={s_n.tolist()})"
+                f"non-finite E[X_n|Y_1^n] at step {n}: {e_filter!r} (y_n={y_n}, m={m.tolist()}, S_n={s_n.tolist()})"
             )
         return float(e_filter)
 
     def filter_observations(
-        self, y_array: Iterable[float],
+        self,
+        y_array: Iterable[float],
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Filter an externally-supplied ``Y`` trajectory.
 
@@ -193,9 +186,7 @@ class PMMFilter1D:
         """
         y_arr = np.asarray(list(y_array), dtype=float)
         if y_arr.shape != (self.n_samples,):
-            raise ValueError(
-                f"y_array must be 1-D of length {self.n_samples}, got shape {y_arr.shape}"
-            )
+            raise ValueError(f"y_array must be 1-D of length {self.n_samples}, got shape {y_arr.shape}")
         a_row_xy = self.filter_params.get_a_row_xy()
         a_row_uv = self.filter_params.get_a_row_uv()
         var_gen = self.var_filter_generator()
@@ -210,7 +201,13 @@ class PMMFilter1D:
             var_filter, s_n = next(var_gen)
             y_n = float(y_arr[k])
             e_filter = self._apply_observation(
-                k, y_n, e_prev, y_prev, s_n, a_row_xy, a_row_uv,
+                k,
+                y_n,
+                e_prev,
+                y_prev,
+                s_n,
+                a_row_xy,
+                a_row_uv,
             )
             e_filter_arr[k] = e_filter
             var_filter_arr[k] = var_filter
@@ -238,7 +235,13 @@ class PMMFilter1D:
             x_new, y_new = next(sim_gen)
             var_filter, s_n = next(var_gen)
             e_new = self._apply_observation(
-                n, float(y_new), e_filter, y_n, s_n, a_row_xy, a_row_uv,
+                n,
+                float(y_new),
+                e_filter,
+                y_n,
+                s_n,
+                a_row_xy,
+                a_row_uv,
             )
             yield x_new, float(y_new), e_new, var_filter, s_n
             e_filter, y_n = e_new, float(y_new)
@@ -261,8 +264,7 @@ class PMMFilter1D:
             if np.any(diffs > _MSE_MONOTONICITY_TOL):
                 bad = int(np.argmax(diffs > _MSE_MONOTONICITY_TOL))
                 _LOGGER.warning(
-                    "filter Var[X_n|Y_1^n] increased between n=%d and n=%d "
-                    "(jump=%.3e)",
+                    "filter Var[X_n|Y_1^n] increased between n=%d and n=%d (jump=%.3e)",
                     _MSE_MONOTONICITY_WARMUP + bad,
                     _MSE_MONOTONICITY_WARMUP + bad + 1,
                     float(diffs[bad]),
@@ -270,8 +272,7 @@ class PMMFilter1D:
             if np.any(tail > _MSE_MARGINAL_VARIANCE + _MSE_OVERSHOOT_TOL):
                 bad_idx = int(np.argmax(tail > _MSE_MARGINAL_VARIANCE + _MSE_OVERSHOOT_TOL))
                 _LOGGER.warning(
-                    "filter Var[X_n|Y_1^n] = %.4e exceeds marginal variance 1.0 "
-                    "at n=%d — model is diverging.",
+                    "filter Var[X_n|Y_1^n] = %.4e exceeds marginal variance 1.0 at n=%d — model is diverging.",
                     float(tail[bad_idx]),
                     _MSE_MONOTONICITY_WARMUP + bad_idx,
                 )

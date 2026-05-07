@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.16.0"
+version = "0.16.1"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -127,6 +127,29 @@ testpaths = ["prg/tests"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"' or run with '-m slow')",
 ]
+
+[tool.coverage.run]
+source = ["prg"]
+# Exclude the test suite itself from coverage measurement: tests are the
+# *measurement instrument*, not the code under measurement. This keeps the
+# coverage number meaningful even when slow tests are deselected.
+omit = [
+    "prg/tests/*",
+]
+
+[tool.coverage.report]
+# Exclude pragmas, defensive-only branches, and TYPE_CHECKING blocks.
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@abstractmethod",
+]
+# Fail CI if total coverage drops below this floor — a regression-guard
+# for accidental code-path deletion or missing tests on new code.
+# 80 reflects the post-tests-excluded reality: the in-tree CLI argparse
+# entry points are covered through subprocess, so pytest-cov can't see
+# them; the 18-point gap mostly lives in those ``main()`` wrappers.
+fail_under = 80
 
 [tool.ruff]
 target-version = "py310"

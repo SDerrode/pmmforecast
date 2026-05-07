@@ -1,10 +1,12 @@
-"""Shared pytest fixtures."""
+"""Shared pytest fixtures and helpers."""
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
+from prg.classes.pmm_simulator import PMMSimulator1D
 from prg.classes.reference_models import REFERENCE_MODELS, ReferenceModel
 
 # A known-valid PMM tuple, taken from the original code base. The tuple
@@ -69,3 +71,38 @@ def reference_pmm(request) -> tuple[str, ParamPMM, ParamPMM]:
     assert pmm is not None, f"reference {model.name!r} unexpectedly rejected"
     assert hmm is not None, f"reference {model.name!r}: HMM analogue rejected"
     return model.name, pmm, hmm
+
+
+# ---------------------------------------------------------------------------
+# Estimation / hypothesis-test helpers
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def well_conditioned_pmm() -> ParamPMM:
+    """A well-conditioned PMM for estimation/identifiability tests.
+
+    The default ``pmm_params`` fixture uses the ``showcase`` tuple
+    (``rho(A) ~ 0.995``) whose slow mixing inflates Monte-Carlo error
+    bars at small ``n``. This fixture returns the ``moderate_pmm``
+    reference (``rho(A) ~ 0.52``, ``det(BBt) ~ 0.62``) — the same tuple
+    that appears in the README's reference-models registry.
+    """
+    return REFERENCE_MODELS["moderate_pmm"].to_param_pmm()
+
+
+def simulate_xy(
+    params: ParamPMM,
+    n: int,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Simulate a PMM trajectory of length ``n`` and return ``(X, Y)``.
+
+    Helper used by every estimator/hypothesis-test that needs simulated
+    data with a deterministic seed. Kept module-level rather than as a
+    fixture so callers can vary ``n`` and ``seed`` per call.
+    """
+    sim = PMMSimulator1D(params, n_samples=n)
+    sim.set_seed(seed)
+    traj = np.array(list(sim.simulate_generator()))
+    return traj[:, 0], traj[:, 1]

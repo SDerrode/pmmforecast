@@ -44,7 +44,10 @@ from prg.utils.exceptions import NumericError, ParamPMMError
 # unconditionally. Restricting to [-0.95, 0.95] keeps shrinking useful
 # without losing the diversity of the interior.
 _PARAM = st.floats(
-    min_value=-0.95, max_value=0.95, allow_nan=False, allow_infinity=False,
+    min_value=-0.95,
+    max_value=0.95,
+    allow_nan=False,
+    allow_infinity=False,
 )
 
 
@@ -52,35 +55,34 @@ _PARAM = st.floats(
 def _pmm_tuples(draw) -> tuple[float, float, float, float, float]:
     """Five independent draws in ``[-0.95, 0.95]``."""
     return (
-        draw(_PARAM), draw(_PARAM), draw(_PARAM), draw(_PARAM), draw(_PARAM),
+        draw(_PARAM),
+        draw(_PARAM),
+        draw(_PARAM),
+        draw(_PARAM),
+        draw(_PARAM),
     )
 
 
-def _construct_or_skip(tup: tuple[float, ...]) -> ParamPMM:
-    """Attempt to build a PMM ; tell Hypothesis to skip on rejection.
+def _try_construct(tup: tuple[float, ...]) -> ParamPMM | None:
+    """Attempt to build a PMM ; return ``None`` on PD rejection.
 
-    Combines :func:`hypothesis.assume` (so the example is dropped from
-    the count without failing) with an ``assert`` (so mypy narrows the
-    return type from ``ParamPMM | None`` to ``ParamPMM``).
+    Pair with ``assume(p is not None); assert p is not None`` at the
+    call site — the ``assume`` rejects the example for Hypothesis, the
+    ``assert`` narrows the type for mypy.
     """
     try:
-        params = ParamPMM(*tup)
+        return ParamPMM(*tup)
     except ParamPMMError:
-        assume(False)
-        raise  # unreachable, satisfies mypy
-    return params
+        return None
 
 
 # Common settings: more examples on the cheap tests, fewer on the
 # expensive ones (filter / NLL evaluations). ``deadline=None`` because
 # the constructor's full PD pipeline can take ~50ms on the slowest CI
 # runners and Hypothesis's default 200ms gets flaky.
-_FAST = settings(max_examples=100, deadline=None,
-                 suppress_health_check=[HealthCheck.too_slow])
-_MEDIUM = settings(max_examples=50, deadline=None,
-                   suppress_health_check=[HealthCheck.too_slow])
-_SLOW = settings(max_examples=20, deadline=None,
-                 suppress_health_check=[HealthCheck.too_slow])
+_FAST = settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+_MEDIUM = settings(max_examples=50, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+_SLOW = settings(max_examples=20, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 
 
 # ---------------------------------------------------------------------------
@@ -93,39 +95,41 @@ class TestConstructibilityInvariants:
     @_FAST
     def test_bbt_is_pd(self, tup: tuple[float, ...]) -> None:
         """If construction succeeds, BBᵀ has all positive eigenvalues."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         eigs = np.linalg.eigvalsh(params.get_bbt())
-        assert float(eigs.min()) > -1e-12, (
-            f"BBᵀ has non-positive eigenvalue for {tup}: eigs={eigs}"
-        )
+        assert float(eigs.min()) > -1e-12, f"BBᵀ has non-positive eigenvalue for {tup}: eigs={eigs}"
 
     @given(tup=_pmm_tuples())
     @_FAST
     def test_gamma_is_pd(self, tup: tuple[float, ...]) -> None:
         """If construction succeeds, the 4×4 Γ_PMM is PD."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         eigs = np.linalg.eigvalsh(params.get_gamma())
-        assert float(eigs.min()) > -1e-12, (
-            f"Γ has non-positive eigenvalue for {tup}: eigs={eigs}"
-        )
+        assert float(eigs.min()) > -1e-12, f"Γ has non-positive eigenvalue for {tup}: eigs={eigs}"
 
     @given(tup=_pmm_tuples())
     @_FAST
     def test_b_satisfies_cholesky_identity(self, tup: tuple[float, ...]) -> None:
         """``B Bᵀ`` must equal ``BBᵀ`` to machine precision (Cholesky)."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         b = params.get_b_matrix()
         bbt = params.get_bbt()
         max_diff = float(np.max(np.abs(b @ b.T - bbt)))
-        assert max_diff < 1e-10, (
-            f"||B Bᵀ - BBᵀ|| = {max_diff:.3e} for {tup}"
-        )
+        assert max_diff < 1e-10, f"||B Bᵀ - BBᵀ|| = {max_diff:.3e} for {tup}"
 
     @given(tup=_pmm_tuples())
     @_FAST
     def test_a_q1_eq_q2(self, tup: tuple[float, ...]) -> None:
         """``A Q₁ == Q₂`` by definition of ``A = Q₂ Q₁⁻¹``."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         a_mat = params.get_a_matrix()
         q1 = params.get_q1()
         q2 = params.get_q2()
@@ -144,7 +148,9 @@ class TestHmmClosure:
     def test_hmm_tuple_detected(self, a: float, b: float) -> None:
         """``ParamPMM(a, b, ab², ab, ab).is_hmm()`` is always True."""
         tup = (a, b, a * b * b, a * b, a * b)
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         assert params.is_hmm(), f"is_hmm() returned False for HMM tuple {tup}"
 
     @given(a=_PARAM, b=_PARAM)
@@ -152,7 +158,9 @@ class TestHmmClosure:
     def test_hmm_a_is_rank_one(self, a: float, b: float) -> None:
         """The A matrix of an HMM is rank 1 (second column is zero)."""
         tup = (a, b, a * b * b, a * b, a * b)
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         a_mat = params.get_a_matrix()
         # Second column should be (close to) zero by the HMM constraint.
         max_col2 = float(np.max(np.abs(a_mat[:, 1])))
@@ -177,7 +185,8 @@ class TestCheckThPmmHmm:
     @given(tup=_pmm_tuples())
     @_FAST
     def test_returned_hmm_satisfies_constraint(
-        self, tup: tuple[float, ...],
+        self,
+        tup: tuple[float, ...],
     ) -> None:
         """The returned HMM analogue is always a real HMM."""
         _, hmm = check_th_pmm_hmm(*tup)
@@ -195,21 +204,20 @@ class TestFilterWellPosed:
     @given(tup=_pmm_tuples())
     @_MEDIUM
     def test_var_filter_finite_and_nonneg(
-        self, tup: tuple[float, ...],
+        self,
+        tup: tuple[float, ...],
     ) -> None:
         """Var[X_n | Y_1^n] is finite and non-negative for all n in 1..10."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
         flt = PMMFilter1D(simul_params=None, filter_params=params, n_samples=10)
         try:
             var_gen = flt.var_filter_generator()
             for _ in range(10):
                 var_filter, _s_n = next(var_gen)
-                assert math.isfinite(var_filter), (
-                    f"non-finite Var[X_n|Y_1^n] for {tup}: {var_filter}"
-                )
-                assert var_filter >= -1e-10, (
-                    f"negative Var[X_n|Y_1^n] for {tup}: {var_filter}"
-                )
+                assert math.isfinite(var_filter), f"non-finite Var[X_n|Y_1^n] for {tup}: {var_filter}"
+                assert var_filter >= -1e-10, f"negative Var[X_n|Y_1^n] for {tup}: {var_filter}"
         except NumericError:
             # The recursion can legitimately diverge for borderline-stable
             # models (rho(A) ~ 1) — these are flagged by warning at
@@ -226,16 +234,19 @@ class TestYOnlyIdentifiability:
     @given(tup=_pmm_tuples())
     @_SLOW
     def test_neg_log_likelihood_invariant_under_sign_flip(
-        self, tup: tuple[float, ...],
+        self,
+        tup: tuple[float, ...],
     ) -> None:
         """``NLL_y(a, b, c, d, e) == NLL_y(a, -b, c, -d, -e)`` whenever both
         tuples are constructible — the identifiability symmetry that motivates
         the ``b >= 0`` convention in :func:`estimate_pmm_mle_y_only`."""
-        params = _construct_or_skip(tup)
+        params = _try_construct(tup)
+        assume(params is not None)
+        assert params is not None
 
         a, b, c, d, e = tup
         flipped = (a, -b, c, -d, -e)
-        _construct_or_skip(flipped)  # only test if both tuples are constructible
+        assume(_try_construct(flipped) is not None)
 
         # Generate a Y trajectory under the original PMM.
         sim = PMMSimulator1D(params, n_samples=100)
@@ -268,22 +279,30 @@ class TestYOnlyIdentifiability:
 
 
 class TestBoundaryRejection:
-    @given(b_sign=st.sampled_from([1.0, -1.0]),
-           a=_PARAM, c=_PARAM, d=_PARAM, e=_PARAM)
+    @given(b_sign=st.sampled_from([1.0, -1.0]), a=_PARAM, c=_PARAM, d=_PARAM, e=_PARAM)
     @_FAST
     def test_b_pm1_always_rejected(
-        self, b_sign: float, a: float, c: float, d: float, e: float,
+        self,
+        b_sign: float,
+        a: float,
+        c: float,
+        d: float,
+        e: float,
     ) -> None:
         """``b = ±1`` is rejected unconditionally (the recursion divides
         by ``1 - b²``)."""
         with pytest.raises(ParamPMMError, match="b must not equal"):
             ParamPMM(a, b_sign, c, d, e)
 
-    @given(c_sign=st.sampled_from([1.0, -1.0]),
-           a=_PARAM, b=_PARAM, d=_PARAM, e=_PARAM)
+    @given(c_sign=st.sampled_from([1.0, -1.0]), a=_PARAM, b=_PARAM, d=_PARAM, e=_PARAM)
     @_FAST
     def test_c_pm1_always_rejected(
-        self, c_sign: float, a: float, b: float, d: float, e: float,
+        self,
+        c_sign: float,
+        a: float,
+        b: float,
+        d: float,
+        e: float,
     ) -> None:
         """``c = ±1`` is rejected (would force ``alpha_3 = beta_3 = 0``)."""
         with pytest.raises(ParamPMMError, match="c must not equal"):

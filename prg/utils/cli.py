@@ -25,11 +25,13 @@ from prg.utils.log import setup_logging
 def add_cli_common_flags(parser: argparse.ArgumentParser) -> None:
     """Attach ``--config`` and ``--log-file`` to ``parser``."""
     parser.add_argument(
-        "--config", default=None,
+        "--config",
+        default=None,
         help="path to a TOML session config (overridden by explicit CLI flags)",
     )
     parser.add_argument(
-        "--log-file", default=None,
+        "--log-file",
+        default=None,
         help="optional log file (DEBUG level, appended to)",
     )
 

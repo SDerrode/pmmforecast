@@ -45,9 +45,7 @@ class TestReferenceModelsRegistry:
         """The rationale field is the test-id seen by pytest; an empty
         rationale would degrade triagability of failures."""
         for model in REFERENCE_MODELS.values():
-            assert len(model.rationale) > 20, (
-                f"rationale for {model.name!r} is too short: {model.rationale!r}"
-            )
+            assert len(model.rationale) > 20, f"rationale for {model.name!r} is too short: {model.rationale!r}"
 
     def test_names_are_unique(self) -> None:
         names = [m.name for m in REFERENCE_MODELS.values()]

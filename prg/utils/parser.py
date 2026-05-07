@@ -43,31 +43,50 @@ class CliOption:
 
 _OPTION_REGISTRY: dict[str, CliOption] = {
     "repobase": CliOption(
-        flag="--repobase", dest="repobase", default="./data",
+        flag="--repobase",
+        dest="repobase",
+        default="./data",
         help="base directory for data read/write (default: ./data)",
     ),
     "n_samples": CliOption(
-        flag="--n-samples", dest="n_samples", type_=int, default=100,
+        flag="--n-samples",
+        dest="n_samples",
+        type_=int,
+        default=100,
         help="number of samples to process (default: 100)",
     ),
     "start_predict_index": CliOption(
-        flag="--start-predict-index", dest="start_predict_index", type_=int, default=10,
+        flag="--start-predict-index",
+        dest="start_predict_index",
+        type_=int,
+        default=10,
         help="index at which prediction starts (default: 10)",
     ),
     "n_exp": CliOption(
-        flag="--n-exp", dest="n_exp", type_=int, default=1,
+        flag="--n-exp",
+        dest="n_exp",
+        type_=int,
+        default=1,
         help="number of Monte-Carlo experiments (default: 1)",
     ),
     "grid_samples": CliOption(
-        flag="--grid-samples", dest="grid_samples", type_=int, default=0,
+        flag="--grid-samples",
+        dest="grid_samples",
+        type_=int,
+        default=0,
         help="number of samples per axis for the (a,b,c,d,e) grid scan (0=disabled)",
     ),
     "predict_threshold": CliOption(
-        flag="--predict-threshold", dest="predict_threshold", type_=float, default=0.01,
+        flag="--predict-threshold",
+        dest="predict_threshold",
+        type_=float,
+        default=0.01,
         help="threshold below which the prediction MSE is considered converged (default: 0.01)",
     ),
     "with_2sigma": CliOption(
-        flag="--with-2sigma", dest="with_2sigma", action="store_true",
+        flag="--with-2sigma",
+        dest="with_2sigma",
+        action="store_true",
         help="overlay 2-sigma confidence intervals on the trajectory plots",
     ),
 }
@@ -80,11 +99,18 @@ def add_args_to_parser(parser: argparse.ArgumentParser, options: list[str]) -> N
     from ``_OPTION_REGISTRY`` keyed by the names listed in ``options``.
     """
     parser.add_argument(
-        "--verbose", action="store", type=int, choices=range(0, 3), default=1,
-        dest="verbose", help="verbose level (0–2)",
+        "--verbose",
+        action="store",
+        type=int,
+        choices=range(0, 3),
+        default=1,
+        dest="verbose",
+        help="verbose level (0–2)",
     )
     parser.add_argument(
-        "--plot", action="store_true", dest="plot",
+        "--plot",
+        action="store_true",
+        dest="plot",
         help="save plots to disk",
     )
     for name in options:

@@ -60,20 +60,29 @@ def _run(session: SessionConfig) -> Path | None:
     pmm, hmm = check_th_pmm_hmm(*session.model.as_tuple())
     if pmm is None or hmm is None:
         _LOGGER.error(
-            "model %s is invalid; cannot run experiment", session.model.as_tuple(),
+            "model %s is invalid; cannot run experiment",
+            session.model.as_tuple(),
         )
         raise SystemExit(1)
 
     _LOGGER.info(
         "predictor run: n_samples=%d, n_exp=%d, start_predict_index=%d, model=%s",
-        n_samples, n_exp, start_predict_index, pmm.get_abcde_str(),
+        n_samples,
+        n_exp,
+        start_predict_index,
+        pmm.get_abcde_str(),
     )
 
     param_str = pmm.get_abcde_str()
     data_dir = os.path.normpath(session.output.repobase)
     plot_dir = set_dir(data_dir, "Plot")
     plotter = PlotManager(
-        plot, plot_dir, param_str, start_predict_index, with_2sigma=with_2sigma, n_exp=n_exp,
+        plot,
+        plot_dir,
+        param_str,
+        start_predict_index,
+        with_2sigma=with_2sigma,
+        n_exp=n_exp,
     )
 
     pmm_mse_x = np.zeros(shape=(n_exp, n_samples))
@@ -86,8 +95,13 @@ def _run(session: SessionConfig) -> Path | None:
     with tqdm(total=n_exp) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
         futures = {
             executor.submit(
-                run_one_experiment, pmm, hmm,
-                n_samples, start_predict_index, exp_id, plotter,
+                run_one_experiment,
+                pmm,
+                hmm,
+                n_samples,
+                start_predict_index,
+                exp_id,
+                plotter,
             ): exp_id
             for exp_id in range(n_exp)
         }
@@ -130,17 +144,21 @@ def _run(session: SessionConfig) -> Path | None:
 
     plotter.plot_instant_num_mse(
         "NumInstantMeanMSE_FilterPredict_X",
-        pmm_mean_x, pmm_std_x, hmm_mean_x, hmm_std_x,
+        pmm_mean_x,
+        pmm_std_x,
+        hmm_mean_x,
+        hmm_std_x,
     )
     plotter.plot_instant_num_mse(
         "NumInstantMeanMSE_FilterPredict_Y",
-        pmm_mean_y, pmm_std_y, hmm_mean_y, hmm_std_y,
+        pmm_mean_y,
+        pmm_std_y,
+        hmm_mean_y,
+        hmm_std_y,
     )
     plotter.plot_instant_diff_num_mse("NumInstantDiffMSE_FilterPredict", diff_num)
 
-    filename = Path(numpy_dir) / (
-        f"NumInstantDiffMSE_FilterPredict_{n_samples}_{start_predict_index}_{n_exp}.npy"
-    )
+    filename = Path(numpy_dir) / (f"NumInstantDiffMSE_FilterPredict_{n_samples}_{start_predict_index}_{n_exp}.npy")
     with filename.open("wb") as f:
         np.savez(
             f,
@@ -165,14 +183,17 @@ def main() -> None:
     add_cli_common_flags(parser)
     args = parser.parse_args()
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "simulation.n_exp": args.n_exp,
-        "predictor.start_predict_index": args.start_predict_index,
-        "output.repobase": args.repobase,
-        "output.plot": args.plot,
-        "output.with_2sigma": args.with_2sigma,
-    })
+    session = prepare_session(
+        args,
+        {
+            "simulation.n_samples": args.n_samples,
+            "simulation.n_exp": args.n_exp,
+            "predictor.start_predict_index": args.start_predict_index,
+            "output.repobase": args.repobase,
+            "output.plot": args.plot,
+            "output.with_2sigma": args.with_2sigma,
+        },
+    )
     _run(session)
 
 

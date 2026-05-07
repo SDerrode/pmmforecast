@@ -83,7 +83,8 @@ class TestMergeCliOverrides:
     def test_none_is_skipped(self) -> None:
         s = SessionConfig()
         merge_cli_overrides(
-            s, **{"simulation.n_samples": None, "simulation.n_exp": 50},
+            s,
+            **{"simulation.n_samples": None, "simulation.n_exp": 50},
         )
         # n_samples kept its default; n_exp updated.
         assert s.simulation.n_samples == SimulationConfig().n_samples

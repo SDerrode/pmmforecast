@@ -121,8 +121,7 @@ def _coerce_section(name: str, payload: dict[str, Any], dc_type: type) -> Any:
     unknown = set(payload) - valid_names
     if unknown:
         raise ConfigError(
-            f"section [{name}] contains unknown key(s): "
-            f"{sorted(unknown)} (allowed: {sorted(valid_names)})"
+            f"section [{name}] contains unknown key(s): {sorted(unknown)} (allowed: {sorted(valid_names)})"
         )
     return dc_type(**payload)
 
@@ -145,13 +144,11 @@ def load_session(path: str | Path) -> SessionConfig:
     unknown_sections = set(raw) - set(_SECTION_TO_DC)
     if unknown_sections:
         raise ConfigError(
-            f"unknown section(s) in {file_path}: {sorted(unknown_sections)} "
-            f"(allowed: {sorted(_SECTION_TO_DC)})"
+            f"unknown section(s) in {file_path}: {sorted(unknown_sections)} (allowed: {sorted(_SECTION_TO_DC)})"
         )
 
     section_kwargs = {
-        name: _coerce_section(name, raw.get(name, {}), dc_type)
-        for name, dc_type in _SECTION_TO_DC.items()
+        name: _coerce_section(name, raw.get(name, {}), dc_type) for name, dc_type in _SECTION_TO_DC.items()
     }
     return SessionConfig(**section_kwargs)
 
@@ -160,10 +157,7 @@ def save_session(session: SessionConfig, path: str | Path) -> Path:
     """Serialise a session config to a TOML file (overwriting if present)."""
     file_path = Path(path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        section: _to_serialisable(getattr(session, section))
-        for section in _SECTION_TO_DC
-    }
+    payload = {section: _to_serialisable(getattr(session, section)) for section in _SECTION_TO_DC}
     with file_path.open("wb") as f:
         tomli_w.dump(payload, f)
     return file_path
@@ -194,15 +188,11 @@ def apply_cli_overrides(session: SessionConfig, **overrides: Any) -> None:
         section, _, key = dotted.partition(".")
         if not key or section not in _SECTION_TO_DC:
             raise ConfigError(
-                f"unknown override path: {dotted!r} "
-                f"(expected 'section.key' where section in {sorted(_SECTION_TO_DC)})"
+                f"unknown override path: {dotted!r} (expected 'section.key' where section in {sorted(_SECTION_TO_DC)})"
             )
         target = getattr(session, section)
         if not hasattr(target, key):
-            raise ConfigError(
-                f"override path {dotted!r} targets unknown key {key!r} on "
-                f"{type(target).__name__}"
-            )
+            raise ConfigError(f"override path {dotted!r} targets unknown key {key!r} on {type(target).__name__}")
         setattr(target, key, value)
 
 

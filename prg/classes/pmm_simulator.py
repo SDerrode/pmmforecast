@@ -86,7 +86,9 @@ class PMMSimulator1D:
         self._ensure_rng()
         assert self._rng is not None
         _LOGGER.debug(
-            "PMMSimulator1D: seed=%d, n_samples=%d", self._seed, self.n_samples,
+            "PMMSimulator1D: seed=%d, n_samples=%d",
+            self._seed,
+            self.n_samples,
         )
         z_n = self._rng.multivariate_normal(
             self.simul_params.get_mu_0(),
@@ -109,7 +111,5 @@ class PMMSimulator1D:
         for n in range(1, self.n_samples):
             z_n = a_matrix.dot(z_n) + b_matrix.dot(noise[n])
             if not np.all(np.isfinite(z_n)):
-                raise NumericError(
-                    f"non-finite simulated sample z_{n}={z_n.tolist()}"
-                )
+                raise NumericError(f"non-finite simulated sample z_{n}={z_n.tolist()}")
             yield z_n

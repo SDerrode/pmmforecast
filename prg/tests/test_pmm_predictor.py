@@ -39,8 +39,10 @@ class TestPredictor:
 
         for _ in range(n_runs):
             result = run_one_experiment(
-                pmm_params, hmm_params,
-                n_samples=n_samples, start_predict_index=80,
+                pmm_params,
+                hmm_params,
+                n_samples=n_samples,
+                start_predict_index=80,
             )
             pmm_predict_mses.append(result[0])
             hmm_predict_mses.append(result[3])

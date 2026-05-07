@@ -81,10 +81,7 @@ _PAPER_SECTION1: Final = ReferenceModel(
 _STRICT_HMM: Final = ReferenceModel(
     name="strict_hmm",
     tuple=(0.7, 0.3, 0.7 * 0.09, 0.21, 0.21),
-    rationale=(
-        "An HMM in PMM clothing (c=ab^2, d=e=ab); rank-1 A. Used as the "
-        "HMM null in tutorial_08."
-    ),
+    rationale=("An HMM in PMM clothing (c=ab^2, d=e=ab); rank-1 A. Used as the HMM null in tutorial_08."),
 )
 
 _MODERATE_PMM: Final = ReferenceModel(
@@ -108,8 +105,7 @@ _NEGATIVE_B: Final = ReferenceModel(
 
 
 REFERENCE_MODELS: Final[dict[str, ReferenceModel]] = {
-    model.name: model
-    for model in (_SHOWCASE, _PAPER_SECTION1, _STRICT_HMM, _MODERATE_PMM, _NEGATIVE_B)
+    model.name: model for model in (_SHOWCASE, _PAPER_SECTION1, _STRICT_HMM, _MODERATE_PMM, _NEGATIVE_B)
 }
 
 

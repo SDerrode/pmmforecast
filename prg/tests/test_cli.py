@@ -29,7 +29,10 @@ def test_module_help(module: str) -> None:
     """Every CLI module must respond to ``--help`` with exit code 0."""
     proc = subprocess.run(
         [sys.executable, "-m", module, "--help"],
-        capture_output=True, text=True, check=False, timeout=30,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
     )
     assert proc.returncode == 0, f"{module} --help failed:\n{proc.stderr}"
     assert "usage" in proc.stdout.lower()
@@ -39,11 +42,20 @@ def test_filter_runs_on_tiny_input(tmp_path) -> None:
     """``prg.run_filter`` should complete on a tiny config."""
     proc = subprocess.run(
         [
-            sys.executable, "-m", "prg.run_filter",
-            "--n-samples", "5", "--n-exp", "2",
-            "--repobase", str(tmp_path),
+            sys.executable,
+            "-m",
+            "prg.run_filter",
+            "--n-samples",
+            "5",
+            "--n-exp",
+            "2",
+            "--repobase",
+            str(tmp_path),
         ],
-        capture_output=True, text=True, check=False, timeout=120,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
     )
     assert proc.returncode == 0, proc.stderr
     combined = proc.stdout + proc.stderr
@@ -54,10 +66,18 @@ def test_simulator_runs_on_tiny_input() -> None:
     """``prg.run_simulator`` should print empirical means on a tiny config."""
     proc = subprocess.run(
         [
-            sys.executable, "-m", "prg.run_simulator",
-            "--n-samples", "100", "--n-exp", "2",
+            sys.executable,
+            "-m",
+            "prg.run_simulator",
+            "--n-samples",
+            "100",
+            "--n-exp",
+            "2",
         ],
-        capture_output=True, text=True, check=False, timeout=60,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
     )
     assert proc.returncode == 0, proc.stderr
     combined = proc.stdout + proc.stderr
@@ -67,16 +87,19 @@ def test_simulator_runs_on_tiny_input() -> None:
 def test_filter_accepts_config_file(tmp_path) -> None:
     """``prg.run_filter`` accepts a TOML session config and runs from it."""
     config = tmp_path / "session.toml"
-    config.write_text(
-        "[simulation]\nn_samples = 5\nn_exp = 2\n"
-        "[output]\nrepobase = " + repr(str(tmp_path)) + "\n"
-    )
+    config.write_text("[simulation]\nn_samples = 5\nn_exp = 2\n[output]\nrepobase = " + repr(str(tmp_path)) + "\n")
     proc = subprocess.run(
         [
-            sys.executable, "-m", "prg.run_filter",
-            "--config", str(config),
+            sys.executable,
+            "-m",
+            "prg.run_filter",
+            "--config",
+            str(config),
         ],
-        capture_output=True, text=True, check=False, timeout=120,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
     )
     assert proc.returncode == 0, proc.stderr
     combined = proc.stdout + proc.stderr

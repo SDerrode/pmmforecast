@@ -37,8 +37,12 @@ def plotter(tmp_path: Path) -> PlotManager:
 def plotter_disabled(tmp_path: Path) -> PlotManager:
     """Same parameters but ``plot=False`` — every method should be a no-op."""
     return PlotManager(
-        plot=False, plot_dir=str(tmp_path), param_str="off",
-        start_predict_index=5, with_2sigma=True, n_exp=10,
+        plot=False,
+        plot_dir=str(tmp_path),
+        param_str="off",
+        start_predict_index=5,
+        with_2sigma=True,
+        n_exp=10,
     )
 
 
@@ -54,16 +58,22 @@ class TestPlotInstantThMse:
         th = np.linspace(1.0, 0.1, 10)
         plotter.plot_instant_th_mse(
             "ThInstantMSE_PMM",
-            mean_key="mean_x", std_key="std_x",
-            th_mse=th, files=[], color=0,
+            mean_key="mean_x",
+            std_key="std_x",
+            th_mse=th,
+            files=[],
+            color=0,
         )
         _assert_png_written(tmp_path)
 
     def test_disabled_is_noop(self, plotter_disabled: PlotManager, tmp_path: Path) -> None:
         plotter_disabled.plot_instant_th_mse(
             "ThInstantMSE_PMM",
-            mean_key="mean_x", std_key="std_x",
-            th_mse=np.linspace(1.0, 0.1, 10), files=[], color=0,
+            mean_key="mean_x",
+            std_key="std_x",
+            th_mse=np.linspace(1.0, 0.1, 10),
+            files=[],
+            color=0,
         )
         assert list(tmp_path.glob("*.png")) == []
 
@@ -72,7 +82,10 @@ class TestPlotInstantDiffThMse:
     def test_writes_png(self, plotter: PlotManager, tmp_path: Path) -> None:
         diff_th = np.linspace(0.1, 0.0, 10)
         plotter.plot_instant_diff_th_mse(
-            "ThInstantDiffMSE", mean_key="diff_x", diff_th=diff_th, files=[],
+            "ThInstantDiffMSE",
+            mean_key="diff_x",
+            diff_th=diff_th,
+            files=[],
         )
         _assert_png_written(tmp_path)
 
@@ -80,7 +93,8 @@ class TestPlotInstantDiffThMse:
 class TestPlotInstantDiffNumMse:
     def test_writes_png(self, plotter: PlotManager, tmp_path: Path) -> None:
         plotter.plot_instant_diff_num_mse(
-            "NumInstantDiffMSE", diff_num_mse=np.linspace(0.05, 0.0, 10),
+            "NumInstantDiffMSE",
+            diff_num_mse=np.linspace(0.05, 0.0, 10),
         )
         _assert_png_written(tmp_path)
 
@@ -101,8 +115,12 @@ class TestPlotInstantNumMse:
         """``with_2sigma=False`` skips the fill_between bands but still
         produces a valid PNG."""
         plotter = PlotManager(
-            plot=True, plot_dir=str(tmp_path), param_str="x",
-            start_predict_index=5, with_2sigma=False, n_exp=10,
+            plot=True,
+            plot_dir=str(tmp_path),
+            param_str="x",
+            start_predict_index=5,
+            with_2sigma=False,
+            n_exp=10,
         )
         n = 8
         plotter.plot_instant_num_mse(
@@ -120,10 +138,10 @@ class TestPlotX:
         n = 12
         # tab_filter_predict layout: [x, y, E[X|Y], Var[X|Y], cov_xy, var_yy].
         tab = np.zeros(shape=(n, 6))
-        tab[:, 0] = np.sin(np.linspace(0, np.pi, n))                      # x
-        tab[:, 1] = np.cos(np.linspace(0, np.pi, n))                      # y
-        tab[:, 2] = tab[:, 0] * 0.9                                       # E[X|Y]
-        tab[:, 3] = np.linspace(0.5, 0.1, n)                              # Var
+        tab[:, 0] = np.sin(np.linspace(0, np.pi, n))  # x
+        tab[:, 1] = np.cos(np.linspace(0, np.pi, n))  # y
+        tab[:, 2] = tab[:, 0] * 0.9  # E[X|Y]
+        tab[:, 3] = np.linspace(0.5, 0.1, n)  # Var
         tab[:, 4] = np.zeros(n)
         tab[:, 5] = np.zeros(n)
         plotter.plot_x(
@@ -137,8 +155,12 @@ class TestPlotX:
 
     def test_with_2sigma_off(self, tmp_path: Path) -> None:
         plotter = PlotManager(
-            plot=True, plot_dir=str(tmp_path), param_str="x",
-            start_predict_index=5, with_2sigma=False, n_exp=10,
+            plot=True,
+            plot_dir=str(tmp_path),
+            param_str="x",
+            start_predict_index=5,
+            with_2sigma=False,
+            n_exp=10,
         )
         n = 12
         tab = np.zeros(shape=(n, 6))
@@ -169,7 +191,8 @@ class TestDrawNumericalRoundTrip:
             )
         plotter.plot_instant_th_mse(
             "ThInstantMSE_PMM",
-            mean_key="mean_x", std_key="std_x",
+            mean_key="mean_x",
+            std_key="std_x",
             th_mse=np.linspace(1.0, 0.1, n),
             files=[str(bundle)],
             color=1,

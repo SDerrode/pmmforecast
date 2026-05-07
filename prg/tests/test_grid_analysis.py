@@ -97,7 +97,10 @@ class TestGridAnalysisFromLzma:
 
         with _pytest.warns(UserWarning, match="pickle"):
             ga = GridAnalysis.from_lzma(
-                tmp_path, grid_samples=3, n_samples=10, start_predict_index=5,
+                tmp_path,
+                grid_samples=3,
+                n_samples=10,
+                start_predict_index=5,
             )
         assert len(ga) == 2
         assert [k for k, _ in ga.models_with_det_bbt_zero()] == [0]

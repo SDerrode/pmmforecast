@@ -16,7 +16,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="pmmforecast — Qt6 interactive GUI")
     parser.add_argument("--config", default=None, help="optional starting TOML session")
     parser.add_argument(
-        "--verbose", type=int, choices=range(0, 3), default=1,
+        "--verbose",
+        type=int,
+        choices=range(0, 3),
+        default=1,
         help="verbose level (0=WARNING, 1=INFO, 2=DEBUG)",
     )
     parser.add_argument("--log-file", default=None)
@@ -31,7 +34,8 @@ def main() -> None:
         from prg.gui.main_window import MainWindow, configure_matplotlib_backend
     except ImportError as exc:  # pragma: no cover — defensive
         _LOGGER.error(
-            "Failed to import the GUI; install with `pip install -e .[gui]`: %s", exc,
+            "Failed to import the GUI; install with `pip install -e .[gui]`: %s",
+            exc,
         )
         sys.exit(1)
 

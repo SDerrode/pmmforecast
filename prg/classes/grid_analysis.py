@@ -71,10 +71,7 @@ class GridAnalysis:
             stating the path so the call is auditable.
         """
         lzma_dir = (Path(root) / "lzma").resolve()
-        filename = (
-            lzma_dir
-            / f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
-        )
+        filename = lzma_dir / f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
         warnings.warn(
             _PICKLE_WARNING.format(path=filename),
             UserWarning,
@@ -90,13 +87,16 @@ class GridAnalysis:
         return len(self._results)
 
     def get_pmm_models(
-        self, keys: Sequence[tuple[int, _T]],
+        self,
+        keys: Sequence[tuple[int, _T]],
     ) -> list[tuple[float, float, float, float, float]]:
         """Return the (a, b, c, d, e) tuples of the listed cohort entries."""
         return [self._results[exp_id]["tuple_param_pmm"] for exp_id, _ in keys]
 
     def get_parameter(
-        self, keys: Sequence[tuple[int, _T]], param: str,
+        self,
+        keys: Sequence[tuple[int, _T]],
+        param: str,
     ) -> list[Any]:
         """Look up ``param`` in each listed result.
 
@@ -110,31 +110,19 @@ class GridAnalysis:
     # ------------------------------------------------------------------ filters
 
     def models_with_det_bbt_zero(self) -> list[tuple[int, float]]:
-        out = [
-            (k, v["det_bbt_pmm"]) for k, v in self._results.items()
-            if v["det_bbt_pmm"] < 10 * EPS
-        ]
+        out = [(k, v["det_bbt_pmm"]) for k, v in self._results.items() if v["det_bbt_pmm"] < 10 * EPS]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_gamma_zero(self) -> list[tuple[int, float]]:
-        out = [
-            (k, v["det_gamma_pmm"]) for k, v in self._results.items()
-            if v["det_gamma_pmm"] < 10 * EPS
-        ]
+        out = [(k, v["det_gamma_pmm"]) for k, v in self._results.items() if v["det_gamma_pmm"] < 10 * EPS]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_a_zero(self) -> list[tuple[int, float]]:
-        out = [
-            (k, v["det_a_pmm"]) for k, v in self._results.items()
-            if v["det_a_pmm"] < 10 * EPS
-        ]
+        out = [(k, v["det_a_pmm"]) for k, v in self._results.items() if v["det_a_pmm"] < 10 * EPS]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_lambda_zero(self) -> list[tuple[int, float]]:
-        out = [
-            (k, v["det_lambda_pmm"]) for k, v in self._results.items()
-            if v["det_lambda_pmm"] < 10 * EPS
-        ]
+        out = [(k, v["det_lambda_pmm"]) for k, v in self._results.items() if v["det_lambda_pmm"] < 10 * EPS]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_l1_or_l2_zero(self, tol: float = 1e-7) -> list[tuple[int, Any]]:
@@ -156,21 +144,12 @@ class GridAnalysis:
         return out
 
     def models_with_constant_filtering_mse(self) -> list[tuple[int, bool]]:
-        return [
-            (k, v["sigma_12345_equal"]) for k, v in self._results.items()
-            if v["sigma_12345_equal"]
-        ]
+        return [(k, v["sigma_12345_equal"]) for k, v in self._results.items() if v["sigma_12345_equal"]]
 
     def models_with_zero_filtering_mse(self, threshold: float) -> list[tuple[int, float]]:
-        out = [
-            (k, v["last_th_filter_pmm"]) for k, v in self._results.items()
-            if v["last_th_filter_pmm"] < threshold
-        ]
+        out = [(k, v["last_th_filter_pmm"]) for k, v in self._results.items() if v["last_th_filter_pmm"] < threshold]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_non_one_prediction_mse(self, threshold: float) -> list[tuple[int, float]]:
-        out = [
-            (k, v["last_th_predict_pmm"]) for k, v in self._results.items()
-            if v["last_th_predict_pmm"] < threshold
-        ]
+        out = [(k, v["last_th_predict_pmm"]) for k, v in self._results.items() if v["last_th_predict_pmm"] < threshold]
         return sorted(out, key=lambda x: x[1])

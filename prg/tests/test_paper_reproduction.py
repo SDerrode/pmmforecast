@@ -38,9 +38,7 @@ def test_reproduce_paper_table1() -> None:
     """Reproduce Table 1 of the IEEE CMCSI 2023 paper at 5 000 experiments."""
     a, b = 0.9, -0.2
     pmm, hmm = check_th_pmm_hmm(a, b, a * b**2, a * b - 0.2, a * b - 0.4)
-    assert pmm is not None and hmm is not None, (
-        "the second-model PMM must be constructible (regression guard)"
-    )
+    assert pmm is not None and hmm is not None, "the second-model PMM must be constructible (regression guard)"
 
     n_samples = 80
     start = 40
@@ -64,9 +62,5 @@ def test_reproduce_paper_table1() -> None:
     # Paper Table 1 (n_exp = 100 000): HMM = 0.817, PMM = 0.575.
     # At 5 000 runs the empirical standard error is ~0.007; allow ±0.02
     # to absorb seed-dependent finite-sample fluctuations.
-    assert abs(avg_hmm - 0.817) < 0.02, (
-        f"HMM prediction MSE drift: got {avg_hmm:.4f}, paper Table 1 = 0.817"
-    )
-    assert abs(avg_pmm - 0.575) < 0.02, (
-        f"PMM prediction MSE drift: got {avg_pmm:.4f}, paper Table 1 = 0.575"
-    )
+    assert abs(avg_hmm - 0.817) < 0.02, f"HMM prediction MSE drift: got {avg_hmm:.4f}, paper Table 1 = 0.817"
+    assert abs(avg_pmm - 0.575) < 0.02, f"PMM prediction MSE drift: got {avg_pmm:.4f}, paper Table 1 = 0.575"

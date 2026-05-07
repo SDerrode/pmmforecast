@@ -11,6 +11,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.16.1] - 2026-05-07
+
+Patch release closing the **Tier A** items of the second engineering
+audit. No behavioural change ; pure tooling and test-suite cleanup.
+
+### Changed
+
+- **Mutualised test helpers in `prg/tests/conftest.py`** (audit M2):
+  the ``simulate_xy(params, n, seed)`` helper and the
+  ``well_conditioned_pmm`` fixture were duplicated in
+  ``test_estimation.py`` and ``test_hypothesis_test.py``. Both are now
+  defined once in ``conftest.py`` ; the ``well_conditioned_pmm``
+  fixture sources its tuple from the public ``REFERENCE_MODELS``
+  registry (single source of truth).
+- **`_construct_or_skip` → `_try_construct` + inline narrowing**
+  (audit L1): the helper in ``test_property_invariants.py`` returned
+  ``ParamPMM`` via an awkward ``assume(False); raise`` pattern. It now
+  returns ``ParamPMM | None`` and call sites inline
+  ``assume(p is not None); assert p is not None`` — same shrinking
+  behaviour, no dead-code branch.
+- **`ruff format` applied** (audit L4): 33 source files reformatted
+  for consistent style. Mostly splits one-line ``def get_a(self) ->
+  float: return self._a`` accessors and aligns long signatures. CI
+  now enforces the format via ``ruff format --check``.
+- **`pyproject.toml` coverage configuration** (audits O1, T1):
+  - Test files excluded from coverage measurement
+    (``[tool.coverage.run] omit = ["prg/tests/*"]``) since they are
+    the measurement instrument, not the code under measurement.
+  - ``fail_under = 80`` added so a regression dropping coverage
+    silently below 80 % fails CI. Current real-code coverage is 82 %
+    — the 18-point gap is mostly the ``main()`` argparse wrappers in
+    ``run_*.py`` which are exercised through subprocess and not
+    visible to pytest-cov.
+  - ``exclude_also`` covers ``TYPE_CHECKING``, ``NotImplementedError``
+    and ``@abstractmethod`` defensive branches.
+
+### Quality gates
+
+- mypy clean, ruff check clean, ``ruff format --check`` clean.
+- 189 unit tests + 1 slow + 54 nbval cells.
+- Coverage 82.37 % (real-code), threshold 80 % met.
+
+### Backlog
+
+Closes audit Tier A items M2, L1, O1, T1, L4. Remaining: audit
+Tier B (M1, M3, M4, L3 ≈ 3-4 h refactor), Tier C (architecture
+split, P2 parallelisation), plus the unchanged C.1 multidim and
+PyPI/MkDocs deferrals.
+
+---
+
 ## [0.16.0] - 2026-05-07
 
 Closes Tier C.4 of the scientific-content audit: a Hypothesis-based
