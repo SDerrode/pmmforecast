@@ -47,6 +47,9 @@ _LOGGER = get_logger(__name__)
 # the chi^2 null distribution. Pulled out as a module-level constant so
 # the magic 3 is documented in one place.
 _LRT_DOF = 3
+# Free-parameter counts under each hypothesis (used for AIC/BIC).
+_PMM_FREE_PARAMS = 5
+_HMM_FREE_PARAMS = 2
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,11 @@ class LRTResult:
     pmm_params, hmm_params
         MLE parameters under each hypothesis. ``hmm_params.is_hmm()``
         is True by construction.
+    n_obs
+        Number of joint observations ``(X_n, Y_n)`` used to compute the
+        likelihoods. Stored so the :attr:`aic_pmm`, :attr:`bic_pmm`,
+        :attr:`aic_hmm`, :attr:`bic_hmm` properties can produce
+        information-criterion values without re-passing ``N``.
     df
         Degrees of freedom of the chi-squared null distribution.
         Always 3 in the 1-D PMM-vs-HMM case (5 PMM − 2 HMM free params).
@@ -76,7 +84,38 @@ class LRTResult:
     log_likelihood_hmm: float
     pmm_params: ParamPMM
     hmm_params: ParamPMM
+    n_obs: int
     df: int = _LRT_DOF
+
+    @property
+    def aic_pmm(self) -> float:
+        """AIC of the unrestricted PMM fit (``2 * 5 - 2 * log L_PMM``)."""
+        return 2.0 * _PMM_FREE_PARAMS - 2.0 * self.log_likelihood_pmm
+
+    @property
+    def aic_hmm(self) -> float:
+        """AIC of the HMM-constrained fit (``2 * 2 - 2 * log L_HMM``)."""
+        return 2.0 * _HMM_FREE_PARAMS - 2.0 * self.log_likelihood_hmm
+
+    @property
+    def bic_pmm(self) -> float:
+        """BIC of the unrestricted PMM fit."""
+        return float(_PMM_FREE_PARAMS * np.log(self.n_obs)) - 2.0 * self.log_likelihood_pmm
+
+    @property
+    def bic_hmm(self) -> float:
+        """BIC of the HMM-constrained fit."""
+        return float(_HMM_FREE_PARAMS * np.log(self.n_obs)) - 2.0 * self.log_likelihood_hmm
+
+    @property
+    def preferred_by_aic(self) -> str:
+        """Return ``"PMM"`` or ``"HMM"`` depending on which has the lower AIC."""
+        return "PMM" if self.aic_pmm < self.aic_hmm else "HMM"
+
+    @property
+    def preferred_by_bic(self) -> str:
+        """Return ``"PMM"`` or ``"HMM"`` depending on which has the lower BIC."""
+        return "PMM" if self.bic_pmm < self.bic_hmm else "HMM"
 
 
 def _neg_log_likelihood_hmm(
@@ -231,6 +270,7 @@ def likelihood_ratio_test_hmm_vs_pmm(
         log_likelihood_hmm=log_l_hmm,
         pmm_params=pmm_params,
         hmm_params=hmm_params,
+        n_obs=int(x_arr.size),
     )
 
 

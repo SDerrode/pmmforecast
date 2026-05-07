@@ -49,6 +49,29 @@ class TestLikelihoodRatioTest:
         assert 0.0 <= result.p_value <= 1.0
         # log L_PMM ≥ log L_HMM (PMM is a superset).
         assert result.log_likelihood_pmm >= result.log_likelihood_hmm - 1e-6
+        # n_obs is the trajectory length (auto-tracked since v0.19.0).
+        assert result.n_obs == 500
+
+    def test_aic_bic_properties(self, well_conditioned_pmm: ParamPMM) -> None:
+        """LRTResult exposes AIC/BIC for both fits as derived properties.
+
+        On well-conditioned PMM data the unrestricted PMM should be
+        preferred by both criteria (lower AIC, lower BIC) because the
+        likelihood gain ``log L_PMM - log L_HMM`` exceeds the penalty
+        ``2 * (5 - 2)`` (AIC) or ``log(N) * 3`` (BIC) for moderate N.
+        """
+        import numpy as np
+
+        x, y = _simulate_xy(well_conditioned_pmm, n=2000, seed=42)
+        result = likelihood_ratio_test_hmm_vs_pmm(x, y)
+        # Spot-check the textbook formulas.
+        assert abs(result.aic_pmm - (2 * 5 - 2 * result.log_likelihood_pmm)) < 1e-9
+        assert abs(result.aic_hmm - (2 * 2 - 2 * result.log_likelihood_hmm)) < 1e-9
+        assert abs(result.bic_pmm - (5 * np.log(result.n_obs) - 2 * result.log_likelihood_pmm)) < 1e-9
+        assert abs(result.bic_hmm - (2 * np.log(result.n_obs) - 2 * result.log_likelihood_hmm)) < 1e-9
+        # PMM should win on this non-HMM data.
+        assert result.preferred_by_aic == "PMM"
+        assert result.preferred_by_bic == "PMM"
 
     def test_too_short_raises(self) -> None:
         with pytest.raises(ValueError, match="at least 5"):

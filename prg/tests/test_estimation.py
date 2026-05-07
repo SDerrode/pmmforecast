@@ -6,10 +6,14 @@ import numpy as np
 import pytest
 
 from prg.inference.estimation import (
+    aic_bic,
+    compute_standard_errors,
+    confidence_intervals,
     empirical_moments,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
     estimate_pmm_mle_y_only,
+    neg_log_likelihood_xy,
     standardise,
 )
 from prg.models.param_pmm import ParamPMM
@@ -183,3 +187,144 @@ class TestEstimatePmmMleYOnly:
     def test_constant_y_raises(self) -> None:
         with pytest.raises(ValueError, match="near-zero variance"):
             estimate_pmm_mle_y_only(np.full(50, 2.0))
+
+
+# ---------------------------------------------------------------------------
+# Information criteria
+# ---------------------------------------------------------------------------
+
+
+class TestAicBic:
+    def test_formulas(self) -> None:
+        """Spot-check the textbook formulas: AIC = 2k - 2 log L,
+        BIC = k log N - 2 log L."""
+        log_l = -42.0
+        n_params = 5
+        n_obs = 100
+        aic, bic = aic_bic(log_l, n_params, n_obs)
+        assert aic == 2 * 5 - 2 * (-42.0)  # 94
+        assert abs(bic - (5 * np.log(100) - 2 * (-42.0))) < 1e-12
+
+    def test_aic_lower_for_simpler_model_at_equal_loglik(self) -> None:
+        """At equal log-likelihood, AIC prefers fewer parameters."""
+        aic_pmm, _ = aic_bic(-50.0, n_params=5, n_obs=200)
+        aic_hmm, _ = aic_bic(-50.0, n_params=2, n_obs=200)
+        assert aic_hmm < aic_pmm
+
+    def test_bic_penalises_more_with_n(self) -> None:
+        """BIC's complexity penalty grows like log(n_obs)."""
+        _, bic_small = aic_bic(-50.0, n_params=5, n_obs=10)
+        _, bic_large = aic_bic(-50.0, n_params=5, n_obs=10_000)
+        assert bic_large > bic_small
+
+    def test_invalid_n_obs_raises(self) -> None:
+        with pytest.raises(ValueError, match="at least 1"):
+            aic_bic(-1.0, n_params=5, n_obs=0)
+
+    def test_invalid_n_params_raises(self) -> None:
+        with pytest.raises(ValueError, match="non-negative"):
+            aic_bic(-1.0, n_params=-1, n_obs=10)
+
+
+# ---------------------------------------------------------------------------
+# Standard errors / confidence intervals on MLE
+# ---------------------------------------------------------------------------
+
+
+class TestStandardErrors:
+    def test_se_finite_and_positive_at_mle(self, well_conditioned_pmm: ParamPMM) -> None:
+        """At a well-conditioned MLE point, the Hessian is PD and standard
+        errors are finite and positive on every parameter."""
+        x, y = _simulate_xy(well_conditioned_pmm, n=2000, seed=1)
+        x_std = standardise(x)
+        y_std = standardise(y)
+
+        recovered, _ = estimate_pmm_mle(x, y)
+        se, cov = compute_standard_errors(
+            neg_log_likelihood_xy,
+            np.asarray(recovered.get_abcde()),
+            (x_std, y_std),
+        )
+        assert se.shape == (5,)
+        assert cov.shape == (5, 5)
+        assert np.all(np.isfinite(se))
+        assert np.all(se > 0)
+        # Covariance is symmetric.
+        np.testing.assert_allclose(cov, cov.T, atol=1e-9, rtol=0.0)
+
+    def test_se_shrinks_with_sample_size(self, well_conditioned_pmm: ParamPMM) -> None:
+        """SE should scale roughly as 1/sqrt(n) — double n, expect SE
+        to drop by ~sqrt(2) ≈ 1.414."""
+        true_tup = np.asarray(well_conditioned_pmm.get_abcde())
+
+        x_short, y_short = _simulate_xy(well_conditioned_pmm, n=1000, seed=42)
+        x_long, y_long = _simulate_xy(well_conditioned_pmm, n=4000, seed=42)
+
+        se_short, _ = compute_standard_errors(
+            neg_log_likelihood_xy,
+            true_tup,
+            (standardise(x_short), standardise(y_short)),
+        )
+        se_long, _ = compute_standard_errors(
+            neg_log_likelihood_xy,
+            true_tup,
+            (standardise(x_long), standardise(y_long)),
+        )
+        # Ratio should be roughly sqrt(4000/1000) = 2 ; allow a wide tolerance
+        # because numerical Hessian noise is non-negligible.
+        ratios = se_short / se_long
+        assert np.all(ratios > 1.3), f"SE didn't shrink enough: ratios={ratios}"
+        assert np.all(ratios < 4.0), f"SE shrunk too much: ratios={ratios}"
+
+
+class TestConfidenceIntervals:
+    def test_format_and_ordering(self) -> None:
+        """CIs are 2-column with lower < upper for each row."""
+        params = np.array([0.5, 0.3, 0.1, 0.4, 0.2])
+        se = np.array([0.05, 0.04, 0.03, 0.06, 0.04])
+        ci = confidence_intervals(params, se, alpha=0.05)
+        assert ci.shape == (5, 2)
+        # All lower < upper.
+        assert np.all(ci[:, 0] < ci[:, 1])
+        # Symmetric: midpoint == params.
+        np.testing.assert_allclose((ci[:, 0] + ci[:, 1]) / 2, params)
+
+    def test_invalid_alpha_raises(self) -> None:
+        with pytest.raises(ValueError, match="alpha must be in"):
+            confidence_intervals([0.5], [0.05], alpha=0.0)
+        with pytest.raises(ValueError, match="alpha must be in"):
+            confidence_intervals([0.5], [0.05], alpha=1.0)
+
+    def test_alpha_widens_ci(self) -> None:
+        """Smaller alpha (e.g. 99% CI) gives wider intervals."""
+        params = np.array([0.5])
+        se = np.array([0.05])
+        ci_95 = confidence_intervals(params, se, alpha=0.05)
+        ci_99 = confidence_intervals(params, se, alpha=0.01)
+        width_95 = ci_95[0, 1] - ci_95[0, 0]
+        width_99 = ci_99[0, 1] - ci_99[0, 0]
+        assert width_99 > width_95
+
+    def test_recovers_truth_at_mle(self, well_conditioned_pmm: ParamPMM) -> None:
+        """The 95% CI on each parameter should contain the true value
+        when the data is generated from that PMM (in expectation, not
+        every single time)."""
+        x, y = _simulate_xy(well_conditioned_pmm, n=3000, seed=10)
+        recovered, _ = estimate_pmm_mle(x, y)
+        recov_tup = np.asarray(recovered.get_abcde())
+        true_tup = np.asarray(well_conditioned_pmm.get_abcde())
+
+        se, _ = compute_standard_errors(
+            neg_log_likelihood_xy,
+            recov_tup,
+            (standardise(x), standardise(y)),
+        )
+        ci = confidence_intervals(recov_tup, se, alpha=0.05)
+
+        # At least 4/5 parameters should have their truth inside the 95% CI
+        # (with single-test margin for the chi^2 estimator's bias).
+        n_covered = int(np.sum((ci[:, 0] <= true_tup) & (true_tup <= ci[:, 1])))
+        assert n_covered >= 4, (
+            f"only {n_covered}/5 parameters covered by 95% CI: "
+            f"true={true_tup}, recovered={recov_tup}, ci_lo={ci[:, 0]}, ci_hi={ci[:, 1]}"
+        )

@@ -93,7 +93,19 @@ Ces modèles sont particuliers dans la mesure où leur MSE peut devenir progress
 \vspace*{0.5cm}\emph{Remarque} Il faut remarquer que dans un \HMM, aucune racine ne peut être nulle car $\det \BBt \neq 0$ (à moins de considérer le cas particulier de $b^2=1$), et donc qu'il ne peut y avoir de modèle \HMM dont la MSE de filtrage converge vers 0!
 
 
-\paragraph*{Illustration} La Table~\ref{Tab:ListeModelesDetNul} identifie les modèles \PMM (parmi ceux générés selon une grille 10) tels qu'au moins une des deux racines est nulle (soit quand $\det{(\BBt)}=0$). Tous les modèles convergent vers cette racine nulle, sauf le modèle 6, dont la convergence va vers la racine non nulle 0.75 (cette racine est bien comprise entre 0 et 1). \todowarn[inline]{Question: il semble que la valeur 0.75 soit constante dès le début. Faire le calcul pour $X_1$ et $X_2$.}
+\paragraph*{Illustration} La Table~\ref{Tab:ListeModelesDetNul} identifie les modèles \PMM (parmi ceux générés selon une grille 10) tels qu'au moins une des deux racines est nulle (soit quand $\det{(\BBt)}=0$). Tous les modèles convergent vers cette racine nulle, sauf le modèle 6, dont la convergence va vers la racine non nulle 0.75 (cette racine est bien comprise entre 0 et 1).
+
+\paragraph*{Note sur le modèle 6 -- convergence sans transitoire.} Pour le tuple $(a, b, c, d, e) = (0.2, 0.5, 0.2, 0.9, 0.1)$, l'observation graphique suggère que $\Sigma_n = 0.75$ \emph{dès $n=1$}, sans phase transitoire. Une vérification analytique le confirme :
+\begin{itemize}
+    \item D'une part, $\Sigma_1 = 1 - b^2 = 0.75$ (toujours, par l'éq.~\eqref{eq:sigmaun}).
+    \item D'autre part, en injectant le tuple dans les définitions de $\alpha_i$ et $\beta_i$, on obtient les valeurs rationnelles
+    \begin{equation*}
+        \alpha_1 = \tfrac{1}{5}, \quad \alpha_3 = \tfrac{16}{15}, \quad
+        \beta_1 = \tfrac{24}{25}, \quad \beta_2 = \tfrac{8}{25}, \quad \beta_3 = \tfrac{8}{75},
+    \end{equation*}
+    d'où $Q = \beta_2^2 - \beta_1 \beta_3 = 0$ (ce que la Table indique déjà), $O = \alpha_3^2 = \tfrac{256}{225}$ et $P = -\tfrac{64}{75}$. La racine non-nulle vaut donc $-P/O = \tfrac{64/75}{256/225} = \tfrac{3}{4}$.
+\end{itemize}
+Ainsi $\Sigma_1 = -P/O = 3/4$ \emph{exactement}, et la récurrence est à son point fixe dès $n=1$ : $\Sigma_2 = f(\Sigma_1) = \Sigma_1$ par construction d'une racine. Cette coïncidence est spécifique au modèle 6 : aucun autre modèle de la Table ne combine $Q=0$, $\Delta > 0$ \emph{et} $\Sigma_1 = -P/O$.
 
 \begin{table}[tbhp]
     \begin{center}

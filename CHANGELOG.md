@@ -11,6 +11,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.19.0] - 2026-05-07
+
+Closes the **Tier A** items of the second scientific-content audit
+(L2, L3, M1, S2, S3, T2). All additions are **non-breaking** and
+expose new public functions in `prg.inference`.
+
+### Added — public API
+
+- **`prg.inference.aic_bic(log_likelihood, n_params, n_obs)`** —
+  Akaike and Bayesian information criteria, helper for comparing
+  non-nested model fits (M1).
+- **`LRTResult.aic_pmm`, `aic_hmm`, `bic_pmm`, `bic_hmm`,
+  `preferred_by_aic`, `preferred_by_bic`** — derived properties on
+  the LRT result so callers can compare PMM and HMM by AIC/BIC in
+  addition to the LRT p-value. Adds the `n_obs` field to
+  :class:`LRTResult` (auto-tracked by `likelihood_ratio_test_hmm_vs_pmm`).
+- **`prg.inference.compute_standard_errors(nll_fn, params, args)`** —
+  asymptotic standard errors of MLE parameters via numerical Hessian
+  (central-difference, ``eps = finfo.eps^{1/3}``). Returns
+  ``(standard_errors, covariance)`` (S2).
+- **`prg.inference.confidence_intervals(params, se, alpha=0.05)`** —
+  Wald-style symmetric CIs from MLE standard errors (S2).
+- **`prg.inference.diagnostics`** — new module with goodness-of-fit
+  tests on PMM innovations:
+  - `compute_innovations(x, y, params)` — whitened
+    ``BBᵀ^{-1/2} (z_n - A z_{n-1})``.
+  - `ljung_box_test(series, n_lags=10)` — autocorrelation test.
+  - `jarque_bera_test(series)` — normality test (skewness +
+    excess kurtosis).
+  - `pmm_goodness_of_fit(x, y, params)` — runs the four-test suite
+    and returns a :class:`GoodnessOfFitResult` dataclass with an
+    `is_well_specified(alpha)` shortcut (S3).
+- **`tutorial_10_diagnostics.ipynb`** — 13 cells walking through CIs
+  on the joint MLE, the four-test goodness-of-fit suite on
+  well-specified vs mis-specified data, and the diagnostic plots
+  (ACF, QQ, histogram). Reuses the AR(2) dataset of Tutorial 05 to
+  show how the diagnostics flag a non-PMM trajectory (T2).
+
+### Changed — LaTeX companion
+
+- **Section 4 — Note on model 6** (todowarn closed) : analytical
+  proof that for the tuple ``(0.2, 0.5, 0.2, 0.9, 0.1)``, the
+  recursion is at its asymptotic fixed point from ``n=1``: rational
+  computation of $\\alpha_i, \\beta_i$ shows $-P/O = 3/4 = \\Sigma_1
+  = 1-b^2$, so $\\Sigma_n = 0.75$ for all $n \\geq 1$ without
+  transient (L3).
+- **Section 5.2 — Factorisation $\\det \\Lambda$** (todowarn
+  closed) : the sympy factorisation of the prediction-asymptote
+  determinant, previously buried in tutorial 06, is now formalised
+  in the LaTeX as $(1-b^2)^3 \\det \\Lambda = F_1 \\cdot F_2 \\cdot
+  F_3$ with $F_1 = (ac - de) - (1-b^2) \\Leftrightarrow \\det A =
+  1$ (volume-preserving), $F_2$ and $F_3$ two dual quadrics (L2).
+
+### Test suite
+
+- **+25 tests** : `TestAicBic` (5), `TestStandardErrors` (2),
+  `TestConfidenceIntervals` (4), `TestLikelihoodRatioTest::aic_bic`
+  (1), `TestComputeInnovations` (3), `TestLjungBox` (4),
+  `TestJarqueBera` (3), `TestPmmGoodnessOfFit` (3).
+- **215 unit tests** total + 1 slow + 60 nbval cells.
+
+### Quality gates
+
+- mypy clean, ruff check clean, ``ruff format --check`` clean.
+- Coverage **86 %** (real-code, threshold 83 %).
+
+### Backlog moved forward
+
+Closes scientific-audit Tier A items L2, L3, M1, S2, S3, T2. Tier B
+remains (S5 multi-start MLE, V1 prediction-CI coverage test, L1
+LaTeX C₁+C₂-C₃). The two LaTeX `\\todoerror` flags in Section 3
+(C₁+C₂-C₃ derivation, $\\gamma_{2,2}^{PMM}$ check) are still open.
+
+---
+
 ## [0.18.0] - 2026-05-07
 
 Closes the **Tier C** items of the engineering audit:

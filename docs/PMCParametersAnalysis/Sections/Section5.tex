@@ -86,9 +86,24 @@ Notons $\mathbf{\Lambda}_k$ la matrice $\mathbf{\Lambda}$ dans laquelle nous avo
 
 \subsection{Comment caractériser les modèles tels que $\det{\left(\mathbf{\Lambda}\right)} = 0$}\label{sec:cinq_deux}
 
-\todowarn[inline]{Il faut reprendre les calculs de cette section. Clairement il s'agit d'un sous ensemble des 12 modèles dont $\det{\BBt}=0$. En fait, $\det{\Lambda}=0 \Rightarrow \det{\BBt}=0$, mais réciproque n'est pas vraie ! Donc on devrait pouvoir écrire : $ \det{\BBt} = \det{\Lambda} \times k$.}
+\paragraph{Factorisation symbolique de $\det \mathbf{\Lambda}$.} En substituant les expressions de $\alpha_1, \alpha_2, \alpha_3, \alpha_4$ en fonction de $(a, b, c, d, e)$ dans la matrice $\mathbf{\Lambda}$, le calcul symbolique (\texttt{sympy.factor}, voir le \emph{tutorial~06} du package) donne la factorisation :
+\begin{equation}\label{eq:detLambda_factor}
+    \boxed{(1 - b^2)^3 \, \det \mathbf{\Lambda} \;=\; F_1(a,b,c,d,e) \cdot F_2(a,b,c,d,e) \cdot F_3(a,b,c,d,e),}
+\end{equation}
+avec
+\begin{eqnarray*}
+    F_1 &= &(ac - de) - (1 - b^2),\\
+    F_2 &= &(1 - a)(1 - c) - (b - d)(b - e),\\
+    F_3 &= &(1 + a)(1 + c) - (b + d)(b + e).
+\end{eqnarray*}
+Chaque facteur a une lecture géométrique transparente :
+\begin{itemize}
+    \item $F_1 = 0 \Leftrightarrow \det \mathbf{Q}_2 = \det \mathbf{Q}_1$, soit $\det \A = 1$ (la transition est volume-préservatrice ; on est à la frontière de la stabilité $\rho(\A) < 1$).
+    \item $F_2 = 0$ et $F_3 = 0$ sont deux quadriques duales en $(a, b, c, d, e)$, miroirs l'une de l'autre par la symétrie $(a, c) \leftrightarrow (-a, -c)$ et $(d, e) \leftrightarrow (-d, -e)$.
+\end{itemize}
+Donc $\det \mathbf{\Lambda} = 0$ se ramène \emph{exactement} à l'union des trois surfaces algébriques $\{F_i = 0\}$. Cela répond à la question initiale du lien avec $\det \BBt$ : tout modèle sur l'une des trois surfaces $F_i = 0$ a $\det \mathbf{\Lambda} = 0$, mais l'inverse n'est pas vrai dans le sens où $\det \BBt = 0$ correspond à un autre lieu (cas où $Q = \beta_2^2 - \beta_1\beta_3 = 0$ d'après l'éq.~\eqref{eq:limitefiltrage}).
 
-J'ai pu constater en observant des expériences numériques que cela arrive
+\paragraph{Caractérisation par les expériences numériques.} J'ai pu constater en observant des expériences numériques que la singularité de $\mathbf{\Lambda}$ arrive
 \begin{enumerate}
     \item quand $\BBt$ et $\mathbf{\Gamma}_{\PMM}$ ont un déterminant nul, et
     \item quand la matrice de covariance de prédiction $\Varc{\Xnpk, \Ynpk}{\Yunn}$ reste constante quelque soit $k$. Ainsi l'erreur de prédiction des états reste constante à la dernière valeur $S^{XX}_{n}$.

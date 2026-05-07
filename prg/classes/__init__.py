@@ -29,6 +29,9 @@ from prg.analysis.pmm_theoretical import (
     run_one_experiment,
 )
 from prg.inference.estimation import (
+    aic_bic,
+    compute_standard_errors,
+    confidence_intervals,
     empirical_moments,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
@@ -69,9 +72,12 @@ __all__ = [
     "ParamPMMGenerator",
     "ReferenceModel",
     "TheoreticalMSE",
+    "aic_bic",
     "bootstrap_lrt_p_value",
     "check_cov_matrix",
     "check_th_pmm_hmm",
+    "compute_standard_errors",
+    "confidence_intervals",
     "empirical_moments",
     "estimate_pmm_from_moments",
     "estimate_pmm_mle",

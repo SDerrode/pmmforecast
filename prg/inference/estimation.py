@@ -68,6 +68,9 @@ _TUPLE_REJECTED_EXCEPTIONS: tuple[type[Exception], ...] = (
 
 
 __all__ = [
+    "aic_bic",
+    "compute_standard_errors",
+    "confidence_intervals",
     "empirical_moments",
     "estimate_pmm_from_moments",
     "estimate_pmm_mle",
@@ -76,6 +79,187 @@ __all__ = [
     "neg_log_likelihood_y_only",
     "standardise",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Information criteria
+# ---------------------------------------------------------------------------
+
+
+def aic_bic(log_likelihood: float, n_params: int, n_obs: int) -> tuple[float, float]:
+    """Akaike and Bayesian Information Criteria from a maximised log-likelihood.
+
+    Both criteria penalise model complexity ; lower is better. They are
+    useful to compare *non-nested* fits — e.g. two PMMs estimated from
+    different starting points, or PMM vs HMM when Wilks' theorem
+    regularity conditions are doubtful.
+
+    Parameters
+    ----------
+    log_likelihood
+        Maximised log-likelihood ``log L(theta_hat | data)``.
+    n_params
+        Number of free parameters. ``5`` for an unrestricted PMM,
+        ``2`` for the HMM-constrained sub-model.
+    n_obs
+        Number of independent observations (typically the joint-trajectory
+        length ``N`` for the X+Y likelihood, or the marginal-Y length for
+        the Y-only likelihood).
+
+    Returns
+    -------
+    aic, bic : tuple[float, float]
+        ``AIC = 2 * n_params - 2 * log_likelihood`` ;
+        ``BIC = n_params * log(n_obs) - 2 * log_likelihood``.
+    """
+    if n_obs < 1:
+        msg = f"n_obs must be at least 1, got {n_obs}"
+        raise ValueError(msg)
+    if n_params < 0:
+        msg = f"n_params must be non-negative, got {n_params}"
+        raise ValueError(msg)
+    aic = 2.0 * n_params - 2.0 * log_likelihood
+    bic = float(n_params * np.log(n_obs)) - 2.0 * log_likelihood
+    return aic, bic
+
+
+# ---------------------------------------------------------------------------
+# Asymptotic standard errors / confidence intervals of MLE parameters
+# ---------------------------------------------------------------------------
+
+
+def _numerical_hessian(
+    fn: Callable[..., float],
+    x: np.ndarray,
+    args: tuple,
+    eps: float,
+) -> np.ndarray:
+    """Symmetric central-difference Hessian of a scalar function.
+
+    For a scalar ``fn(x, *args)`` and ``x`` of shape ``(K,)``, returns
+    a ``(K, K)`` matrix of second partial derivatives. Off-diagonal
+    entries use the standard 4-point central-difference scheme:
+
+    .. math::
+        H_{ij} \\approx \\frac{f(x+h e_i + h e_j) - f(x+h e_i - h e_j)
+                              - f(x-h e_i + h e_j) + f(x-h e_i - h e_j)}{4 h^2}.
+
+    Diagonal entries use the 3-point central-difference scheme. The
+    matrix is symmetrised at the end to absorb finite-difference noise.
+    """
+    n = x.size
+    h_eye = eps * np.eye(n)
+    hessian = np.zeros((n, n))
+    f_centre = fn(x, *args)
+
+    for i in range(n):
+        # Diagonal: f(x + h e_i) - 2 f(x) + f(x - h e_i)
+        f_plus = fn(x + h_eye[i], *args)
+        f_minus = fn(x - h_eye[i], *args)
+        hessian[i, i] = (f_plus - 2.0 * f_centre + f_minus) / (eps * eps)
+        # Off-diagonal i < j.
+        for j in range(i + 1, n):
+            f_pp = fn(x + h_eye[i] + h_eye[j], *args)
+            f_pm = fn(x + h_eye[i] - h_eye[j], *args)
+            f_mp = fn(x - h_eye[i] + h_eye[j], *args)
+            f_mm = fn(x - h_eye[i] - h_eye[j], *args)
+            hessian[i, j] = (f_pp - f_pm - f_mp + f_mm) / (4.0 * eps * eps)
+            hessian[j, i] = hessian[i, j]
+    # Symmetrise away tiny finite-difference asymmetries.
+    return 0.5 * (hessian + hessian.T)
+
+
+def compute_standard_errors(
+    nll_fn: Callable[..., float],
+    params_tuple: ArrayLike,
+    args: tuple,
+    *,
+    eps: float | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Asymptotic standard errors of MLE parameters via numerical Hessian.
+
+    At the MLE point, the asymptotic covariance of the parameter
+    estimates is approximately ``inv(Hessian of NLL)``. ``sqrt`` of its
+    diagonal gives one-σ standard errors. This is the textbook
+    sandwich-formula simplification valid under regularity conditions
+    (smooth interior of the parameter space, well-conditioned Hessian).
+
+    Parameters
+    ----------
+    nll_fn
+        Negative log-likelihood function with signature
+        ``nll_fn(params, *args) -> float``. ``params`` is a 1-D array.
+    params_tuple
+        MLE point (1-D array, ``K`` entries).
+    args
+        Extra positional arguments forwarded to ``nll_fn``.
+    eps
+        Finite-difference step. Defaults to ``finfo.eps**(1/3) ≈ 6e-6``,
+        the textbook compromise between truncation and rounding errors
+        for a central-difference Hessian.
+
+    Returns
+    -------
+    standard_errors : ndarray, shape (K,)
+        ``sqrt(diag(cov))``. Entries with non-positive variance
+        (numerically ill-conditioned Hessian) come back as ``NaN``.
+    covariance : ndarray, shape (K, K)
+        ``inv(Hessian)`` at the MLE point.
+
+    Raises
+    ------
+    numpy.linalg.LinAlgError
+        If the Hessian is exactly singular and cannot be inverted —
+        typically indicates that the optimiser stopped before reaching a
+        true local minimum, or that the model is non-identifiable on
+        the data.
+    """
+    x = np.asarray(params_tuple, dtype=float).ravel()
+    if eps is None:
+        eps = float(np.finfo(float).eps) ** (1.0 / 3.0)
+
+    hessian = _numerical_hessian(nll_fn, x, args, eps)
+    covariance = np.linalg.inv(hessian)
+    diag = np.diag(covariance)
+    standard_errors = np.where(diag > 0, np.sqrt(np.abs(diag)), np.nan)
+    return standard_errors, covariance
+
+
+def confidence_intervals(
+    params_tuple: ArrayLike,
+    standard_errors: ArrayLike,
+    *,
+    alpha: float = 0.05,
+) -> np.ndarray:
+    """Symmetric Wald confidence intervals from MLE standard errors.
+
+    Returns a ``(K, 2)`` array of ``[lower, upper]`` bounds at the
+    requested confidence level.
+
+    Parameters
+    ----------
+    params_tuple
+        MLE estimate (1-D, length ``K``).
+    standard_errors
+        Output of :func:`compute_standard_errors` (length ``K``).
+    alpha
+        Confidence level complement: ``alpha=0.05`` gives 95 % CI.
+
+    Returns
+    -------
+    ndarray, shape (K, 2)
+        Each row is ``[theta_hat - z * SE, theta_hat + z * SE]`` with
+        ``z = Phi^{-1}(1 - alpha/2)``.
+    """
+    if not 0 < alpha < 1:
+        msg = f"alpha must be in (0, 1), got {alpha}"
+        raise ValueError(msg)
+    from scipy.stats import norm
+
+    z = float(norm.ppf(1.0 - alpha / 2.0))
+    theta = np.asarray(params_tuple, dtype=float).ravel()
+    se = np.asarray(standard_errors, dtype=float).ravel()
+    return np.column_stack([theta - z * se, theta + z * se])
 
 
 # ---------------------------------------------------------------------------

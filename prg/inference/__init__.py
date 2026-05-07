@@ -13,7 +13,17 @@ This subpackage groups the runtime inference machinery:
   p-values.
 """
 
+from prg.inference.diagnostics import (
+    GoodnessOfFitResult,
+    compute_innovations,
+    jarque_bera_test,
+    ljung_box_test,
+    pmm_goodness_of_fit,
+)
 from prg.inference.estimation import (
+    aic_bic,
+    compute_standard_errors,
+    confidence_intervals,
     empirical_moments,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
@@ -31,16 +41,24 @@ from prg.inference.pmm_filter import PMMFilter1D
 from prg.inference.pmm_predictor import PMMPredictor1D
 
 __all__ = [
+    "GoodnessOfFitResult",
     "LRTResult",
     "PMMFilter1D",
     "PMMPredictor1D",
+    "aic_bic",
     "bootstrap_lrt_p_value",
+    "compute_innovations",
+    "compute_standard_errors",
+    "confidence_intervals",
     "empirical_moments",
     "estimate_pmm_from_moments",
     "estimate_pmm_mle",
     "estimate_pmm_mle_y_only",
+    "jarque_bera_test",
     "likelihood_ratio_test_hmm_vs_pmm",
+    "ljung_box_test",
     "neg_log_likelihood_xy",
     "neg_log_likelihood_y_only",
+    "pmm_goodness_of_fit",
     "standardise",
 ]
