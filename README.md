@@ -249,7 +249,9 @@ recursion (matched against a Monte-Carlo estimator within statistical bounds),
 and a subprocess smoke test on every CLI entry point.
 
 CI on every push and PR runs ruff lint + **mypy type check** + pytest matrix
-on Python 3.10 / 3.11 / 3.12 + a `python -m build` wheel/sdist build (see
+on Python 3.10 / 3.11 / 3.12 (with a **`pytest --nbval-lax --current-env
+notebooks/`** step that executes the 33 cells of the 6 tutorials end-to-end)
++ a `python -m build` wheel/sdist build (see
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Type checking uses
 the *balanced* mypy preset (annotated signatures everywhere, ``Any`` allowed
 on external scipy/matplotlib surfaces).

@@ -9,23 +9,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.7.0] - 2026-05-07
+
+Audit follow-through: addresses items **H2**, **M2**, **M7** and the
+notebook-coverage gap from the 2026-05-07 internal audit.
+
 ### Added
 
-- **`notebooks/tutorial_05_real_data.ipynb`** — applies PMM/HMM filters to
-  a deliberately mis-specified AR(2) state with a *delayed* observation
-  $Y_n = (1-\theta)X_n + \theta X_{n-1} + \eta_n$. The mixing coefficient
-  $\theta > 0$ pushes the empirical covariances off the HMM constraint
-  $d = e = ab$, $c = ab^2$, so the PMM picks up real lag-1 information that
-  HMM has to discard (~8% MSE gain on the test seed). Documents the recipe
-  for any standardised mean-0 / unit-variance series.
-- **`notebooks/tutorial_06_algebraic_boundaries.ipynb`** — explores where
-  the PMM-valid region ends. Numerical $b$-sweep shows the boundary where
-  $BB^\top$ becomes singular and the v0.4.0 `ParamPMM` constructor starts
-  raising `ParamPMMError`. The symbolic part uses sympy to factor
-  $\det \Lambda$ into three clean linear conditions on $(a, b, c, d, e)$:
-  $\det A = 1$ (volume-preserving) and the symmetric quadrics
-  $(1 \pm a)(1 \pm c) = (b \pm d)(b \pm e)$. Replaces the legacy Annexe 2
-  / Section 5 sympy scripts under `archive/legacy_scripts/`.
+- **`PMMFilter1D.filter_observations(y_array)`** (item **H2**) — feeds an
+  externally-supplied ``Y`` trajectory through the closed-form filter and
+  returns ``(e_filter, var_filter, S_array)`` arrays. Bypasses the
+  internal simulator entirely, so a
+  ``PMMFilter1D(simul_params=None, params, n).filter_observations(y)``
+  call now works for filtering real data. Tutorial 05's ad-hoc
+  ``hand_filter`` is replaced by this canonical entry point.
+- **`FilterLimitQuadratic` dataclass** (item **M7**) replacing the
+  positional 6-tuple previously stored at ``result["filter_limit_pmm"]``.
+  Attributes: ``o, p, q, delta, l1, l2``. ``GridAnalysis.models_with_l1_or_l2_zero``
+  reads ``.l1`` / ``.l2`` (with a fallback to the legacy tuple layout for
+  older lzma artefacts).
+- **6 helpers extracted from `pmm_theoretical.run_one_experiment`** (item **M2**):
+  ``_basic_param_summary``, ``_collect_spectral_data``,
+  ``_compute_filter_quadratic``, ``_compute_smoothing_lambda``,
+  ``_peak_detection``, ``_sigma_equality_flags``, ``_plot_th_results``.
+  The orchestrator now reads as a 30-line assembly (was 185 lines).
+- **`pytest --nbval-lax --current-env notebooks/`** added to the
+  `test` job in `.github/workflows/ci.yml`. Executes the 33 cells across
+  the 6 tutorials on every push/PR (~25 s on the Linux runners).
+- **`nbval >= 0.10`** and **`ipykernel >= 6.0`** added to the `[dev]` and
+  `[all]` extras.
+- **14 new tests** (now 99/99 green) covering `filter_observations`
+  parity with `filter_generator`, the new helper functions in
+  `pmm_theoretical`, and the simulator-required guard rails.
+- **Tutorial 05 + 06** — these tutorials were merged from the `Unreleased`
+  bucket into v0.7.0 (initially landed earlier as `f79ed2d` and `6f87dcb`
+  but never tagged):
+  * `notebooks/tutorial_05_real_data.ipynb` — applies PMM/HMM to an AR(2)
+    state with a *delayed* observation $Y_n = (1-\theta)X_n + \theta
+    X_{n-1} + \eta_n$. The $\theta>0$ mixing pushes the empirical
+    covariances off the HMM constraint $d = e = ab$, $c = ab^2$, so the
+    PMM picks up real lag-1 information ($\sim$8% MSE gain on the test
+    seed). Documents the recipe for any mean-0 / unit-variance series.
+  * `notebooks/tutorial_06_algebraic_boundaries.ipynb` — explores where
+    the PMM-valid region ends. Numerical $b$-sweep shows the boundary
+    where $BB^\top$ becomes singular; sympy then factors
+    $\det \Lambda$ into three clean linear conditions on
+    $(a, b, c, d, e)$: $\det A = 1$ (volume-preserving) and the symmetric
+    quadrics $(1 \pm a)(1 \pm c) = (b \pm d)(b \pm e)$. Replaces the
+    legacy Annexe 2 / Section 5 sympy scripts under
+    `archive/legacy_scripts/`.
 - **`sympy>=1.12`** added to the `[dev]` and `[all]` extras (used by the
   symbolic part of tutorial 06; not imported anywhere in the package
   source).
@@ -39,6 +73,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3.11 leg of the v0.6.0 push). The test now drives the matched filter
   directly with seeds $0, 1, \dots, n_{\text{runs}}-1$ and tightens
   `atol` to 0.10.
+
+### Internal
+
+- The internal observation-update step is centralised in
+  `PMMFilter1D._apply_observation`, shared between `filter_generator`
+  and `filter_observations` so the recursion can no longer drift out of
+  sync.
 
 ---
 

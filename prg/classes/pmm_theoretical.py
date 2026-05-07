@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import scipy as sp
@@ -19,6 +21,32 @@ from prg.classes.pmm_filter import PMMFilter1D
 from prg.classes.pmm_predictor import PMMPredictor1D
 from prg.utils.parser import EPS
 from prg.utils.plot import PlotManager
+
+
+@dataclass(frozen=True)
+class FilterLimitQuadratic:
+    """Closed-form roots of the filter-MSE quadratic ``O*l^2 + P*l + Q = 0``.
+
+    See Section 5.1 of the paper. The two real roots ``l1`` and ``l2`` are
+    candidate asymptotes for ``Var[X_n | Y_1^n]`` as ``n -> infty``; ``NaN``
+    when the discriminant is negative or both leading coefficients vanish.
+
+    Attributes
+    ----------
+    o, p, q
+        Quadratic coefficients computed from ``(alpha_1, alpha_3, beta_*)``.
+    delta
+        Discriminant ``p**2 - 4 * o * q``.
+    l1, l2
+        Real roots, or ``NaN`` when the equation has no real solution.
+    """
+
+    o: float
+    p: float
+    q: float
+    delta: float
+    l1: float
+    l2: float
 
 
 class TheoreticalMSE:
@@ -177,50 +205,152 @@ class TheoreticalMSE:
         return th_mse, th_mse_s
 
 
-def run_one_experiment(
-    pmm_params: ParamPMM,
-    hmm_params: ParamPMM,
-    n_samples: int,
-    start_predict_index: int,
-    predict_threshold: float,
-    data_dir: str,
+# ---------------------------------------------------------------------------
+# Helpers used by run_one_experiment — each isolated so it is independently
+# testable and so the orchestrator stays a thin assembly.
+# ---------------------------------------------------------------------------
+
+def _basic_param_summary(name: str, params: ParamPMM) -> dict[str, Any]:
+    """Return the basic summary keys for one model (PMM or HMM).
+
+    Keys: ``tuple_param_<name>``, ``Gamma_<NAME>``, ``det_Gamma_<NAME>``,
+    ``A_<NAME>``, ``det_A_<NAME>``, ``BBt_<NAME>``, ``det_BBt_<NAME>``,
+    ``is_<name>_actually_hmm``.
+    """
+    upper = name.upper()
+    return {
+        f"tuple_param_{name}": params.get_abcde(),
+        f"Gamma_{upper}": params.get_gamma(),
+        f"det_Gamma_{upper}": np.linalg.det(params.get_gamma()),
+        f"is_{name}_actually_hmm": params.is_hmm(),
+        f"A_{upper}": params.get_a_matrix(),
+        f"det_A_{upper}": np.linalg.det(params.get_a_matrix()),
+        f"BBt_{upper}": params.get_bbt(),
+        f"det_BBt_{upper}": np.linalg.det(params.get_bbt()),
+    }
+
+
+def _collect_spectral_data(name: str, params: ParamPMM) -> dict[str, np.ndarray]:
+    """Return eigenvalue / eigenvector pairs for ``Gamma``, ``A`` and ``BBt``.
+
+    Keys: ``<NAME>_eigvals_cov``, ``<NAME>_eigvecs_cov``, ``<NAME>_eigvals_A``,
+    ``<NAME>_eigvecs_A``, ``<NAME>_eigvals_BBt``, ``<NAME>_eigvecs_BBt``.
+    """
+    upper = name.upper()
+    eig_cov_v, eig_cov_w = np.linalg.eig(params.get_gamma())
+    eig_a_v, eig_a_w = np.linalg.eig(params.get_a_matrix())
+    eig_bbt_v, eig_bbt_w = np.linalg.eig(params.get_bbt())
+    return {
+        f"{upper}_eigvals_cov": eig_cov_v,
+        f"{upper}_eigvecs_cov": eig_cov_w,
+        f"{upper}_eigvals_A": eig_a_v,
+        f"{upper}_eigvecs_A": eig_a_w,
+        f"{upper}_eigvals_BBt": eig_bbt_v,
+        f"{upper}_eigvecs_BBt": eig_bbt_w,
+    }
+
+
+def _compute_filter_quadratic(params: ParamPMM) -> FilterLimitQuadratic:
+    """Solve ``O*l^2 + P*l + Q = 0`` (Section 5.1 of the paper).
+
+    Handles the four degenerate cases (``delta < 0``, ``delta == 0`` with or
+    without ``o == 0``, ``delta > 0`` with ``o == 0``) by emitting ``NaN``
+    where the corresponding root is undefined.
+    """
+    alpha_1, _, alpha_3, _ = params.get_alpha_1234()
+    beta_1, beta_2, beta_3 = params.get_beta_123()
+
+    o = alpha_3**2
+    p = beta_3 * (1 - alpha_1**2) - beta_1 * alpha_3**2 + 2 * beta_2 * alpha_1 * alpha_3
+    q = beta_2**2 - beta_1 * beta_3
+    delta = p * p - 4 * o * q
+
+    if delta < -EPS:
+        l1 = l2 = math.nan
+    elif abs(delta) <= EPS:
+        if abs(o) > EPS:
+            l1 = l2 = -p / (2 * o)
+        else:
+            l1 = l2 = math.nan
+    elif abs(o) > EPS:
+        l1 = (-p + math.sqrt(delta)) / (2 * o)
+        l2 = (-p - math.sqrt(delta)) / (2 * o)
+    elif p != 0.0:
+        l1 = -q / p
+        l2 = math.nan
+    else:
+        l1 = l2 = math.nan
+    return FilterLimitQuadratic(o=o, p=p, q=q, delta=delta, l1=l1, l2=l2)
+
+
+def _compute_smoothing_lambda(
+    params: ParamPMM,
+) -> tuple[np.ndarray, float, tuple]:
+    """Build ``Lambda``, return ``(Lambda, det(Lambda), smoothing_solution)``.
+
+    ``smoothing_solution`` is a 3-tuple ``(s_xx_inf, s_xy_inf, s_yy_inf)`` —
+    the entries of the prediction-covariance fixed point. Falls back to
+    ``(None, None, None)`` if the system has no solution.
+    """
+    alpha_1, alpha_2, alpha_3, alpha_4 = params.get_alpha_1234()
+    beta_1, beta_2, beta_3 = params.get_beta_123()
+
+    o, p, q = 1.0 - alpha_1**2, -2 * alpha_1 * alpha_2, -alpha_2**2
+    r, s, t = -alpha_1 * alpha_3, 1 - alpha_1 * alpha_4 - alpha_2 * alpha_3, -alpha_2 * alpha_4
+    u, v, w = -alpha_3**2, -2 * alpha_3 * alpha_4, 1.0 - alpha_4**2
+    lambda_pmm = np.array([[o, p, q], [r, s, t], [u, v, w]])
+    det_lambda_pmm = float(np.linalg.det(lambda_pmm))
+    beta_vec = np.array([beta_1, beta_2, beta_3])
+
+    if det_lambda_pmm > 10 * EPS:
+        sol = np.dot(np.linalg.inv(lambda_pmm), beta_vec)
+        smoothing: tuple = (sol[0], sol[1], sol[2])
+        return lambda_pmm, det_lambda_pmm, smoothing
+
+    # Cramer's rule fallback when det Lambda is ~ 0.
+    l0 = lambda_pmm.copy(); l0[:, 0] = beta_vec.T
+    l1m = lambda_pmm.copy(); l1m[:, 1] = beta_vec.T
+    l2m = lambda_pmm.copy(); l2m[:, 2] = beta_vec.T
+    det_l0, det_l1, det_l2 = (np.linalg.det(m) for m in (l0, l1m, l2m))
+    if det_l0 > EPS or det_l1 > EPS or det_l2 > EPS:
+        return lambda_pmm, det_lambda_pmm, (None, None, None)
+    sol = sp.linalg.lstsq(lambda_pmm, beta_vec)[0]
+    return lambda_pmm, det_lambda_pmm, (sol[0], sol[1], sol[2])
+
+
+def _peak_detection(
+    th_mse_pmm: np.ndarray, th_mse_hmm: np.ndarray, min_index: int, n_samples: int,
+) -> tuple[bool, bool]:
+    """``True`` if filter-region last MSE > predict-region first MSE."""
+    if min_index >= n_samples:
+        return False, False
+    return (
+        bool(th_mse_pmm[min_index - 1] > th_mse_pmm[min_index]),
+        bool(th_mse_hmm[min_index - 1] > th_mse_hmm[min_index]),
+    )
+
+
+def _sigma_equality_flags(th_mse_pmm: np.ndarray) -> dict[str, bool]:
+    """Diagnostic flags on equality of the first few MSE values."""
+    return {
+        "sigma1_eq_sigma2": bool(th_mse_pmm[0] == th_mse_pmm[1]),
+        "sigma_12345_equal": bool(
+            (th_mse_pmm[0] == th_mse_pmm[1])
+            and (th_mse_pmm[1] == th_mse_pmm[2])
+            and (th_mse_pmm[2] == th_mse_pmm[3])
+            and (th_mse_pmm[3] == th_mse_pmm[4])
+        ),
+    }
+
+
+def _plot_th_results(
     plotter: PlotManager,
-) -> dict:
-    """Compute theoretical MSE for both PMM and HMM, plot, and return a result dict."""
-    min_index = min(start_predict_index + 1, n_samples)
-
-    pmm_th = TheoreticalMSE(pmm_params, n_samples, start_predict_index)
-    tab_gamma_pmm = pmm_th.compute_gamma()
-
-    hmm_th = TheoreticalMSE(hmm_params, n_samples, start_predict_index)
-    tab_gamma_hmm = hmm_th.compute_gamma()
-
-    th_mse_pmm, th_mse_pmm_s = pmm_th.compute_th_mse_for_pmm()
-    diff_th = pmm_th.compute_instant_mse_diff(tab_gamma_pmm - tab_gamma_hmm)
-    th_mse_hmm = th_mse_pmm + diff_th
-
-    surf_th_filter = float(np.sum(diff_th[0:min_index]))
-    surf_th_predict = float(np.sum(diff_th[min_index - 1 :]))
-
-    # First index past the threshold in the prediction region.
-    threshold_index = -1
-    for col in range(min(n_samples, start_predict_index + 1), n_samples):
-        if diff_th[col] < predict_threshold:
-            threshold_index = col - min(n_samples, start_predict_index + 1)
-            break
-
-    last_th_filter_pmm = th_mse_pmm[min_index - 1]
-    last_th_filter_pmm_s = th_mse_pmm_s[min_index - 1]
-    last_th_predict_pmm = th_mse_pmm[-1]
-    last_th_predict_pmm_s = th_mse_pmm_s[-1]
-    last_th_filter_hmm = th_mse_hmm[min_index - 1]
-    last_th_predict_hmm = th_mse_hmm[-1]
-
-    # Compare with prior numerical estimates if available.
-    numpy_dir = Path(data_dir) / "Numpy"
-    glob_pattern = f"NumInstantDiffMSE_FilterPredict_*_{start_predict_index}_*.npy"
-    files = sorted(str(p) for p in numpy_dir.glob(glob_pattern))
-
+    th_mse_pmm: np.ndarray,
+    th_mse_hmm: np.ndarray,
+    diff_th: np.ndarray,
+    files: list[str],
+) -> None:
+    """Three plots: PMM theoretical, HMM theoretical, PMM-vs-HMM diff."""
     plotter.plot_instant_th_mse(
         "ThInstantMSE_PMM",
         "PMM_tabMeanMSEInstantFilterPredict_X",
@@ -238,122 +368,79 @@ def run_one_experiment(
         diff_th, files,
     )
 
+
+# ---------------------------------------------------------------------------
+# Orchestrator
+# ---------------------------------------------------------------------------
+
+def run_one_experiment(
+    pmm_params: ParamPMM,
+    hmm_params: ParamPMM,
+    n_samples: int,
+    start_predict_index: int,
+    predict_threshold: float,
+    data_dir: str,
+    plotter: PlotManager,
+) -> dict:
+    """Compute theoretical MSE for both PMM and HMM, plot, and return a result dict.
+
+    Coordinator only — most logic lives in the helpers above so each piece
+    is independently testable.
+    """
+    min_index = min(start_predict_index + 1, n_samples)
+
+    # Closed-form Gamma tables and per-instant theoretical MSE.
+    pmm_th = TheoreticalMSE(pmm_params, n_samples, start_predict_index)
+    hmm_th = TheoreticalMSE(hmm_params, n_samples, start_predict_index)
+    tab_gamma_pmm = pmm_th.compute_gamma()
+    tab_gamma_hmm = hmm_th.compute_gamma()
+    th_mse_pmm, th_mse_pmm_s = pmm_th.compute_th_mse_for_pmm()
+    diff_th = pmm_th.compute_instant_mse_diff(tab_gamma_pmm - tab_gamma_hmm)
+    th_mse_hmm = th_mse_pmm + diff_th
+
+    # First index past the prediction-MSE threshold (relative to prediction start).
+    threshold_index = -1
+    for col in range(min(n_samples, start_predict_index + 1), n_samples):
+        if diff_th[col] < predict_threshold:
+            threshold_index = col - min(n_samples, start_predict_index + 1)
+            break
+
+    # Compare with prior numerical estimates (if any are on disk).
+    numpy_dir = Path(data_dir) / "Numpy"
+    glob_pattern = f"NumInstantDiffMSE_FilterPredict_*_{start_predict_index}_*.npy"
+    files = sorted(str(p) for p in numpy_dir.glob(glob_pattern))
+    _plot_th_results(plotter, th_mse_pmm, th_mse_hmm, diff_th, files)
+
+    # Algebraic boundaries (filter quadratic + smoothing Lambda).
+    filter_limit = _compute_filter_quadratic(pmm_params)
+    lambda_pmm, det_lambda_pmm, smoothing = _compute_smoothing_lambda(pmm_params)
+
+    peak_pmm, peak_hmm = _peak_detection(th_mse_pmm, th_mse_hmm, min_index, n_samples)
+
+    # Assemble the result dict.
     result: dict = {
         "n_samples": n_samples,
         "start_predict_index": start_predict_index,
         "predict_threshold": predict_threshold,
-        "tuple_param_pmm": pmm_params.get_abcde(),
-        "Gamma_PMM": pmm_params.get_gamma(),
-        "det_Gamma_PMM": np.linalg.det(pmm_params.get_gamma()),
-        "is_pmm_actually_hmm": pmm_params.is_hmm(),
-        "A_PMM": pmm_params.get_a_matrix(),
-        "det_A_PMM": np.linalg.det(pmm_params.get_a_matrix()),
-        "BBt_PMM": pmm_params.get_bbt(),
-        "det_BBt_PMM": np.linalg.det(pmm_params.get_bbt()),
-        "tuple_param_hmm": hmm_params.get_abcde(),
-        "Gamma_HMM": hmm_params.get_gamma(),
-        "det_Gamma_HMM": np.linalg.det(hmm_params.get_gamma()),
-        "is_hmm_actually_hmm": hmm_params.is_hmm(),
-        "A_HMM": hmm_params.get_a_matrix(),
-        "det_A_HMM": np.linalg.det(hmm_params.get_a_matrix()),
-        "BBt_HMM": hmm_params.get_bbt(),
-        "det_BBt_HMM": np.linalg.det(hmm_params.get_bbt()),
-        "surf_th_filter": surf_th_filter,
-        "surf_th_predict": surf_th_predict,
+        "surf_th_filter": float(np.sum(diff_th[0:min_index])),
+        "surf_th_predict": float(np.sum(diff_th[min_index - 1 :])),
         "threshold_index": threshold_index,
-        "last_th_filter_pmm": last_th_filter_pmm,
-        "last_th_filter_pmm_s": last_th_filter_pmm_s,
-        "last_th_predict_pmm": last_th_predict_pmm,
-        "last_th_predict_pmm_s": last_th_predict_pmm_s,
-        "last_th_filter_hmm": last_th_filter_hmm,
-        "last_th_predict_hmm": last_th_predict_hmm,
+        "last_th_filter_pmm": th_mse_pmm[min_index - 1],
+        "last_th_filter_pmm_s": th_mse_pmm_s[min_index - 1],
+        "last_th_predict_pmm": th_mse_pmm[-1],
+        "last_th_predict_pmm_s": th_mse_pmm_s[-1],
+        "last_th_filter_hmm": th_mse_hmm[min_index - 1],
+        "last_th_predict_hmm": th_mse_hmm[-1],
+        "peak_pmm": peak_pmm,
+        "peak_hmm": peak_hmm,
+        "Lambda_PMM": lambda_pmm,
+        "det_Lambda_PMM": det_lambda_pmm,
+        "smoothing": smoothing,
+        "filter_limit_pmm": filter_limit,
     }
-
-    # Peak detection: filtered MSE > first predicted MSE.
-    peak_pmm = False
-    peak_hmm = False
-    if min_index < n_samples:
-        if th_mse_pmm[min_index - 1] > th_mse_pmm[min_index]:
-            peak_pmm = True
-        if th_mse_hmm[min_index - 1] > th_mse_hmm[min_index]:
-            peak_hmm = True
-    result["peak_pmm"] = peak_pmm
-    result["peak_hmm"] = peak_hmm
-
-    # Spectral data.
-    pmm_eigvals_cov, pmm_eigvecs_cov = np.linalg.eig(pmm_params.get_gamma())
-    pmm_eigvals_a, pmm_eigvecs_a = np.linalg.eig(pmm_params.get_a_matrix())
-    pmm_eigvals_bbt, pmm_eigvecs_bbt = np.linalg.eig(pmm_params.get_bbt())
-    hmm_eigvals_cov, hmm_eigvecs_cov = np.linalg.eig(hmm_params.get_gamma())
-    hmm_eigvals_a, hmm_eigvecs_a = np.linalg.eig(hmm_params.get_a_matrix())
-    hmm_eigvals_bbt, hmm_eigvecs_bbt = np.linalg.eig(hmm_params.get_bbt())
-    result.update(
-        PMM_eigvals_cov=pmm_eigvals_cov, PMM_eigvecs_cov=pmm_eigvecs_cov,
-        PMM_eigvals_BBt=pmm_eigvals_bbt, PMM_eigvecs_BBt=pmm_eigvecs_bbt,
-        PMM_eigvals_A=pmm_eigvals_a, PMM_eigvecs_A=pmm_eigvecs_a,
-        HMM_eigvals_cov=hmm_eigvals_cov, HMM_eigvecs_cov=hmm_eigvecs_cov,
-        HMM_eigvals_BBt=hmm_eigvals_bbt, HMM_eigvecs_BBt=hmm_eigvecs_bbt,
-        HMM_eigvals_A=hmm_eigvals_a, HMM_eigvecs_A=hmm_eigvecs_a,
-    )
-
-    result["sigma1_eq_sigma2"] = th_mse_pmm[0] == th_mse_pmm[1]
-    result["sigma_12345_equal"] = (
-        (th_mse_pmm[0] == th_mse_pmm[1])
-        and (th_mse_pmm[1] == th_mse_pmm[2])
-        and (th_mse_pmm[2] == th_mse_pmm[3])
-        and (th_mse_pmm[3] == th_mse_pmm[4])
-    )
-
-    beta_1, beta_2, beta_3 = pmm_params.get_beta_123()
-    alpha_1, alpha_2, alpha_3, alpha_4 = pmm_params.get_alpha_1234()
-
-    # Filtering MSE asymptote (Section 5.1 of the paper).
-    o = alpha_3**2
-    p = beta_3 * (1 - alpha_1**2) - beta_1 * alpha_3**2 + 2 * beta_2 * alpha_1 * alpha_3
-    q = beta_2**2 - beta_1 * beta_3
-    delta = p * p - 4 * o * q
-    if delta < -EPS:
-        filter_limit = (o, p, q, delta, np.nan, np.nan)
-    elif abs(delta) <= EPS:
-        if abs(o) > EPS:
-            filter_limit = (o, p, q, delta, -p / (2 * o), -p / (2 * o))
-        else:
-            filter_limit = (o, p, q, delta, np.nan, np.nan)
-    elif abs(o) > EPS:
-        l_1 = (-p + math.sqrt(delta)) / (2 * o)
-        l_2 = (-p - math.sqrt(delta)) / (2 * o)
-        filter_limit = (o, p, q, delta, l_1, l_2)
-    elif p != 0.0:
-        filter_limit = (o, p, q, delta, -q / p, np.nan)
-    else:
-        filter_limit = (o, p, q, delta, np.nan, np.nan)
-
-    # Prediction smoothing matrix Lambda (Section 6.1 of the paper).
-    o, p, q = 1.0 - alpha_1**2, -2 * alpha_1 * alpha_2, -alpha_2**2
-    r, s, t = -alpha_1 * alpha_3, 1 - alpha_1 * alpha_4 - alpha_2 * alpha_3, -alpha_2 * alpha_4
-    u, v, w = -alpha_3**2, -2 * alpha_3 * alpha_4, 1.0 - alpha_4**2
-    lambda_pmm = np.array([[o, p, q], [r, s, t], [u, v, w]])
-    det_lambda_pmm = np.linalg.det(lambda_pmm)
-    beta_vec = np.array([beta_1, beta_2, beta_3])
-
-    if det_lambda_pmm > 10 * EPS:
-        sol = np.dot(np.linalg.inv(lambda_pmm), beta_vec)
-        smoothing = (sol[0], sol[1], sol[2])
-    else:
-        # Cramer's rule fallback.
-        l0 = lambda_pmm.copy(); l0[:, 0] = beta_vec.T
-        l1 = lambda_pmm.copy(); l1[:, 1] = beta_vec.T
-        l2 = lambda_pmm.copy(); l2[:, 2] = beta_vec.T
-        det_l0, det_l1, det_l2 = (np.linalg.det(m) for m in (l0, l1, l2))
-        if det_l0 > EPS or det_l1 > EPS or det_l2 > EPS:
-            smoothing = (None, None, None)  # no solution
-        else:
-            sol = sp.linalg.lstsq(lambda_pmm, beta_vec)[0]
-            smoothing = (sol[0], sol[1], sol[2])
-
-    result["Lambda_PMM"] = lambda_pmm
-    result["det_Lambda_PMM"] = det_lambda_pmm
-    result["smoothing"] = smoothing
-    result["filter_limit_pmm"] = filter_limit
-
+    result.update(_basic_param_summary("pmm", pmm_params))
+    result.update(_basic_param_summary("hmm", hmm_params))
+    result.update(_collect_spectral_data("pmm", pmm_params))
+    result.update(_collect_spectral_data("hmm", hmm_params))
+    result.update(_sigma_equality_flags(th_mse_pmm))
     return result

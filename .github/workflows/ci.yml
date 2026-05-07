@@ -56,6 +56,10 @@ jobs:
         run: pip install -e ".[all]"
       - name: Run tests with coverage
         run: pytest prg/tests/ -v --tb=short --cov=prg --cov-report=term-missing --cov-report=xml
+      - name: Run notebook tests (executes all 6 tutorials end-to-end)
+        env:
+          MPLBACKEND: Agg
+        run: pytest --nbval-lax --current-env notebooks/
       - name: Upload coverage artifact
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4

@@ -96,11 +96,20 @@ class GridAnalysis:
         ]
         return sorted(out, key=lambda x: x[1])
 
-    def models_with_l1_or_l2_zero(self, tol: float = 1e-7) -> list[tuple[int, tuple]]:
-        out = []
+    def models_with_l1_or_l2_zero(self, tol: float = 1e-7) -> list[tuple[int, Any]]:
+        """Return ``(exp_id, FilterLimitQuadratic)`` for models where one of the
+        quadratic roots is approximately zero.
+
+        ``filter_limit_pmm`` was a 6-tuple before v0.7.0; it is now a
+        :class:`~prg.classes.pmm_theoretical.FilterLimitQuadratic` dataclass
+        and the access pattern is ``limit.l1, limit.l2``. The legacy 6-tuple
+        layout is still recognised for older lzma artefacts.
+        """
+        out: list[tuple[int, Any]] = []
         for k, v in self._results.items():
             limit = v["filter_limit_pmm"]
-            l_1, l_2 = limit[4], limit[5]
+            l_1 = limit.l1 if hasattr(limit, "l1") else limit[4]
+            l_2 = limit.l2 if hasattr(limit, "l2") else limit[5]
             if abs(l_1) < tol or abs(l_2) < tol:
                 out.append((k, limit))
         return out

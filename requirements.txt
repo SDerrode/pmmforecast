@@ -15,3 +15,5 @@ ruff>=0.5
 mypy>=1.10
 types-tqdm>=4.65
 sympy>=1.12
+nbval>=0.10
+ipykernel>=6.0

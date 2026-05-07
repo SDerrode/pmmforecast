@@ -12,6 +12,7 @@ import pickle
 from pathlib import Path
 
 from prg.classes.grid_analysis import GridAnalysis
+from prg.classes.pmm_theoretical import FilterLimitQuadratic
 
 
 def _toy_results() -> dict[int, dict]:
@@ -23,7 +24,7 @@ def _toy_results() -> dict[int, dict]:
             "det_Gamma_PMM": 0.5,
             "det_A_PMM": 0.4,
             "det_Lambda_PMM": 0.6,
-            "filter_limit_pmm": (0, 0, 0, 0, 0.0, 0.5),
+            "filter_limit_pmm": FilterLimitQuadratic(o=0, p=0, q=0, delta=0, l1=0.0, l2=0.5),
             "sigma_12345_equal": False,
             "last_th_filter_pmm": 0.05,
             "last_th_predict_pmm": 0.95,
@@ -34,7 +35,7 @@ def _toy_results() -> dict[int, dict]:
             "det_Gamma_PMM": 0.3,
             "det_A_PMM": 1e-20,
             "det_Lambda_PMM": 1e-20,
-            "filter_limit_pmm": (0, 0, 0, 0, 1.5, 1.5),
+            "filter_limit_pmm": FilterLimitQuadratic(o=0, p=0, q=0, delta=0, l1=1.5, l2=1.5),
             "sigma_12345_equal": True,
             "last_th_filter_pmm": 0.5,
             "last_th_predict_pmm": 0.5,
