@@ -36,7 +36,7 @@ def main() -> None:
 
     _LOGGER.info("########### Models with det(BBt) = 0 ###########")
     keys = grid.models_with_det_bbt_zero()
-    _LOGGER.info("det_BBt_PMM values: %s", grid.get_parameter(keys, "det_BBt_PMM"))
+    _LOGGER.info("det_bbt_pmm values: %s", grid.get_parameter(keys, "det_bbt_pmm"))
     pmm_models = grid.get_pmm_models(keys)
     _LOGGER.info("count: %d", len(pmm_models))
     for m in pmm_models:

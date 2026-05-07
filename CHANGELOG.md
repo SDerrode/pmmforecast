@@ -11,6 +11,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.10.0] - 2026-05-07
+
+Closes audit item **M3** (mixed-case result-dict keys) and the
+``run_*.py`` coverage gap. **Breaking** for anyone reading old lzma
+artefacts directly — see *Migration* below.
+
+### Changed (breaking)
+
+- **All `pmm_theoretical.run_one_experiment` result-dict keys are now
+  snake_case** (item **M3**). Previously a mix of PascalCase
+  (``Gamma_PMM``, ``BBt_PMM``, ``A_PMM``, ``det_BBt_PMM``,
+  ``PMM_eigvals_cov``, …) and snake_case (``tuple_param_pmm``,
+  ``last_th_filter_pmm``, …). The new layout uses ``gamma_pmm``,
+  ``bbt_pmm``, ``a_pmm``, ``det_bbt_pmm``, ``pmm_eigvals_gamma`` and so
+  on. ``GridAnalysis`` filter methods updated; ``run_grid_analysis``
+  CLI prints the new key names; tutorial 04 reads the new keys.
+
+  *Migration:* if you have an lzma artefact produced before v0.10.0 and
+  want to feed it to the v0.10.0 ``GridAnalysis``, transform the dict
+  with a one-shot rename pass — ``Gamma_PMM`` → ``gamma_pmm`` etc.
+
+### Added
+
+- **`_run(session)` helpers** extracted from
+  ``prg.run_simulator``, ``prg.run_filter``, ``prg.run_predictor`` and
+  ``prg.run_theoretical_error``. Each takes a ready-made
+  :class:`SessionConfig` and runs the business logic — no argparse, no
+  subprocess. ``main()`` is now a thin wrapper that parses argv,
+  prepares the session, and calls ``_run(session)``.
+- **`prg/tests/test_run_helpers.py`** — 10 in-process tests covering
+  the four ``_run`` helpers (happy path + error paths: invalid model,
+  ``n_samples = 0``, negative ``start_predict_index``).
+
+### Coverage
+
+- ``prg/run_filter.py``: 0% → **81%**
+- ``prg/run_predictor.py``: 0% → **85%**
+- ``prg/run_simulator.py``: 0% → **75%**
+- ``prg/run_theoretical_error.py``: 0% → **64%**
+- **Total: 75% → 86%.**
+
+---
+
 ## [0.9.0] - 2026-05-07
 
 Polish release: closes audit items **H3**, **M1**, **M5**, **M6** plus

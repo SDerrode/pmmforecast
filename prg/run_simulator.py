@@ -11,6 +11,7 @@ from tqdm import tqdm
 from prg.classes.param_pmm import ParamPMM
 from prg.classes.pmm_simulator import PMMSimulator1D
 from prg.utils.cli import add_cli_common_flags, prepare_session
+from prg.utils.config import SessionConfig
 from prg.utils.exceptions import ParamPMMError
 from prg.utils.log import get_logger
 from prg.utils.parser import add_args_to_parser
@@ -24,18 +25,23 @@ def _run_one(simul_params: ParamPMM, n_samples: int) -> np.ndarray:
     return samples.mean(axis=0)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Simulate PMM data — 1D, mean 0, var 1.")
-    add_args_to_parser(parser, ["repobase", "n_samples", "n_exp"])
-    add_cli_common_flags(parser)
-    args = parser.parse_args()
+def _run(session: SessionConfig) -> tuple[float, float]:
+    """Drive the simulator from a :class:`SessionConfig`.
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "simulation.n_exp": args.n_exp,
-        "output.repobase": args.repobase,
-    })
+    Splits :func:`main` so the body is callable without going through
+    argparse — the test suite uses this to exercise the CLI directly.
 
+    Returns
+    -------
+    tuple[float, float]
+        ``(mean_x, mean_y)`` averaged across ``session.simulation.n_exp``
+        experiments.
+
+    Raises
+    ------
+    SystemExit
+        When ``session.model`` is invalid or all experiments fail.
+    """
     try:
         pmm_params = ParamPMM(*session.model.as_tuple())
     except ParamPMMError as exc:
@@ -64,12 +70,28 @@ def main() -> None:
                 means_y.append(float(mean[1]))
             pbar.update(1)
 
-    if means_x:
-        _LOGGER.info("mean E[X] = %g", float(np.mean(means_x)))
-        _LOGGER.info("mean E[Y] = %g", float(np.mean(means_y)))
-    else:
+    if not means_x:
         _LOGGER.error("all experiments failed")
         raise SystemExit(1)
+    mean_x = float(np.mean(means_x))
+    mean_y = float(np.mean(means_y))
+    _LOGGER.info("mean E[X] = %g", mean_x)
+    _LOGGER.info("mean E[Y] = %g", mean_y)
+    return mean_x, mean_y
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Simulate PMM data — 1D, mean 0, var 1.")
+    add_args_to_parser(parser, ["repobase", "n_samples", "n_exp"])
+    add_cli_common_flags(parser)
+    args = parser.parse_args()
+
+    session = prepare_session(args, {
+        "simulation.n_samples": args.n_samples,
+        "simulation.n_exp": args.n_exp,
+        "output.repobase": args.repobase,
+    })
+    _run(session)
 
 
 if __name__ == "__main__":

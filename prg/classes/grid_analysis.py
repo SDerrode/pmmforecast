@@ -99,29 +99,29 @@ class GridAnalysis:
 
     def models_with_det_bbt_zero(self) -> list[tuple[int, float]]:
         out = [
-            (k, v["det_BBt_PMM"]) for k, v in self._results.items()
-            if v["det_BBt_PMM"] < 10 * EPS
+            (k, v["det_bbt_pmm"]) for k, v in self._results.items()
+            if v["det_bbt_pmm"] < 10 * EPS
         ]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_gamma_zero(self) -> list[tuple[int, float]]:
         out = [
-            (k, v["det_Gamma_PMM"]) for k, v in self._results.items()
-            if v["det_Gamma_PMM"] < 10 * EPS
+            (k, v["det_gamma_pmm"]) for k, v in self._results.items()
+            if v["det_gamma_pmm"] < 10 * EPS
         ]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_a_zero(self) -> list[tuple[int, float]]:
         out = [
-            (k, v["det_A_PMM"]) for k, v in self._results.items()
-            if v["det_A_PMM"] < 10 * EPS
+            (k, v["det_a_pmm"]) for k, v in self._results.items()
+            if v["det_a_pmm"] < 10 * EPS
         ]
         return sorted(out, key=lambda x: x[1])
 
     def models_with_det_lambda_zero(self) -> list[tuple[int, float]]:
         out = [
-            (k, v["det_Lambda_PMM"]) for k, v in self._results.items()
-            if v["det_Lambda_PMM"] < 10 * EPS
+            (k, v["det_lambda_pmm"]) for k, v in self._results.items()
+            if v["det_lambda_pmm"] < 10 * EPS
         ]
         return sorted(out, key=lambda x: x[1])
 

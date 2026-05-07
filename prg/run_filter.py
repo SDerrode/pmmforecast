@@ -11,25 +11,31 @@ from tqdm import tqdm
 from prg.classes.param_pmm import check_th_pmm_hmm
 from prg.classes.pmm_filter import run_one_experiment
 from prg.utils.cli import add_cli_common_flags, prepare_session
+from prg.utils.config import SessionConfig
 from prg.utils.log import get_logger
 from prg.utils.parser import add_args_to_parser
 
 _LOGGER = get_logger(__name__)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Filter PMM data — 1D, mean 0, var 1.")
-    add_args_to_parser(parser, ["repobase", "n_samples", "with_2sigma", "n_exp"])
-    add_cli_common_flags(parser)
-    args = parser.parse_args()
+def _run(session: SessionConfig) -> tuple[float, float]:
+    """Drive the filter from a :class:`SessionConfig`.
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "simulation.n_exp": args.n_exp,
-        "output.repobase": args.repobase,
-        "output.with_2sigma": args.with_2sigma,
-    })
+    Splits :func:`main` so the body is callable without going through
+    argparse — the test suite uses this to exercise the CLI directly.
 
+    Returns
+    -------
+    tuple[float, float]
+        ``(mean_pmm_mse, mean_hmm_mse)`` averaged over
+        ``session.simulation.n_exp`` experiments.
+
+    Raises
+    ------
+    SystemExit
+        When ``session.model`` is invalid, ``n_samples < 1``, or all
+        experiments fail.
+    """
     n_samples = session.simulation.n_samples
     n_exp = session.simulation.n_exp
     if n_samples < 1:
@@ -70,12 +76,29 @@ def main() -> None:
                 hmm_mse_inst[exp_id, :] = hmm_mse
             pbar.update(1)
 
-    if pmm_mse_means:
-        _LOGGER.info("mean HMM filter MSE = %.3f", round(np.mean(hmm_mse_means), 3))
-        _LOGGER.info("mean PMM filter MSE = %.3f", round(np.mean(pmm_mse_means), 3))
-    else:
+    if not pmm_mse_means:
         _LOGGER.error("all experiments failed")
         raise SystemExit(1)
+    mean_hmm = float(np.mean(hmm_mse_means))
+    mean_pmm = float(np.mean(pmm_mse_means))
+    _LOGGER.info("mean HMM filter MSE = %.3f", round(mean_hmm, 3))
+    _LOGGER.info("mean PMM filter MSE = %.3f", round(mean_pmm, 3))
+    return mean_pmm, mean_hmm
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Filter PMM data — 1D, mean 0, var 1.")
+    add_args_to_parser(parser, ["repobase", "n_samples", "with_2sigma", "n_exp"])
+    add_cli_common_flags(parser)
+    args = parser.parse_args()
+
+    session = prepare_session(args, {
+        "simulation.n_samples": args.n_samples,
+        "simulation.n_exp": args.n_exp,
+        "output.repobase": args.repobase,
+        "output.with_2sigma": args.with_2sigma,
+    })
+    _run(session)
 
 
 if __name__ == "__main__":

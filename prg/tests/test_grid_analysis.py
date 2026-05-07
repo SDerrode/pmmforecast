@@ -20,10 +20,10 @@ def _toy_results() -> dict[int, dict]:
     return {
         0: {
             "tuple_param_pmm": (0.5, 0.3, 0.1, 0.2, 0.2),
-            "det_BBt_PMM": 1e-20,
-            "det_Gamma_PMM": 0.5,
-            "det_A_PMM": 0.4,
-            "det_Lambda_PMM": 0.6,
+            "det_bbt_pmm": 1e-20,
+            "det_gamma_pmm": 0.5,
+            "det_a_pmm": 0.4,
+            "det_lambda_pmm": 0.6,
             "filter_limit_pmm": FilterLimitQuadratic(o=0, p=0, q=0, delta=0, l1=0.0, l2=0.5),
             "sigma_12345_equal": False,
             "last_th_filter_pmm": 0.05,
@@ -31,10 +31,10 @@ def _toy_results() -> dict[int, dict]:
         },
         1: {
             "tuple_param_pmm": (0.7, 0.1, 0.05, 0.1, 0.1),
-            "det_BBt_PMM": 0.2,
-            "det_Gamma_PMM": 0.3,
-            "det_A_PMM": 1e-20,
-            "det_Lambda_PMM": 1e-20,
+            "det_bbt_pmm": 0.2,
+            "det_gamma_pmm": 0.3,
+            "det_a_pmm": 1e-20,
+            "det_lambda_pmm": 1e-20,
             "filter_limit_pmm": FilterLimitQuadratic(o=0, p=0, q=0, delta=0, l1=1.5, l2=1.5),
             "sigma_12345_equal": True,
             "last_th_filter_pmm": 0.5,
@@ -80,7 +80,7 @@ class TestGridAnalysisInMemory:
     def test_get_parameter_passes_through(self) -> None:
         ga = GridAnalysis(_toy_results())
         keys = ga.models_with_det_a_zero()
-        assert ga.get_parameter(keys, "det_A_PMM") == [1e-20]
+        assert ga.get_parameter(keys, "det_a_pmm") == [1e-20]
 
 
 class TestGridAnalysisFromLzma:

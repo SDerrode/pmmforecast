@@ -17,6 +17,7 @@ from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
 from prg.classes.pmm_predictor import check_num_pmm_hmm
 from prg.classes.pmm_theoretical import run_one_experiment
 from prg.utils.cli import add_cli_common_flags, prepare_session
+from prg.utils.config import SessionConfig
 from prg.utils.io import set_dir
 from prg.utils.log import get_logger
 from prg.utils.parser import add_args_to_parser
@@ -25,28 +26,23 @@ from prg.utils.plot import PlotManager
 _LOGGER = get_logger(__name__)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Theoretical MSE for PMM — 1D, mean 0, var 1.")
-    add_args_to_parser(
-        parser,
-        [
-            "repobase", "n_samples", "start_predict_index",
-            "grid_samples", "predict_threshold", "with_2sigma",
-        ],
-    )
-    add_cli_common_flags(parser)
-    args = parser.parse_args()
+def _run(session: SessionConfig) -> Path:
+    """Drive the theoretical-MSE computation from a :class:`SessionConfig`.
 
-    session = prepare_session(args, {
-        "simulation.n_samples": args.n_samples,
-        "predictor.start_predict_index": args.start_predict_index,
-        "theoretical.grid_samples": args.grid_samples,
-        "theoretical.predict_threshold": args.predict_threshold,
-        "output.repobase": args.repobase,
-        "output.plot": args.plot,
-        "output.with_2sigma": args.with_2sigma,
-    })
+    Splits :func:`main` so the body is callable without going through
+    argparse — the test suite uses this to exercise the CLI directly.
 
+    Returns
+    -------
+    Path
+        The lzma-compressed pickle file written under ``lzma/``.
+
+    Raises
+    ------
+    SystemExit
+        On invalid parameter tuple, ``n_samples < 1``, or
+        ``start_predict_index < 0``.
+    """
     n_samples = session.simulation.n_samples
     grid_samples = session.theoretical.grid_samples
     plot = session.output.plot
@@ -146,6 +142,31 @@ def main() -> None:
     with lzma.open(filename, "wb") as handle:
         pickle.dump(results, handle)
     _LOGGER.info("wrote %s", filename)
+    return filename
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Theoretical MSE for PMM — 1D, mean 0, var 1.")
+    add_args_to_parser(
+        parser,
+        [
+            "repobase", "n_samples", "start_predict_index",
+            "grid_samples", "predict_threshold", "with_2sigma",
+        ],
+    )
+    add_cli_common_flags(parser)
+    args = parser.parse_args()
+
+    session = prepare_session(args, {
+        "simulation.n_samples": args.n_samples,
+        "predictor.start_predict_index": args.start_predict_index,
+        "theoretical.grid_samples": args.grid_samples,
+        "theoretical.predict_threshold": args.predict_threshold,
+        "output.repobase": args.repobase,
+        "output.plot": args.plot,
+        "output.with_2sigma": args.with_2sigma,
+    })
+    _run(session)
 
 
 if __name__ == "__main__":

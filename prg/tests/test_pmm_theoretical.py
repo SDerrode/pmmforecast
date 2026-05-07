@@ -103,20 +103,20 @@ class TestRunOneExperimentHelpers:
         summary = _basic_param_summary("pmm", pmm_params)
         for key in (
             "tuple_param_pmm",
-            "Gamma_PMM",
-            "det_Gamma_PMM",
+            "gamma_pmm",
+            "det_gamma_pmm",
             "is_pmm_actually_hmm",
-            "A_PMM",
-            "det_A_PMM",
-            "BBt_PMM",
-            "det_BBt_PMM",
+            "a_pmm",
+            "det_a_pmm",
+            "bbt_pmm",
+            "det_bbt_pmm",
         ):
             assert key in summary
 
     def test_collect_spectral_data_keys(self, pmm_params) -> None:
         spec = _collect_spectral_data("pmm", pmm_params)
-        for suffix in ("eigvals_cov", "eigvecs_cov", "eigvals_A", "eigvecs_A", "eigvals_BBt", "eigvecs_BBt"):
-            assert f"PMM_{suffix}" in spec
+        for suffix in ("eigvals_gamma", "eigvecs_gamma", "eigvals_a", "eigvecs_a", "eigvals_bbt", "eigvecs_bbt"):
+            assert f"pmm_{suffix}" in spec
 
     def test_peak_detection_at_boundary(self) -> None:
         # min_index >= n_samples → no prediction region → no peak by definition.

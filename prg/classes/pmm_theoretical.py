@@ -213,40 +213,42 @@ class TheoreticalMSE:
 def _basic_param_summary(name: str, params: ParamPMM) -> dict[str, Any]:
     """Return the basic summary keys for one model (PMM or HMM).
 
-    Keys: ``tuple_param_<name>``, ``Gamma_<NAME>``, ``det_Gamma_<NAME>``,
-    ``A_<NAME>``, ``det_A_<NAME>``, ``BBt_<NAME>``, ``det_BBt_<NAME>``,
+    Keys (all snake_case since v0.10.0; the legacy PascalCase variants
+    ``Gamma_PMM`` / ``BBt_PMM`` / ``A_PMM`` were dropped):
+    ``tuple_param_<name>``, ``gamma_<name>``, ``det_gamma_<name>``,
+    ``a_<name>``, ``det_a_<name>``, ``bbt_<name>``, ``det_bbt_<name>``,
     ``is_<name>_actually_hmm``.
     """
-    upper = name.upper()
     return {
         f"tuple_param_{name}": params.get_abcde(),
-        f"Gamma_{upper}": params.get_gamma(),
-        f"det_Gamma_{upper}": np.linalg.det(params.get_gamma()),
+        f"gamma_{name}": params.get_gamma(),
+        f"det_gamma_{name}": np.linalg.det(params.get_gamma()),
         f"is_{name}_actually_hmm": params.is_hmm(),
-        f"A_{upper}": params.get_a_matrix(),
-        f"det_A_{upper}": np.linalg.det(params.get_a_matrix()),
-        f"BBt_{upper}": params.get_bbt(),
-        f"det_BBt_{upper}": np.linalg.det(params.get_bbt()),
+        f"a_{name}": params.get_a_matrix(),
+        f"det_a_{name}": np.linalg.det(params.get_a_matrix()),
+        f"bbt_{name}": params.get_bbt(),
+        f"det_bbt_{name}": np.linalg.det(params.get_bbt()),
     }
 
 
 def _collect_spectral_data(name: str, params: ParamPMM) -> dict[str, np.ndarray]:
     """Return eigenvalue / eigenvector pairs for ``Gamma``, ``A`` and ``BBt``.
 
-    Keys: ``<NAME>_eigvals_cov``, ``<NAME>_eigvecs_cov``, ``<NAME>_eigvals_A``,
-    ``<NAME>_eigvecs_A``, ``<NAME>_eigvals_BBt``, ``<NAME>_eigvecs_BBt``.
+    Keys (snake_case since v0.10.0):
+    ``<name>_eigvals_gamma``, ``<name>_eigvecs_gamma``,
+    ``<name>_eigvals_a``,     ``<name>_eigvecs_a``,
+    ``<name>_eigvals_bbt``,   ``<name>_eigvecs_bbt``.
     """
-    upper = name.upper()
     eig_cov_v, eig_cov_w = np.linalg.eig(params.get_gamma())
     eig_a_v, eig_a_w = np.linalg.eig(params.get_a_matrix())
     eig_bbt_v, eig_bbt_w = np.linalg.eig(params.get_bbt())
     return {
-        f"{upper}_eigvals_cov": eig_cov_v,
-        f"{upper}_eigvecs_cov": eig_cov_w,
-        f"{upper}_eigvals_A": eig_a_v,
-        f"{upper}_eigvecs_A": eig_a_w,
-        f"{upper}_eigvals_BBt": eig_bbt_v,
-        f"{upper}_eigvecs_BBt": eig_bbt_w,
+        f"{name}_eigvals_gamma": eig_cov_v,
+        f"{name}_eigvecs_gamma": eig_cov_w,
+        f"{name}_eigvals_a": eig_a_v,
+        f"{name}_eigvecs_a": eig_a_w,
+        f"{name}_eigvals_bbt": eig_bbt_v,
+        f"{name}_eigvecs_bbt": eig_bbt_w,
     }
 
 
@@ -433,8 +435,8 @@ def run_one_experiment(
         "last_th_predict_hmm": th_mse_hmm[-1],
         "peak_pmm": peak_pmm,
         "peak_hmm": peak_hmm,
-        "Lambda_PMM": lambda_pmm,
-        "det_Lambda_PMM": det_lambda_pmm,
+        "lambda_pmm": lambda_pmm,
+        "det_lambda_pmm": det_lambda_pmm,
         "smoothing": smoothing,
         "filter_limit_pmm": filter_limit,
     }
