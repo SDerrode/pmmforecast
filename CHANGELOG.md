@@ -11,6 +11,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.21.0] - 2026-05-07
+
+Closes Tier C of the second scientific-content audit (T3, T5).
+Two new tutorials applying the full pipeline to a real public-
+domain dataset and benchmarking against the broader Python time-
+series ecosystem.
+
+### Added
+
+- **`tutorial_11_real_dataset.ipynb`** (T3) — applies the full
+  estimation → diagnostics → forecasting pipeline to the
+  Box-Jenkins **AirPassengers** monthly series (1949-1960, 144
+  obs, embedded directly so the notebook is self-contained).
+  Y-only MLE with multi-start (`n_restarts=8`) on log-detrended-
+  deseasonalised residuals ; Hessian-based 95 % CI on every
+  parameter ; AIC/BIC vs HMM-constrained fit ; out-of-sample MSE
+  on the held-out last 24 months.
+- **`tutorial_12_external_benchmarks.ipynb`** (T5) — positions
+  the PMM filter against `statsmodels.SARIMAX` (ARMA(1,0)) and
+  `statsmodels.UnobservedComponents` (local-level) on the same
+  test set. Same dataset, same train/test split, same one-step-
+  ahead MSE metric. Cells gracefully skip when ``statsmodels``
+  is not installed (with a clear "install with [bench] extras"
+  notice).
+- **`[bench]` extras** — new optional install target for the
+  external benchmark dependencies. Currently just
+  ``statsmodels >= 0.14``. Run ``pip install pmmforecast[bench]``
+  to enable Tutorial 12.
+
+### Quality gates
+
+- mypy clean, ruff check + format clean.
+- 223 unit tests + 1 slow + **73 nbval cells** (was 60, +13 from
+  the two new tutorials).
+- Coverage **86 %** (real-code, threshold 83 %).
+
+### Backlog
+
+Closes the second scientific-content audit Tier C **except** C.1
+(multidimensional case, the only item the user explicitly removed
+from the audit scope). The remaining open items are :
+
+- **C.1** (multidim) — separate ``prg.multidim`` package, ``X, Y
+  ∈ R^d``. Largest open item.
+- **Phase-4 deferrals** — #2 PyPI publish workflow, #4 MkDocs.
+
+---
+
 ## [0.20.0] - 2026-05-07
 
 Closes the **Tier B** items of the second scientific-content audit

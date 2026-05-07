@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.20.0"
+version = "0.21.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -64,6 +64,12 @@ dev = [
 gui = [
     "PyQt6>=6.6",
 ]
+bench = [
+    # External time-series packages used in tutorial 12 to benchmark the
+    # PMM filter against state-of-the-art Kalman / ARMA implementations.
+    # Optional because they are heavyweight and only needed for that tutorial.
+    "statsmodels>=0.14",
+]
 all = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
@@ -74,6 +80,7 @@ all = [
     "nbval>=0.10",
     "ipykernel>=6.0",
     "hypothesis>=6.0",
+    "statsmodels>=0.14",
     "PyQt6>=6.6",
 ]
 
