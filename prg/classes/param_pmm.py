@@ -364,7 +364,7 @@ class ParamPMMGenerator:
     def __init__(
         self,
         filename: str | None = None,
-        param: tuple = (None, None, None, None, None),
+        param: tuple[float, float, float, float, float] | None = None,
         param_set_number: int | None = None,
     ) -> None:
         self.filename = filename
@@ -372,7 +372,7 @@ class ParamPMMGenerator:
         self.param_set_number = param_set_number
 
     def get_n_models(self) -> int:
-        if self.param != (None, None, None, None, None):
+        if self.param is not None:
             return 1
         if self.param_set_number is not None:
             return 1
@@ -382,7 +382,7 @@ class ParamPMMGenerator:
         return 0
 
     def iter_params(self) -> Iterator[ParamPMM]:
-        if self.param != (None, None, None, None, None):
+        if self.param is not None:
             yield ParamPMM(*self.param)
             return
         if self.param_set_number is not None:

@@ -179,14 +179,14 @@ def _to_serialisable(obj: Any) -> Any:
     return obj
 
 
-def merge_cli_overrides(
-    session: SessionConfig, **overrides: Any,
-) -> SessionConfig:
-    """Apply non-None CLI overrides on top of a session config.
+def apply_cli_overrides(session: SessionConfig, **overrides: Any) -> None:
+    """Apply non-None CLI overrides on top of a session config *in place*.
 
     The ``overrides`` mapping uses dotted keys, e.g. ``"simulation.n_samples"``.
     A ``None`` override means the CLI flag was not supplied, in which case
-    the session value wins.
+    the session value wins. Renamed in v0.11.0 (was ``merge_cli_overrides``,
+    which both mutated and returned). The legacy name is preserved as an
+    alias for backwards compatibility.
     """
     for dotted, value in overrides.items():
         if value is None:
@@ -204,4 +204,11 @@ def merge_cli_overrides(
                 f"{type(target).__name__}"
             )
         setattr(target, key, value)
+
+
+def merge_cli_overrides(session: SessionConfig, **overrides: Any) -> SessionConfig:
+    """Deprecated alias for :func:`apply_cli_overrides` that also returns
+    the (mutated) session. Kept for backwards compatibility through the
+    v0.11.x cycle; new code should call :func:`apply_cli_overrides`."""
+    apply_cli_overrides(session, **overrides)
     return session

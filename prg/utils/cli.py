@@ -18,7 +18,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from prg.utils.config import SessionConfig, load_session, merge_cli_overrides
+from prg.utils.config import SessionConfig, apply_cli_overrides, load_session
 from prg.utils.log import setup_logging
 
 
@@ -60,5 +60,5 @@ def prepare_session(args: argparse.Namespace, overrides: dict[str, Any]) -> Sess
     """
     setup_logging(args.verbose, log_file=args.log_file)
     session = load_session(args.config) if args.config else SessionConfig()
-    merge_cli_overrides(session, **overrides)
+    apply_cli_overrides(session, **overrides)
     return session

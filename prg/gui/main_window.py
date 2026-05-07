@@ -230,7 +230,13 @@ class ParamGroup(QGroupBox):
         self.setLayout(layout)
 
     def get_tuple(self) -> tuple[float, float, float, float, float]:
-        return tuple(self._spin_boxes[c].value() for c in "abcde")  # type: ignore[return-value]
+        return (
+            self._spin_boxes["a"].value(),
+            self._spin_boxes["b"].value(),
+            self._spin_boxes["c"].value(),
+            self._spin_boxes["d"].value(),
+            self._spin_boxes["e"].value(),
+        )
 
     def set_tuple(self, t: tuple[float, float, float, float, float]) -> None:
         for c, v in zip("abcde", t, strict=False):

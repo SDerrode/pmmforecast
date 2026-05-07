@@ -126,11 +126,15 @@ class PMMPredictor1D:
                 yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1]
 
     def run(
-        self, exp_id: int,
-        plotter: PlotManager | None = None,
-        verbose: int = 0,
+        self, exp_id: int, plotter: PlotManager | None = None,
     ) -> tuple[float, np.ndarray, np.ndarray]:
-        """Run one filter+forecast pass, return ``(mse_predict, mse_x, mse_y)``."""
+        """Run one filter+forecast pass, return ``(mse_predict, mse_x, mse_y)``.
+
+        Per-step diagnostics are emitted at ``DEBUG`` level — set the
+        package logger to ``DEBUG`` (``setup_logging(verbose=2)``) to see
+        them. The legacy ``verbose`` parameter was removed in v0.11.0 since
+        it duplicated the log level.
+        """
         gen = self.predict_generator()
         tab = np.array([list(t) for t in gen])
 
@@ -141,7 +145,7 @@ class PMMPredictor1D:
                 - tab[self.start_predict_index + 1 :, 0]
             ).mean())
 
-        if verbose == 2:
+        if _LOGGER.isEnabledFor(10):  # logging.DEBUG = 10
             _LOGGER.debug("tab=\n%s", tab)
             _LOGGER.debug("tab shape=%s", np.shape(tab))
             mse_filter = np.square(
@@ -186,11 +190,11 @@ def run_one_experiment(
         "predictor experiment exp_id=%d: seed=%d, n_samples=%d, start=%d",
         exp_id, seed, n_samples, start_predict_index,
     )
-    hmm_mse_predict, hmm_mse_x, hmm_mse_y = hmm_predictor.run(exp_id, plotter, verbose=0)
+    hmm_mse_predict, hmm_mse_x, hmm_mse_y = hmm_predictor.run(exp_id, plotter)
 
     pmm_predictor = PMMPredictor1D(pmm_params, pmm_params, pmm_params, n_samples, start_predict_index)
     pmm_predictor.set_seed(seed)
-    pmm_mse_predict, pmm_mse_x, pmm_mse_y = pmm_predictor.run(exp_id, plotter, verbose=0)
+    pmm_mse_predict, pmm_mse_x, pmm_mse_y = pmm_predictor.run(exp_id, plotter)
 
     _LOGGER.debug(
         "exp_id=%d final MSE  PMM=%.6f  HMM=%.6f",

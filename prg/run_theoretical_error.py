@@ -134,7 +134,7 @@ def _run(session: SessionConfig) -> Path:
                 predict_threshold, data_dir, plotter,
             )
 
-    lzma_dir = Path("lzma")
+    lzma_dir = Path(session.output.repobase) / "lzma"
     lzma_dir.mkdir(parents=True, exist_ok=True)
     filename = lzma_dir / (
         f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"

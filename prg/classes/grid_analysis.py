@@ -23,9 +23,11 @@ import pickle
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from prg.utils.parser import EPS
+
+_T = TypeVar("_T")
 
 # Single source of truth for the pickle-load warning text — re-used by
 # ParamPMMGenerator so the security message stays consistent.
@@ -87,12 +89,22 @@ class GridAnalysis:
     def __len__(self) -> int:
         return len(self._results)
 
-    def get_pmm_models(self, keys: Sequence[tuple[int, Any]]) -> list[tuple]:
+    def get_pmm_models(
+        self, keys: Sequence[tuple[int, _T]],
+    ) -> list[tuple[float, float, float, float, float]]:
+        """Return the (a, b, c, d, e) tuples of the listed cohort entries."""
         return [self._results[exp_id]["tuple_param_pmm"] for exp_id, _ in keys]
 
     def get_parameter(
-        self, keys: Sequence[tuple[int, Any]], param: str,
+        self, keys: Sequence[tuple[int, _T]], param: str,
     ) -> list[Any]:
+        """Look up ``param`` in each listed result.
+
+        Returns ``list[Any]`` because the result-dict's value type depends
+        on the key (numpy arrays for matrices, floats for determinants,
+        bool for sigma-equality flags, …); callers cast to the concrete
+        type they expect.
+        """
         return [self._results[exp_id][param] for exp_id, _ in keys]
 
     # ------------------------------------------------------------------ filters

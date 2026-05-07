@@ -228,8 +228,15 @@ pmmforecast-therror --n-samples 60 --start-predict-index 61 --grid-samples 10 --
 pmmforecast-grid    --grid-samples 10 --n-samples 60 --start-predict-index 61
 ```
 
-Outputs: figures under `data/Plot/`, intermediate numpy bundles under `data/Numpy/`,
-LZMA-compressed grid results under `lzma/`.
+`pmmforecast-grid` accepts `--filter <name>` (repeatable) to restrict the
+report to one or more of the eight `GridAnalysis` filters
+(`det_bbt_zero`, `det_gamma_zero`, `det_a_zero`, `det_lambda_zero`,
+`l1_or_l2_zero`, `constant_filtering_mse`, `zero_filtering_mse`,
+`non_one_prediction_mse`). The default is to run all eight.
+
+Outputs: figures under `<repobase>/Plot/`, intermediate numpy bundles
+under `<repobase>/Numpy/`, LZMA-compressed grid results under
+`<repobase>/lzma/` (default `<repobase>` is `./data`).
 
 > A LaTeX companion report with detailed derivations of the paper's equations
 > is provided in [`docs/PMCParametersAnalysis/`](docs/PMCParametersAnalysis/).

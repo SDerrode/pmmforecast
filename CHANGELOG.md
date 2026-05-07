@@ -11,6 +11,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.11.0] - 2026-05-07
+
+Polish release: closes the eight low-severity audit nits **L1–L8** and
+fills the remaining coverage gaps on the small CLI/logging utilities.
+No behavioural changes for end users; the only user-visible additions
+are a `--filter` flag on `run_grid_analysis` and the disappearance of
+an unused `verbose` keyword from `PMMPredictor1D.run`.
+
+### Added
+
+- **`run_grid_analysis --filter <name>`** (item **L1**) — exposes all
+  eight `GridAnalysis` filters from the CLI (default: all). Names match
+  the `GridAnalysis` method shorthands (`det_bbt_zero`, `det_gamma_zero`,
+  `det_a_zero`, `det_lambda_zero`, `l1_or_l2_zero`,
+  `constant_filtering_mse`, `zero_filtering_mse`,
+  `non_one_prediction_mse`). The script extracts a public
+  ``_run(grid, *, filters, threshold, tol)`` helper and an
+  ``ALL_FILTERS`` tuple.
+- **`prg/tests/test_cli_log.py`** — 12 tests covering
+  `prg.utils.cli.add_cli_common_flags`, `prepare_session`, and the four
+  `prg.utils.log` functions (`setup_logging`, `get_logger`,
+  log-file routing, verbose clamping, idempotency, `prg.*` namespace
+  remap).
+- **`TestRunGridAnalysis`** in `test_run_helpers.py` — 3 tests for the
+  new ``_run`` helper (all filters, single filter, unknown filter
+  raises).
+
+### Changed
+
+- **`prg.utils.config.merge_cli_overrides` → `apply_cli_overrides`**
+  (item **L5**). The new name reflects what the function does (mutates
+  the session in place, returns ``None``); the old name stays as a
+  thin backward-compat alias that wraps `apply_cli_overrides` and
+  returns the session.
+- **`prg.utils.parser`** (item **L8**) — replaced the dict-of-dicts
+  option registry with a typed `@dataclass(frozen=True) CliOption`
+  whose `.add_to(parser)` method handles the `store_true` vs `store`
+  branch. `_OPTION_REGISTRY` is now `dict[str, CliOption]`.
+- **`prg.classes.grid_analysis`** (item **L7**) — `get_pmm_models` and
+  `get_parameter` now use `Sequence[tuple[int, _T]]` (with a
+  `TypeVar`) instead of `list[tuple]`, so callers can pass any
+  iterable of tuples.
+- **`prg.classes.param_pmm.ParamPMMGenerator.__init__`** (item **L2**)
+  — `param` is now `tuple[float, ...] | None = None`; the sentinel
+  comparison ``param != (None, None, None, None, None)`` is replaced
+  with ``param is not None``.
+- **`prg.gui.main_window`** (item **L6**) — `get_tuple` returns the
+  five spin-box values via explicit unpacking, no `# type: ignore`
+  needed.
+- **`prg.run_theoretical_error`** (item **L4**) — the `lzma/`
+  output directory is now resolved against
+  `session.output.repobase` instead of CWD, matching every other
+  `run_*.py` script. The test that was already chdir-ing into
+  `tmp_path` keeps passing without change.
+
+### Removed
+
+- **`PMMPredictor1D.run(verbose=...)`** keyword (item **L3**) — the
+  parameter was unused (the only branch was `if verbose == 2`, which
+  has been replaced with a logger-level guard
+  ``if _LOGGER.isEnabledFor(logging.DEBUG)``). Two callers in
+  `pmm_theoretical.run_one_experiment` updated.
+
+### Coverage
+
+- ``prg/utils/cli.py``: 54% → **100%**
+- ``prg/utils/log.py``: 42% → **100%**
+- ``prg/run_grid_analysis.py``: 0% → **52%** (the remaining 48% is
+  the argparse/`main()` boilerplate, which `test_cli.py` exercises
+  end-to-end via subprocess)
+- **Total: 86% → 88%**, with 141 unit tests (was 126) + 33 nbval
+  notebook cells.
+
+---
+
 ## [0.10.0] - 2026-05-07
 
 Closes audit item **M3** (mixed-case result-dict keys) and the
