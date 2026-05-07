@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.5.0"
+version = "0.6.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -57,6 +57,17 @@ dev = [
     "mypy>=1.10",
     "types-tqdm>=4.65",
 ]
+gui = [
+    "PyQt6>=6.6",
+]
+all = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-tqdm>=4.65",
+    "PyQt6>=6.6",
+]
 
 [project.scripts]
 pmmforecast-simulate = "prg.run_simulator:main"
@@ -64,6 +75,7 @@ pmmforecast-filter   = "prg.run_filter:main"
 pmmforecast-predict  = "prg.run_predictor:main"
 pmmforecast-therror  = "prg.run_theoretical_error:main"
 pmmforecast-grid     = "prg.run_grid_analysis:main"
+pmmforecast-gui      = "prg.gui.__main__:main"
 
 [project.urls]
 Homepage   = "https://github.com/sderrode/PMMforecast"
@@ -92,7 +104,7 @@ pretty = true
 # rather than complain about missing imports — we add explicit annotations
 # at our own callsites where types matter.
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*", "matplotlib", "matplotlib.*", "rich", "rich.*", "tomli", "tomli_w"]
+module = ["scipy", "scipy.*", "matplotlib", "matplotlib.*", "rich", "rich.*", "tomli", "tomli_w", "PyQt6", "PyQt6.*"]
 ignore_missing_imports = true
 
 # Tests stay annotated only at the public-API surface; mypy sees pytest

@@ -85,6 +85,14 @@ pmmforecast-therror  --n-samples 80 --start-predict-index 40 --plot
 pmmforecast-grid     --grid-samples 10 --n-samples 20 --start-predict-index 10
 ```
 
+For an interactive Qt GUI (sliders for $(a,b,c,d,e)$, embedded matplotlib panel,
+TOML round-trip):
+
+```bash
+pip install -e ".[gui]"
+pmmforecast-gui
+```
+
 ---
 
 ## Tutorials
@@ -107,6 +115,7 @@ pmmforecast-grid     --grid-samples 10 --n-samples 20 --start-predict-index 10
 | `pmmforecast-predict`     | `prg.run_predictor`             | Filter until `start_predict_index`, then forecast; save trajectories and per-step MSE. |
 | `pmmforecast-therror`     | `prg.run_theoretical_error`     | Closed-form MSE recursion (single model or grid scan); pickle the results. |
 | `pmmforecast-grid`        | `prg.run_grid_analysis`         | Inspect grid-scan output (degenerate determinants, asymptotes, etc.). |
+| `pmmforecast-gui`         | `prg.gui`                       | Interactive PyQt6 window — sliders for $(a,b,c,d,e)$, embedded matplotlib panel, TOML round-trip. Requires the `[gui]` extras. |
 
 The underlying classes live in `prg/classes/`:
 
@@ -291,6 +300,10 @@ on external scipy/matplotlib surfaces).
 │   │   ├── pmm_predictor.py
 │   │   ├── pmm_simulator.py
 │   │   └── pmm_theoretical.py
+│   ├── gui/
+│   │   ├── __init__.py
+│   │   ├── __main__.py
+│   │   └── main_window.py
 │   ├── tests/
 │   │   ├── __init__.py
 │   │   ├── conftest.py
@@ -298,6 +311,7 @@ on external scipy/matplotlib surfaces).
 │   │   ├── test_config.py
 │   │   ├── test_exceptions.py
 │   │   ├── test_grid_analysis.py
+│   │   ├── test_gui.py
 │   │   ├── test_param_pmm.py
 │   │   ├── test_pmm_filter.py
 │   │   ├── test_pmm_predictor.py

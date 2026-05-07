@@ -9,29 +9,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.6.0] - 2026-05-07
+
 ### Added
 
-- **`notebooks/tutorial_03_prediction_asymptote.ipynb`** — paper Section 6
-  walkthrough: build the $\Lambda$ matrix from the $\alpha_i$ coefficients,
+- **PyQt6 GUI** (`prg/gui/`, `pmmforecast-gui` entry point,
+  `python -m prg.gui`). Single-window MVP with five spin boxes for
+  $(a, b, c, d, e)$, run knobs (`n_samples`, `start_predict_index`,
+  `n_exp`), four buttons (Theoretical / Numerical / Load TOML / Save
+  TOML) and an embedded matplotlib canvas with three stacked axes
+  (X trajectory, mean filter+predict MSE, theoretical MSE overlay).
+  TOML round-trip wired to `prg.utils.SessionConfig`.
+- **`[gui]` optional dependency group** (`PyQt6 >= 6.6`) and an
+  **`[all]`** convenience group bundling `[dev] + [gui]`.
+- **`prg/tests/test_gui.py`** — seven smoke tests using the
+  off-screen Qt platform plugin: param-group round-trip, run-group
+  defaults from `SessionConfig`, plot-panel construction, main window
+  builds, theoretical-button click on a valid model, status update
+  on an invalid model. All skip cleanly when `[gui]` is not
+  installed.
+- **`notebooks/tutorial_03_prediction_asymptote.ipynb`** — paper
+  Section 6 walkthrough: build $\Lambda$ from the $\alpha_i$ coeffs,
   solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, verify the
-  Lyapunov residual is at machine precision, and confirm the deterministic
-  prediction-covariance recursion converges at rate $\rho(A)^{2k}$.
-- **`notebooks/tutorial_04_grid_scan.ipynb`** — runs a $3^5$ grid scan
-  in-memory, feeds the result dict to `GridAnalysis`, and demonstrates the
-  filters (`models_with_det_bbt_zero`, `…_det_a_zero`, `…_constant_filtering_mse`,
-  …) plus a scatter plot of the predict-MSE asymptote vs $\det BB^\top$ and
-  $\rho(A)$.
-- **`prg/tests/test_grid_analysis.py`** — 8 cases covering both the
-  in-memory path and `GridAnalysis.from_lzma` (round-trip through the
-  on-disk pickle).
+  Lyapunov residual is at machine precision, confirm convergence at
+  rate $\rho(A)^{2k}$.
+- **`notebooks/tutorial_04_grid_scan.ipynb`** — runs a $3^5$ grid
+  scan in-memory, feeds the result dict to `GridAnalysis`, demonstrates
+  the cohort filters and scatter-plots the predict-MSE asymptote vs
+  $\det BB^\top$ and $\rho(A)$.
+- **`prg/tests/test_grid_analysis.py`** — 8 cases for the in-memory
+  path and the `GridAnalysis.from_lzma` round-trip.
 
 ### Changed
 
-- **`GridAnalysis` constructor now takes a results `dict` directly.** The
-  on-disk path is exposed as the new classmethod
+- **`GridAnalysis` constructor now takes a results `dict` directly.**
+  The on-disk path is exposed as the new classmethod
   `GridAnalysis.from_lzma(root, grid_samples, n_samples, start_predict_index)`.
-  Notebooks can analyse a scan without the pickle/lzma round-trip; CLIs
-  call `from_lzma` (updated `prg.run_grid_analysis`). Adds `__len__`.
+  Notebooks can analyse a scan without the pickle/lzma round-trip; the
+  `prg.run_grid_analysis` CLI calls `from_lzma`. Adds `__len__`.
+- **CI `test` and `typecheck` jobs install `.[all]`** (was `.[dev]`)
+  so the GUI surface is exercised on every push. The `test` job sets
+  `QT_QPA_PLATFORM=offscreen` and apt-installs the runtime Qt libs
+  (`libegl1`, `libgl1`, `libxkbcommon0`, `libdbus-1-3`, `libfontconfig1`)
+  on the Ubuntu runners.
 
 ---
 
