@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.15.0"
+version = "0.16.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -59,6 +59,7 @@ dev = [
     "sympy>=1.12",
     "nbval>=0.10",
     "ipykernel>=6.0",
+    "hypothesis>=6.0",
 ]
 gui = [
     "PyQt6>=6.6",
@@ -72,6 +73,7 @@ all = [
     "sympy>=1.12",
     "nbval>=0.10",
     "ipykernel>=6.0",
+    "hypothesis>=6.0",
     "PyQt6>=6.6",
 ]
 

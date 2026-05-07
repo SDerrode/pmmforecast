@@ -11,6 +11,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.16.0] - 2026-05-07
+
+Closes Tier C.4 of the scientific-content audit: a Hypothesis-based
+property-test suite that draws random PMM tuples and verifies the
+algebraic invariants which must hold for every constructible model.
+
+### Added
+
+- **`prg/tests/test_property_invariants.py`** — 12 Hypothesis
+  property tests covering:
+  - Constructibility ⇒ ``BBᵀ`` and ``Γ`` PD (eigenvalues > -1e-12).
+  - ``B Bᵀ == BBᵀ`` to machine precision (Cholesky factorisation
+    invariant exercised by every simulator call).
+  - ``A Q₁ == Q₂`` (definition of ``A = Q₂ Q₁⁻¹``).
+  - HMM closure: ``ParamPMM(a, b, ab², ab, ab).is_hmm()`` and
+    its A matrix is rank-1.
+  - ``check_th_pmm_hmm`` consistency (the returned PMM matches the
+    input ; the returned HMM analogue satisfies ``is_hmm()``).
+  - ``var_filter_generator`` yields finite, non-negative values for
+    any constructible PMM.
+  - Y-only NLL is invariant under the sign flip
+    ``(b, d, e) → -(b, d, e)`` whenever both flipped and unflipped
+    tuples are constructible — the identifiability symmetry from
+    v0.14.0 (Tier B.3).
+  - ``b = ±1`` and ``c = ±1`` are unconditionally rejected by the
+    constructor.
+- **`hypothesis>=6.0`** added to ``[dev]`` and ``[all]`` extras.
+
+### Coverage
+
+- **189 unit tests** (was 177 in v0.15.0; +12 property tests) plus
+  the slow paper-reproduction test marked ``@pytest.mark.slow``.
+- 54 nbval cells unchanged.
+- mypy clean, ruff clean, **88%** coverage.
+
+### Backlog
+
+Closes Tier C.4. Open in Tier C: only **C.1** (multidimensional case
+— a separate ``prg.multidim`` module) remains. Phase-4 deferrals
+(PyPI publish, MkDocs) also remain.
+
+---
+
 ## [0.15.0] - 2026-05-07
 
 Closes Tier C.2, C.3, C.5 of the scientific-content audit: a public
