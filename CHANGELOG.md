@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   $d = e = ab$, $c = ab^2$, so the PMM picks up real lag-1 information that
   HMM has to discard (~8% MSE gain on the test seed). Documents the recipe
   for any standardised mean-0 / unit-variance series.
+- **`notebooks/tutorial_06_algebraic_boundaries.ipynb`** — explores where
+  the PMM-valid region ends. Numerical $b$-sweep shows the boundary where
+  $BB^\top$ becomes singular and the v0.4.0 `ParamPMM` constructor starts
+  raising `ParamPMMError`. The symbolic part uses sympy to factor
+  $\det \Lambda$ into three clean linear conditions on $(a, b, c, d, e)$:
+  $\det A = 1$ (volume-preserving) and the symmetric quadrics
+  $(1 \pm a)(1 \pm c) = (b \pm d)(b \pm e)$. Replaces the legacy Annexe 2
+  / Section 5 sympy scripts under `archive/legacy_scripts/`.
+- **`sympy>=1.12`** added to the `[dev]` and `[all]` extras (used by the
+  symbolic part of tutorial 06; not imported anywhere in the package
+  source).
 
 ### Fixed
 

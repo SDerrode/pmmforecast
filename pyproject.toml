@@ -56,6 +56,7 @@ dev = [
     "ruff>=0.5",
     "mypy>=1.10",
     "types-tqdm>=4.65",
+    "sympy>=1.12",
 ]
 gui = [
     "PyQt6>=6.6",
@@ -66,6 +67,7 @@ all = [
     "ruff>=0.5",
     "mypy>=1.10",
     "types-tqdm>=4.65",
+    "sympy>=1.12",
     "PyQt6>=6.6",
 ]
 
@@ -104,7 +106,7 @@ pretty = true
 # rather than complain about missing imports — we add explicit annotations
 # at our own callsites where types matter.
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*", "matplotlib", "matplotlib.*", "rich", "rich.*", "tomli", "tomli_w", "PyQt6", "PyQt6.*"]
+module = ["scipy", "scipy.*", "matplotlib", "matplotlib.*", "rich", "rich.*", "tomli", "tomli_w", "PyQt6", "PyQt6.*", "sympy", "sympy.*"]
 ignore_missing_imports = true
 
 # Tests stay annotated only at the public-API surface; mypy sees pytest
