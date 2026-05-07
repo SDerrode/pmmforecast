@@ -3,6 +3,9 @@
 We invoke each entry point through ``python -m prg.run_*`` rather than the
 console-script names (``pmmforecast-*``) so the tests do not depend on the
 test runner having the venv ``Scripts`` / ``bin`` directory on ``$PATH``.
+
+The new logging stack (``rich.logging.RichHandler``) writes to ``stderr`` by
+default, so the assertions check the union of ``stdout`` and ``stderr``.
 """
 
 from __future__ import annotations
@@ -43,7 +46,8 @@ def test_filter_runs_on_tiny_input(tmp_path) -> None:
         capture_output=True, text=True, check=False, timeout=120,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "PMM filter MSE" in proc.stdout
+    combined = proc.stdout + proc.stderr
+    assert "PMM filter MSE" in combined
 
 
 def test_simulator_runs_on_tiny_input() -> None:
@@ -56,4 +60,24 @@ def test_simulator_runs_on_tiny_input() -> None:
         capture_output=True, text=True, check=False, timeout=60,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "mean E[X]" in proc.stdout
+    combined = proc.stdout + proc.stderr
+    assert "mean E[X]" in combined
+
+
+def test_filter_accepts_config_file(tmp_path) -> None:
+    """``prg.run_filter`` accepts a TOML session config and runs from it."""
+    config = tmp_path / "session.toml"
+    config.write_text(
+        "[simulation]\nn_samples = 5\nn_exp = 2\n"
+        "[output]\nrepobase = " + repr(str(tmp_path)) + "\n"
+    )
+    proc = subprocess.run(
+        [
+            sys.executable, "-m", "prg.run_filter",
+            "--config", str(config),
+        ],
+        capture_output=True, text=True, check=False, timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr
+    combined = proc.stdout + proc.stderr
+    assert "PMM filter MSE" in combined

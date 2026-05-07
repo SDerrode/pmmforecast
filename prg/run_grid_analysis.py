@@ -10,6 +10,9 @@ from __future__ import annotations
 import argparse
 
 from prg.classes.grid_analysis import GridAnalysis
+from prg.utils.log import get_logger, setup_logging
+
+_LOGGER = get_logger(__name__)
 
 
 def main() -> None:
@@ -18,22 +21,31 @@ def main() -> None:
     parser.add_argument("--grid-samples", type=int, default=10)
     parser.add_argument("--n-samples", type=int, default=20)
     parser.add_argument("--start-predict-index", type=int, default=10)
+    parser.add_argument(
+        "--verbose", type=int, choices=range(0, 3), default=1,
+        help="verbose level (0–2)",
+    )
+    parser.add_argument("--log-file", default=None)
     args = parser.parse_args()
+
+    setup_logging(args.verbose, log_file=args.log_file)
 
     grid = GridAnalysis(args.root, args.grid_samples, args.n_samples, args.start_predict_index)
 
-    print("\n######### Models with det(BBt) = 0")
+    _LOGGER.info("########### Models with det(BBt) = 0 ###########")
     keys = grid.models_with_det_bbt_zero()
-    print("det_BBt_PMM:", grid.get_parameter(keys, "det_BBt_PMM"))
+    _LOGGER.info("det_BBt_PMM values: %s", grid.get_parameter(keys, "det_BBt_PMM"))
     pmm_models = grid.get_pmm_models(keys)
-    print("PMM models:", pmm_models)
-    print("count:", len(pmm_models))
+    _LOGGER.info("count: %d", len(pmm_models))
+    for m in pmm_models:
+        _LOGGER.info("  %s", m)
 
-    print("\n######### Models with det(A) = 0")
+    _LOGGER.info("########### Models with det(A) = 0 ###########")
     keys = grid.models_with_det_a_zero()
     pmm_models = grid.get_pmm_models(keys)
-    print("PMM models:", pmm_models)
-    print("count:", len(pmm_models))
+    _LOGGER.info("count: %d", len(pmm_models))
+    for m in pmm_models:
+        _LOGGER.info("  %s", m)
 
 
 if __name__ == "__main__":

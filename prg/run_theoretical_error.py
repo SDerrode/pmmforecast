@@ -16,9 +16,13 @@ from tqdm import tqdm
 from prg.classes.param_pmm import check_th_pmm_hmm
 from prg.classes.pmm_predictor import check_num_pmm_hmm
 from prg.classes.pmm_theoretical import run_one_experiment
+from prg.utils.config import SessionConfig, load_session, merge_cli_overrides
 from prg.utils.io import set_dir
+from prg.utils.log import get_logger, setup_logging
 from prg.utils.parser import add_args_to_parser
 from prg.utils.plot import PlotManager
+
+_LOGGER = get_logger(__name__)
 
 
 def main() -> None:
@@ -30,34 +34,56 @@ def main() -> None:
             "grid_samples", "predict_threshold", "with_2sigma",
         ],
     )
+    parser.add_argument("--config", default=None, help="path to a TOML session config")
+    parser.add_argument("--log-file", default=None, help="optional log file")
     args = parser.parse_args()
 
-    repobase = args.repobase
-    n_samples = args.n_samples
-    grid_samples = args.grid_samples
-    plot = args.plot
-    with_2sigma = args.with_2sigma
-    start_predict_index = args.start_predict_index
-    predict_threshold = args.predict_threshold
+    setup_logging(args.verbose, log_file=args.log_file)
+
+    session = load_session(args.config) if args.config else SessionConfig()
+    merge_cli_overrides(
+        session,
+        **{
+            "simulation.n_samples": args.n_samples,
+            "predictor.start_predict_index": args.start_predict_index,
+            "theoretical.grid_samples": args.grid_samples,
+            "theoretical.predict_threshold": args.predict_threshold,
+            "output.repobase": args.repobase,
+            "output.plot": args.plot,
+            "output.with_2sigma": args.with_2sigma,
+        },
+    )
+
+    n_samples = session.simulation.n_samples
+    grid_samples = session.theoretical.grid_samples
+    plot = session.output.plot
+    with_2sigma = session.output.with_2sigma
+    start_predict_index = session.predictor.start_predict_index
+    predict_threshold = session.theoretical.predict_threshold
 
     if grid_samples != 0:
         plot = False
     if n_samples < 1:
-        print("--n-samples must be >= 1; aborting.")
+        _LOGGER.error("--n-samples must be >= 1; aborting.")
         raise SystemExit(1)
     if n_samples == 1:
         plot = False
     if start_predict_index < 0:
-        print("--start-predict-index must be >= 0; aborting.")
+        _LOGGER.error("--start-predict-index must be >= 0; aborting.")
         raise SystemExit(1)
 
-    data_dir = os.path.normpath(repobase)
+    data_dir = os.path.normpath(session.output.repobase)
 
     if grid_samples == 0:
-        candidates = [(0.5, 0.8, 0.7000000000000001, 0.7000000000000001, 0.5)]
+        candidates = [session.model.as_tuple()]
     else:
         grid = np.linspace(0.0, 1.0, num=grid_samples + 1, dtype=float)[:-1]
         candidates = list(product(grid, repeat=5))
+    _LOGGER.info(
+        "theoretical run: n_samples=%d, start_predict_index=%d, "
+        "grid_samples=%d, candidates=%d",
+        n_samples, start_predict_index, grid_samples, len(candidates),
+    )
 
     accepted = []
     param_str = ""
@@ -65,7 +91,7 @@ def main() -> None:
         for tup in candidates:
             pmm, hmm = check_th_pmm_hmm(*tup)
             if pmm is None:
-                print("Invalid parameter tuple:", tup)
+                _LOGGER.error("invalid parameter tuple: %s", tup)
                 raise SystemExit(1)
             if check_num_pmm_hmm(pmm, hmm):
                 accepted.append((pmm, hmm))
@@ -79,11 +105,12 @@ def main() -> None:
                 try:
                     pmm, hmm = fut.result()
                 except Exception as exc:
-                    print(f"{tup} raised: {exc}")
+                    _LOGGER.warning("tuple %s raised: %s", tup, exc)
                 else:
                     if pmm is not None and check_num_pmm_hmm(pmm, hmm):
                         accepted.append((pmm, hmm))
                 pbar.update(1)
+    _LOGGER.info("accepted %d / %d candidates", len(accepted), len(candidates))
 
     plot_dir = set_dir(data_dir, "Plot")
     plotter = PlotManager(
@@ -105,7 +132,9 @@ def main() -> None:
                 try:
                     results[exp_id] = fut.result()
                 except Exception as exc:
-                    print(f"Tuple {params[0].get_abcde_str_full()} raised: {exc}")
+                    _LOGGER.warning(
+                        "tuple %s raised: %s", params[0].get_abcde_str_full(), exc,
+                    )
                 pbar.update(1)
     else:
         for exp_id, params in enumerate(accepted):
@@ -121,6 +150,7 @@ def main() -> None:
     )
     with lzma.open(filename, "wb") as handle:
         pickle.dump(results, handle)
+    _LOGGER.info("wrote %s", filename)
 
 
 if __name__ == "__main__":

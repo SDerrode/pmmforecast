@@ -4,6 +4,9 @@ scipy>=1.10
 matplotlib>=3.7
 pandas>=2.0
 tqdm>=4.65
+rich>=13.0
+tomli-w>=1.0
+tomli>=2.0; python_version < '3.11'
 
 # Development / testing (optional)
 pytest>=7.0

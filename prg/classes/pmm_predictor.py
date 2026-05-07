@@ -11,18 +11,38 @@ import numpy as np
 
 from prg.classes.param_pmm import ParamPMM
 from prg.classes.pmm_filter import PMMFilter1D
+from prg.utils.exceptions import NumericError, ParamPMMError
+from prg.utils.log import get_logger
 from prg.utils.plot import PlotManager
+
+_LOGGER = get_logger(__name__)
 
 
 def check_num_pmm_hmm(
     pmm_params: ParamPMM, hmm_params: ParamPMM, n_samples: int = 5, start_predict_index: int = 2,
 ) -> bool:
-    """Numerical sanity-check: make sure the model can be filtered+predicted."""
+    """Numerical sanity-check: make sure the model can be filtered+predicted.
+
+    Returns ``True`` when one short experiment runs to completion. Returns
+    ``False`` and logs a ``WARNING`` if a :class:`NumericError`,
+    :class:`ParamPMMError`, or any other ``Exception`` interrupts the run.
+    Used by the grid scan to skip degenerate tuples without aborting the
+    whole sweep.
+    """
     try:
         run_one_experiment(pmm_params, hmm_params, n_samples=n_samples,
                            start_predict_index=start_predict_index)
-    except Exception:
-        print(f"Model {pmm_params.get_abcde_str_full()} raised an exception (numeric)")
+    except (NumericError, ParamPMMError) as exc:
+        _LOGGER.warning(
+            "model %s rejected by numerical pre-check: %s",
+            pmm_params.get_abcde_str_full(), exc,
+        )
+        return False
+    except Exception as exc:
+        _LOGGER.warning(
+            "model %s raised unexpectedly during numerical pre-check: %s",
+            pmm_params.get_abcde_str_full(), exc,
+        )
         return False
     return True
 
@@ -52,12 +72,19 @@ class PMMPredictor1D:
         self._filter.set_seed(seed)
 
     def var_predict_generator(self, n: int, s_start: np.ndarray) -> Iterator[np.ndarray]:
-        """Yield n successive prediction covariance matrices."""
+        """Yield n successive prediction covariance matrices.
+
+        Raises :class:`NumericError` if any step produces a NaN/Inf.
+        """
         a_matrix = self.predict_params.get_a_matrix()
         bbt = self.predict_params.get_bbt()
         s_n = s_start
-        for _ in range(0, n):
+        for k in range(0, n):
             s_n = np.dot(a_matrix, np.dot(s_n, a_matrix.T)) + bbt
+            if not np.all(np.isfinite(s_n)):
+                raise NumericError(
+                    f"non-finite S_n at predict step {k}: {s_n.tolist()}"
+                )
             yield s_n
 
     def predict_generator(self) -> Iterator[tuple[float, float, float, float, float, float]]:
@@ -89,6 +116,11 @@ class PMMPredictor1D:
             for _i in range(self.start_predict_index + 2, self.n_samples):
                 a_k = next(power_a_gen)
                 e_predict = a_k[0, 0] * e_filter_at_split + a_k[0, 1] * y_at_split
+                if not np.isfinite(e_predict):
+                    raise NumericError(
+                        f"non-finite predicted E[X_{{n+k}}|Y_1^n] at step {_i}: "
+                        f"{e_predict!r}"
+                    )
                 s_n = next(var_predict_gen)
                 x_n, y_n, _, _, _ = next(filter_gen)
                 yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1]
@@ -106,13 +138,13 @@ class PMMPredictor1D:
             ).mean()
 
         if verbose == 2:
-            print("tab=", tab)
-            print("tab shape=", np.shape(tab))
+            _LOGGER.debug("tab=\n%s", tab)
+            _LOGGER.debug("tab shape=%s", np.shape(tab))
             mse_filter = np.square(
                 tab[0 : min(self.start_predict_index + 1, self.n_samples), 2]
                 - tab[0 : min(self.start_predict_index + 1, self.n_samples), 0]
             ).mean()
-            print("mse_filter=", mse_filter)
+            _LOGGER.debug("mse_filter=%g", mse_filter)
 
         if plotter is not None:
             sim_tag = "HMM" if self.simul_params.is_hmm() else "PMM"
@@ -140,15 +172,26 @@ def run_one_experiment(
     exp_id: int = -1,
     plotter: PlotManager | None = None,
 ):
-    """Run filter+forecast for the same trajectory under PMM and HMM assumptions."""
+    """Run filter+forecast for the same trajectory under PMM and HMM assumptions.
+
+    Logs the seed and final prediction MSE for each pass at ``DEBUG`` level.
+    """
     hmm_predictor = PMMPredictor1D(pmm_params, hmm_params, hmm_params, n_samples, start_predict_index)
     seed = hmm_predictor.generate_new_seed()
+    _LOGGER.debug(
+        "predictor experiment exp_id=%d: seed=%d, n_samples=%d, start=%d",
+        exp_id, seed, n_samples, start_predict_index,
+    )
     hmm_mse_predict, hmm_mse_x, hmm_mse_y = hmm_predictor.run(exp_id, plotter, verbose=0)
 
     pmm_predictor = PMMPredictor1D(pmm_params, pmm_params, pmm_params, n_samples, start_predict_index)
     pmm_predictor.set_seed(seed)
     pmm_mse_predict, pmm_mse_x, pmm_mse_y = pmm_predictor.run(exp_id, plotter, verbose=0)
 
+    _LOGGER.debug(
+        "exp_id=%d final MSE  PMM=%.6f  HMM=%.6f",
+        exp_id, pmm_mse_predict, hmm_mse_predict,
+    )
     return (
         pmm_mse_predict, pmm_mse_x, pmm_mse_y,
         hmm_mse_predict, hmm_mse_x, hmm_mse_y,

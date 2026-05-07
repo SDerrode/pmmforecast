@@ -9,15 +9,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] - 2026-05-06
+
+Robustness pass: centralised logging, custom exception hierarchy, TOML
+session configs, and numerical hardening of every recursion.
+
 ### Added
 
-- **`notebooks/tutorial_02_filter_asymptote.ipynb`** — paper Section 5.1
-  walkthrough: extract $(O, P, Q)$ from a PMM, solve the quadratic for
-  $\ell_1, \ell_2$, and compare with the deterministic recursion and a
-  Monte-Carlo estimator for both PMM and HMM.
-- **GitHub remote** at <https://github.com/SDerrode/pmmforecast> (initial push
-  on 2026-05-06; default branch `main`). CI workflow now exercised on every
-  push.
+- **`prg.utils.exceptions`** — `PMMError` base class with four typed
+  subclasses (`ParamPMMError`, `NumericError`, `ConvergenceError`,
+  `ConfigError`). Inherit from canonical builtins (`ValueError`,
+  `FloatingPointError`, `RuntimeError`) so existing handlers keep working.
+- **`prg.utils.log`** — `setup_logging(verbose, log_file)` and
+  `get_logger(name)`. The package logger ships with a `NullHandler` at
+  import time so library users see nothing until a CLI opts in. Verbose
+  mapping: `0=WARNING`, `1=INFO`, `2=DEBUG`. `RichHandler` is used for
+  the console; an optional file handler is added when `--log-file` is
+  given.
+- **`prg.utils.config`** — TOML *session* configs. Five typed dataclasses
+  (`ModelConfig`, `SimulationConfig`, `PredictorConfig`,
+  `TheoreticalConfig`, `OutputConfig`) make up `SessionConfig`. Helpers
+  `load_session`, `save_session`, `merge_cli_overrides`. Sections and keys
+  are validated against the dataclass field set; unknown ones raise
+  `ConfigError`. Reads via `tomllib` (with `tomli` backport on
+  Python 3.10) and writes via `tomli-w`.
+- **`--config session.toml`** flag on every CLI; argparse flags still
+  override the file values. `--log-file` plumbs the optional file handler.
+- **`prg/tests/test_exceptions.py`** + **`prg/tests/test_config.py`** —
+  hierarchy round-trip tests, TOML save/load, error coverage on missing
+  files / unknown sections / unknown keys / malformed TOML / bad override
+  paths.
+
+### Changed
+
+- **`ParamPMM` is now strict.** The constructor raises `ParamPMMError`
+  with an informative message when the tuple is degenerate (`b == ±1`,
+  `c == ±1`, non-PD `Gamma` / `BBt`, singular `Q_1`, `sqrtm` residual >
+  EPS). `is_valid()` is kept for backwards compatibility but always
+  returns `True` on a successfully constructed instance.
+- **`check_th_pmm_hmm`** and **`check_num_pmm_hmm`** now `try/except`
+  + log at `WARNING` instead of letting exceptions bubble up — the grid
+  scan stays unaffected.
+- **All `print` calls in package code routed through the logger.** CLIs
+  emit `INFO` for progress and `WARNING` for skipped tuples; per-step
+  diagnostics live at `DEBUG` (visible with `--verbose 2`).
+- **`prg.utils` `__init__`** re-exports the new symbols so
+  ``from prg.utils import setup_logging, ParamPMMError, …`` works.
+
+### Fixed (numerical hardening)
+
+- **NaN/Inf checks** in `PMMSimulator1D.simulate_generator`,
+  `PMMFilter1D.var_filter_generator` / `filter_generator`, and
+  `PMMPredictor1D.var_predict_generator` / `predict_generator` —
+  any non-finite value raises `NumericError` with the offending step
+  index (instead of silently propagating).
+- **lstsq/pinv fallback** in `ParamPMM._set_a_bbt`: when
+  `scipy.linalg.inv(Q_1)` raises a `LinAlgError` or `LinAlgWarning`,
+  we fall back to `pinv` and log at `WARNING` rather than rejecting the
+  model outright.
+- **Degeneracy warnings** at construction time:
+  `det(BBt) < 1e-12`, `cond(A) > 1e8` (skipped for HMMs since their `A`
+  is rank-1 by construction), `|eig(A)|_max > 0.99` (slow mixing).
+- **Convergence checks** in `PMMFilter1D.run`: filter variance
+  monotonicity past the warm-up region, and overshoot of the marginal
+  variance `1.0`. Both log a `WARNING` (no exception); the underlying
+  recursion keeps running so a single ill-conditioned point does not
+  abort a Monte-Carlo sweep.
+- **Seed and final-MSE logging** at `DEBUG` in
+  `pmm_filter.run_one_experiment` and `pmm_predictor.run_one_experiment`,
+  so a `--verbose 2` log captures everything needed to replay a run.
 
 ---
 

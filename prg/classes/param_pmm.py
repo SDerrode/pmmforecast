@@ -10,6 +10,11 @@ matrix of (X_1, Y_1, X_2, Y_2)^T is
 
 The Hidden Markov Model (HMM) corresponds to the special case
     c = a*b**2,  d = a*b,  e = a*b.
+
+Construction is *strict*: a degenerate or non-positive-definite tuple raises
+:class:`~prg.utils.exceptions.ParamPMMError`. Use
+:func:`check_th_pmm_hmm` (or wrap a constructor call in ``try/except``) when
+sweeping parameters and you need to *skip* invalid points instead of aborting.
 """
 
 from __future__ import annotations
@@ -24,9 +29,19 @@ import numpy as np
 import scipy as sp
 from scipy import linalg as LA
 
+from prg.utils.exceptions import ParamPMMError
+from prg.utils.log import get_logger
 from prg.utils.parser import EPS
 
 _PP = pprint.PrettyPrinter(width=100)
+_LOGGER = get_logger(__name__)
+
+# Degeneracy warning thresholds. Models passing construction but tripping any
+# of these limits stay usable; they are flagged at WARNING level so the user
+# can spot ill-conditioned cases in long Monte-Carlo sweeps.
+_DET_BBT_WARN_BELOW = 1e-12
+_COND_A_WARN_ABOVE = 1e8
+_SPECTRAL_RADIUS_WARN_ABOVE = 0.99
 
 
 def check_cov_matrix(matrix: np.ndarray) -> bool:
@@ -43,14 +58,22 @@ def check_th_pmm_hmm(
     """Return ``(param_pmm, param_hmm)`` if both models are theoretically valid.
 
     The HMM is built from the same ``(a, b)`` with the constraint
-    ``c = a*b**2``, ``d = a*b``, ``e = a*b``. Returns ``(None, None)`` if either
-    model has an invalid covariance matrix.
+    ``c = a*b**2``, ``d = a*b``, ``e = a*b``. Returns ``(None, None)`` and logs
+    a ``WARNING`` if either model fails to construct (e.g. ``b == ±1``,
+    non-PD covariance). Use this in grid scans where the natural mode is to
+    skip bad tuples; use the constructor directly when an exception is the
+    appropriate response.
     """
-    param_pmm = ParamPMM(a, b, c, d, e)
-    param_hmm = ParamPMM(a, b, a * b * b, a * b, a * b)
-    if param_pmm.is_valid() and param_hmm.is_valid():
-        return param_pmm, param_hmm
-    return None, None
+    try:
+        param_pmm = ParamPMM(a, b, c, d, e)
+        param_hmm = ParamPMM(a, b, a * b * b, a * b, a * b)
+    except ParamPMMError as exc:
+        _LOGGER.warning(
+            "skipping invalid tuple (a=%g, b=%g, c=%g, d=%g, e=%g): %s",
+            a, b, c, d, e, exc,
+        )
+        return None, None
+    return param_pmm, param_hmm
 
 
 class ParamPMM:
@@ -59,7 +82,8 @@ class ParamPMM:
     Parameters ``(a, b, c, d, e)`` are independent covariances; see the module
     docstring for the matrix layout. The full set of derived quantities
     (transition matrix ``A``, noise covariance ``BBt``, ``B`` factor, initial
-    law) is computed lazily at construction time.
+    law) is computed at construction time. **A degenerate or non-PD tuple
+    raises** :class:`~prg.utils.exceptions.ParamPMMError`.
     """
 
     def __init__(self, a: float, b: float, c: float, d: float, e: float) -> None:
@@ -69,23 +93,24 @@ class ParamPMM:
         self._d = d
         self._e = e
 
-        self._valid = True
-
         # b = ±1 makes Q_2^{-1} (which divides by 1 - b^2) undefined.
         if self._b == 1.0 or self._b == -1.0:
-            self._valid = False
-            return
+            raise ParamPMMError(
+                f"b must not equal ±1 (got b={self._b}); "
+                "the recursion divides by 1 - b**2."
+            )
         # c = ±1 leads to alpha_3 = beta_3 = 0 and the MSE recursion degenerates.
         if self._c == 1.0 or self._c == -1.0:
-            self._valid = False
-            return
+            raise ParamPMMError(
+                f"c must not equal ±1 (got c={self._c}); "
+                "would force alpha_3 = beta_3 = 0."
+            )
 
         self._set_gamma()
-        if not self._valid:
-            return
         self._set_initial_law()
         self._set_noise_uv()
         self._set_a_bbt()
+        self._warn_on_degeneracy()
 
     # ------------------------------------------------------------------ getters
 
@@ -128,7 +153,14 @@ class ParamPMM:
     # ------------------------------------------------------------------ predicates
 
     def is_valid(self) -> bool:
-        return self._valid
+        """Always ``True`` for a constructed instance.
+
+        Kept for backwards compatibility with callers that still ask before
+        using the model. Since v0.4.0 the constructor raises
+        :class:`~prg.utils.exceptions.ParamPMMError` on invalid tuples, so a
+        successful ``ParamPMM(...)`` already guarantees validity.
+        """
+        return True
 
     def is_hmm(self) -> bool:
         return (
@@ -179,7 +211,11 @@ class ParamPMM:
                 [self._d, self._c, self._b, 1.0],
             ]
         )
-        self._valid = check_cov_matrix(self._gamma)
+        if not check_cov_matrix(self._gamma):
+            raise ParamPMMError(
+                f"Gamma is not positive-definite for the tuple "
+                f"(a={self._a}, b={self._b}, c={self._c}, d={self._d}, e={self._e})."
+            )
         self._q1 = self._gamma[0:2, 0:2]
         self._q2 = self._gamma[2:4, 0:2]
 
@@ -192,27 +228,36 @@ class ParamPMM:
         self._gamma_noise = np.array([[1.0, 0.0], [0.0, 1.0]])
 
     def _set_a_bbt(self) -> None:
-        if not self._valid:
-            return
-
         # Transition matrix A = Q_2 * Q_1^{-1}.
-        # Catch only numerical warnings (RuntimeWarning / LinAlgWarning); leave
-        # DeprecationWarning untouched so library upgrades do not invalidate
-        # otherwise valid models.
+        # Escalate only numerical warnings (RuntimeWarning / LinAlgWarning).
+        # On a singular Q_1 we fall back to a least-squares solve via pinv,
+        # log a WARNING, and continue.
         try:
             with warnings.catch_warnings():
                 warnings.filterwarnings("error", category=RuntimeWarning)
                 warnings.filterwarnings("error", category=sp.linalg.LinAlgWarning)
-                self._a_matrix = self._q2.dot(sp.linalg.inv(self._q1, check_finite=True))
-        except (LA.LinAlgError, RuntimeWarning, sp.linalg.LinAlgWarning):
-            self._valid = False
-            return
+                inv_q1 = sp.linalg.inv(self._q1, check_finite=True)
+            self._a_matrix = self._q2.dot(inv_q1)
+        except (LA.LinAlgError, RuntimeWarning, sp.linalg.LinAlgWarning) as exc:
+            _LOGGER.warning(
+                "scipy.linalg.inv(Q_1) failed (%s); falling back to pinv.", exc,
+            )
+            try:
+                inv_q1 = sp.linalg.pinv(self._q1)
+                self._a_matrix = self._q2.dot(inv_q1)
+            except LA.LinAlgError as exc2:
+                raise ParamPMMError(
+                    f"Q_1 is too ill-conditioned for both inv and pinv: {exc2}"
+                ) from exc2
 
         # Noise covariance BBt = Q_1 - A Q_2^T.
         self._bbt = self._q1 - self._a_matrix.dot(np.transpose(self._q2))
-        self._valid = check_cov_matrix(self._bbt)
-        if not self._valid:
-            return
+        if not check_cov_matrix(self._bbt):
+            raise ParamPMMError(
+                "BBt is not positive-definite for "
+                f"(a={self._a}, b={self._b}, c={self._c}, d={self._d}, e={self._e}); "
+                f"BBt={self._bbt.tolist()}"
+            )
 
         # Square-root factor B such that B B^T = BBt.
         try:
@@ -220,18 +265,52 @@ class ParamPMM:
                 warnings.filterwarnings("error", category=RuntimeWarning)
                 warnings.filterwarnings("error", category=sp.linalg.LinAlgWarning)
                 result = sp.linalg.sqrtm(self._bbt, disp=False)
-            # SciPy returns (B, err) when ``disp=False``; on newer versions it
-            # may return just ``B``. Handle both shapes.
+            # SciPy returns (B, err) when ``disp=False``; newer versions may
+            # return just ``B``. Handle both shapes.
             if isinstance(result, tuple):
                 self._b_matrix, err = result
                 if err > EPS:
-                    self._valid = False
-                    return
+                    raise ParamPMMError(
+                        f"sqrtm(BBt) residual error {err} exceeds tolerance {EPS}."
+                    )
             else:
                 self._b_matrix = result
-        except (RuntimeWarning, sp.linalg.LinAlgWarning):
-            self._valid = False
-            return
+        except (RuntimeWarning, sp.linalg.LinAlgWarning) as exc:
+            raise ParamPMMError(f"sqrtm(BBt) failed: {exc}") from exc
+
+    def _warn_on_degeneracy(self) -> None:
+        """Log WARNINGs when the model is borderline numerically usable.
+
+        Models that pass construction but trigger any of these checks are
+        still returned to the caller (the recursions might still converge,
+        depending on the exact use); the caller is just notified that the
+        model is in a danger zone.
+        """
+        det_bbt = float(np.linalg.det(self._bbt))
+        if abs(det_bbt) < _DET_BBT_WARN_BELOW:
+            _LOGGER.warning(
+                "BBt nearly singular (det=%.3e) for tuple (%g, %g, %g, %g, %g)",
+                det_bbt, self._a, self._b, self._c, self._d, self._e,
+            )
+
+        # cond(A) on an HMM is mathematically infinite: the constraint
+        # c = a*b^2, d = e = a*b makes A rank-1 by construction. Skip the
+        # warning in that case to avoid spamming every HMM run.
+        if not self.is_hmm():
+            cond_a = float(np.linalg.cond(self._a_matrix))
+            if cond_a > _COND_A_WARN_ABOVE:
+                _LOGGER.warning(
+                    "A is ill-conditioned (cond=%.3e) for tuple (%g, %g, %g, %g, %g)",
+                    cond_a, self._a, self._b, self._c, self._d, self._e,
+                )
+
+        spectral_radius = float(np.max(np.abs(np.linalg.eigvals(self._a_matrix))))
+        if spectral_radius > _SPECTRAL_RADIUS_WARN_ABOVE:
+            _LOGGER.warning(
+                "|eig(A)|_max=%.4f close to 1 → slow mixing for tuple "
+                "(%g, %g, %g, %g, %g)",
+                spectral_radius, self._a, self._b, self._c, self._d, self._e,
+            )
 
 
 class ParamPMMGenerator:

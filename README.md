@@ -23,6 +23,8 @@ them against the corresponding Hidden Markov Model (HMM) baseline.
 - [Tutorials](#tutorials)
 - [Programs](#programs)
 - [Reproducing the Paper](#reproducing-the-paper)
+- [Configuration](#configuration)
+- [Logging](#logging)
 - [Tests](#tests)
 - [Folders Structure](#folders-structure)
 - [Citation](#citation)
@@ -114,6 +116,84 @@ The underlying classes live in `prg/classes/`:
 - `GridAnalysis` — post-hoc inspection of the saved LZMA-pickled grid scans.
 
 Plotting utilities are in `prg/utils/plot.py` (`PlotManager`).
+
+---
+
+## Configuration
+
+Every CLI accepts a `--config session.toml` flag. The TOML file groups every
+parameter that defines a reproducible run, and any flag passed on the command
+line overrides the file. Sections may be omitted; their dataclass defaults
+apply.
+
+```toml
+[model]
+a = 0.5454545454545454
+b = 0.2727272727272727
+c = 0.09090909090909091
+d = 0.9090909090909092
+e = 0.9090909090909092
+
+[simulation]
+n_samples = 200
+n_exp = 1
+seed = 0xdeadbeef          # optional
+
+[predictor]
+start_predict_index = 80
+
+[theoretical]
+grid_samples = 0
+predict_threshold = 0.01
+
+[output]
+repobase = "./data"
+plot = false
+with_2sigma = false
+log_file = "logs/run.log"  # optional
+```
+
+Programmatic API:
+
+```python
+from prg.utils import SessionConfig, load_session, save_session
+
+session = load_session("session.toml")
+print(session.model.as_tuple())
+session.simulation.n_samples = 1000
+save_session(session, "session_modified.toml")
+```
+
+Validation is strict: unknown sections, unknown keys, malformed TOML, or bad
+override paths raise `prg.utils.ConfigError`.
+
+---
+
+## Logging
+
+The package exposes a `pmmforecast` logger with a child per module
+(`pmmforecast.classes.pmm_filter`, `pmmforecast.run_predictor`, …). Library
+use stays silent thanks to a `NullHandler` attached at import time; CLI use
+opts in via `setup_logging`.
+
+Verbose mapping:
+
+| `--verbose` | Level     | What you see                                                              |
+|-------------|-----------|---------------------------------------------------------------------------|
+| `0`         | `WARNING` | only invalid tuples, slow-mixing models, overshoot of the marginal variance |
+| `1` (def)   | `INFO`    | run summary (model + size + final MSEs) and the warnings above            |
+| `2`         | `DEBUG`   | + per-experiment seed and final MSE                                       |
+
+Add `--log-file logs/run.log` to also archive every record at `DEBUG` level.
+
+Programmatic:
+
+```python
+from prg.utils import setup_logging, get_logger
+setup_logging(verbose=2)
+log = get_logger(__name__)
+log.info("ready")
+```
 
 ---
 
@@ -209,6 +289,8 @@ CI on every push and PR runs ruff lint + pytest matrix on Python 3.10 / 3.11 /
 │   │   ├── __init__.py
 │   │   ├── conftest.py
 │   │   ├── test_cli.py
+│   │   ├── test_config.py
+│   │   ├── test_exceptions.py
 │   │   ├── test_param_pmm.py
 │   │   ├── test_pmm_filter.py
 │   │   ├── test_pmm_predictor.py
@@ -216,7 +298,10 @@ CI on every push and PR runs ruff lint + pytest matrix on Python 3.10 / 3.11 /
 │   │   └── test_pmm_theoretical.py
 │   ├── utils/
 │   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── exceptions.py
 │   │   ├── io.py
+│   │   ├── log.py
 │   │   ├── parser.py
 │   │   ├── plot.py
 │   │   └── plot_settings.py

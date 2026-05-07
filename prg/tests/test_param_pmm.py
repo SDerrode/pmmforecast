@@ -11,6 +11,7 @@ from prg.classes.param_pmm import (
     check_cov_matrix,
     check_th_pmm_hmm,
 )
+from prg.utils.exceptions import ParamPMMError
 
 
 class TestCheckCovMatrix:
@@ -26,14 +27,19 @@ class TestCheckCovMatrix:
 
 class TestParamPMMConstruction:
     @pytest.mark.parametrize("b", [1.0, -1.0])
-    def test_b_pm1_invalid(self, b: float) -> None:
-        p = ParamPMM(0.5, b, 0.1, 0.2, 0.2)
-        assert p.is_valid() is False
+    def test_b_pm1_raises(self, b: float) -> None:
+        with pytest.raises(ParamPMMError, match="b must not equal"):
+            ParamPMM(0.5, b, 0.1, 0.2, 0.2)
 
     @pytest.mark.parametrize("c", [1.0, -1.0])
-    def test_c_pm1_invalid(self, c: float) -> None:
-        p = ParamPMM(0.5, 0.3, c, 0.2, 0.2)
-        assert p.is_valid() is False
+    def test_c_pm1_raises(self, c: float) -> None:
+        with pytest.raises(ParamPMMError, match="c must not equal"):
+            ParamPMM(0.5, 0.3, c, 0.2, 0.2)
+
+    def test_non_pd_gamma_raises(self) -> None:
+        # All-1 quintet → Gamma is singular and far from PD.
+        with pytest.raises(ParamPMMError):
+            ParamPMM(0.99, 0.99, 0.99, 0.99, 0.5)
 
     def test_known_valid_tuple(self, pmm_params: ParamPMM) -> None:
         assert pmm_params.is_valid() is True
