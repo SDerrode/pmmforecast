@@ -1,4 +1,4 @@
-"""Tests for prg.classes.grid_analysis.
+"""Tests for prg.analysis.grid_analysis.
 
 The class can be instantiated either from a plain in-memory dict (cheap, used
 in notebooks) or from the LZMA-compressed pickle dropped on disk by
@@ -11,8 +11,8 @@ import lzma
 import pickle
 from pathlib import Path
 
-from prg.classes.grid_analysis import GridAnalysis
-from prg.classes.pmm_theoretical import FilterLimitQuadratic
+from prg.analysis.grid_analysis import GridAnalysis
+from prg.analysis.pmm_theoretical import FilterLimitQuadratic
 
 
 def _toy_results() -> dict[int, dict]:

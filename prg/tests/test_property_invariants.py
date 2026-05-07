@@ -33,10 +33,10 @@ import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
-from prg.classes.estimation import neg_log_likelihood_y_only
-from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
-from prg.classes.pmm_filter import PMMFilter1D
-from prg.classes.pmm_simulator import PMMSimulator1D
+from prg.inference.estimation import neg_log_likelihood_y_only
+from prg.inference.pmm_filter import PMMFilter1D
+from prg.models.param_pmm import ParamPMM, check_th_pmm_hmm
+from prg.models.pmm_simulator import PMMSimulator1D
 from prg.utils.exceptions import NumericError, ParamPMMError
 
 # A wider box than (-1, 1) would put many candidates literally on the

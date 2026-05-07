@@ -1,18 +1,18 @@
-"""Tests for prg.classes.estimation."""
+"""Tests for prg.inference.estimation."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from prg.classes.estimation import (
+from prg.inference.estimation import (
     empirical_moments,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
     estimate_pmm_mle_y_only,
     standardise,
 )
-from prg.classes.param_pmm import ParamPMM
+from prg.models.param_pmm import ParamPMM
 from prg.tests.conftest import simulate_xy as _simulate_xy
 from prg.utils.exceptions import ParamPMMError
 

@@ -2,13 +2,13 @@
 
 The package follows a *hybrid* error policy:
 
-* **Validators raise.** Constructing a :class:`~prg.classes.param_pmm.ParamPMM`
+* **Validators raise.** Constructing a :class:`~prg.models.param_pmm.ParamPMM`
   with a degenerate or non-positive-definite tuple raises
   :class:`ParamPMMError`. Loading a malformed TOML config raises
   :class:`ConfigError`.
 
 * **Computation logs and degrades.** Numerical helpers
-  (:func:`~prg.classes.param_pmm.check_th_pmm_hmm`, the grid scan, the
+  (:func:`~prg.models.param_pmm.check_th_pmm_hmm`, the grid scan, the
   Monte-Carlo loops in ``run_*.py``) catch the typed exception, log it at
   ``WARNING`` level via the package logger and continue with the next item.
 
@@ -25,7 +25,7 @@ class PMMError(Exception):
 class ParamPMMError(PMMError, ValueError):
     """The five-tuple ``(a, b, c, d, e)`` does not define a valid PMM.
 
-    Raised by :class:`~prg.classes.param_pmm.ParamPMM` when:
+    Raised by :class:`~prg.models.param_pmm.ParamPMM` when:
 
     * ``b == ±1`` (the recursion divides by ``1 - b**2``);
     * ``c == ±1`` (would force ``alpha_3 = beta_3 = 0``);

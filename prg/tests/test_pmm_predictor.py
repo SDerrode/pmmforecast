@@ -1,10 +1,10 @@
-"""Tests for prg.classes.pmm_predictor."""
+"""Tests for prg.inference.pmm_predictor."""
 
 from __future__ import annotations
 
 import numpy as np
 
-from prg.classes.pmm_predictor import PMMPredictor1D, check_num_pmm_hmm, run_one_experiment
+from prg.inference.pmm_predictor import PMMPredictor1D, check_num_pmm_hmm, run_one_experiment
 
 
 class TestPredictor:

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.17.0"
+version = "0.18.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -136,6 +136,21 @@ source = ["prg"]
 omit = [
     "prg/tests/*",
 ]
+# Aggregate per-process .coverage.* files so subprocess invocations from
+# ``test_cli.py`` (``python -m prg.run_*``) get measured. Combined via
+# ``coverage combine`` at end-of-run; pytest-cov calls this automatically.
+parallel = true
+# Catch coverage on processes that exit via SIGTERM (e.g. CI cancellation
+# or pytest timeout) so partial measurements are not silently lost.
+sigterm = true
+
+[tool.coverage.paths]
+# Map subprocess working directories back to the repo's ``prg/`` so combine
+# unifies the coverage data files. The list is "first-match wins".
+source = [
+    "prg/",
+    "*/prg/",
+]
 
 [tool.coverage.report]
 # Exclude pragmas, defensive-only branches, and TYPE_CHECKING blocks.
@@ -145,11 +160,11 @@ exclude_also = [
     "@abstractmethod",
 ]
 # Fail CI if total coverage drops below this floor — a regression-guard
-# for accidental code-path deletion or missing tests on new code.
-# 80 reflects the post-tests-excluded reality: the in-tree CLI argparse
-# entry points are covered through subprocess, so pytest-cov can't see
-# them; the 18-point gap mostly lives in those ``main()`` wrappers.
-fail_under = 80
+# for accidental code-path deletion or missing tests on new code. With
+# subprocess coverage enabled (parallel = true above), ``run_*.py``
+# main() paths are properly counted, lifting the realistic floor from
+# 80 to 83.
+fail_under = 83
 
 [tool.ruff]
 target-version = "py310"

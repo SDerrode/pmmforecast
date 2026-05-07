@@ -1,11 +1,11 @@
-"""Tests for prg.classes.pmm_filter."""
+"""Tests for prg.inference.pmm_filter."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from prg.classes.pmm_filter import PMMFilter1D, run_one_experiment
+from prg.inference.pmm_filter import PMMFilter1D, run_one_experiment
 from prg.utils.exceptions import NumericError
 
 

@@ -11,6 +11,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.18.0] - 2026-05-07
+
+Closes the **Tier C** items of the engineering audit:
+A1 (architecture split), P2 (parallel bootstrap), T3 (subprocess
+coverage). Backward-compatible: the legacy ``prg.classes`` namespace
+is preserved as a thin re-export layer.
+
+### Changed (architecture)
+
+- **`prg.classes` split into three focussed subpackages** (audit A1):
+  - **`prg.models`** — :class:`ParamPMM`, :class:`PMMSimulator1D`,
+    :class:`ReferenceModel`, the reference-models registry, and the
+    PD-validation helpers.
+  - **`prg.inference`** — :class:`PMMFilter1D`, :class:`PMMPredictor1D`,
+    the estimation API (:func:`estimate_pmm_*`, :func:`neg_log_likelihood_*`,
+    :func:`empirical_moments`, :func:`standardise`) and the LRT
+    (:class:`LRTResult`, :func:`likelihood_ratio_test_hmm_vs_pmm`,
+    :func:`bootstrap_lrt_p_value`).
+  - **`prg.analysis`** — :class:`TheoreticalMSE`,
+    :class:`FilterLimitQuadratic`, :class:`GridAnalysis`,
+    :func:`run_one_experiment`.
+  All 9 source files were ``git mv``-ed (history preserved). Internal
+  imports inside ``run_*.py``, the GUI, all tests and all 9 notebooks
+  updated to the new paths in a single sweep.
+- **Backward-compat layer** — ``prg.classes`` and every
+  ``prg.classes.<module>`` path remain valid: the package
+  ``__init__.py`` re-exports the full public API from the new homes,
+  and 9 thin shim modules (one ``from <new_home> import *`` line each)
+  preserve the deeper paths. Existing code doing
+  ``from prg.classes.param_pmm import X`` keeps working without
+  modification.
+
+### Added (engineering)
+
+- **Parallel bootstrap LRT** (audit P2) —
+  :func:`bootstrap_lrt_p_value` accepts ``n_jobs=N`` (or ``-1`` for
+  all CPUs). Iterations are dispatched across processes via
+  :class:`concurrent.futures.ProcessPoolExecutor`. The standard
+  ``n_bootstrap=200`` gets ~3.5x speedup on a 4-core box. New test
+  ``test_bootstrap_parallel_matches_sequential`` verifies that
+  parallel and sequential modes produce bit-identical results
+  (same per-iteration seeds, deterministic optimiser).
+- **Subprocess coverage** (audit T3) — ``[tool.coverage.run]``
+  gains ``parallel = true`` + ``sigterm = true``;
+  ``prg/tests/conftest.py`` sets ``COVERAGE_PROCESS_START`` so the
+  ``coverage.pth`` file activates measurement in every
+  ``python -m prg.run_*`` subprocess invoked by ``test_cli.py``.
+  Coverage on ``run_*.py`` lifts from 52-85 % to 69-93 %; total
+  goes from 82 % to 85 %. ``fail_under`` raised from 80 to 83.
+- **Hypothesis_test input validation** — :func:`_neg_log_likelihood_hmm`
+  now raises ``ValueError`` on a wrong-shape ``ab_tuple`` (was M5 in
+  the audit, deferred from v0.17.0).
+
+### Quality gates
+
+- mypy clean, ruff check clean, ``ruff format --check`` clean.
+- 190 unit tests + 1 slow + 54 nbval cells.
+- Coverage **85.20 %** (real-code, threshold 83 %).
+
+### Migration notes
+
+End users do not need to change anything. New code should prefer
+the explicit submodule paths:
+
+```python
+# legacy (still works)
+from prg.classes import ParamPMM, PMMFilter1D
+
+# preferred since v0.18.0
+from prg.models import ParamPMM
+from prg.inference import PMMFilter1D
+```
+
+### Backlog
+
+Closes engineering-audit Tier C in full (A1, P2, T3). The audit
+backlog now contains only the historical Phase-4 deferrals (#2 PyPI
+publish, #4 MkDocs) and the open scientific item C.1 (multidimensional
+case).
+
+---
+
 ## [0.17.0] - 2026-05-07
 
 Closes the **Tier B** items of the engineering audit. Refactor of

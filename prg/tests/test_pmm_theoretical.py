@@ -1,4 +1,4 @@
-"""Tests for prg.classes.pmm_theoretical."""
+"""Tests for prg.analysis.pmm_theoretical."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ import math
 
 import numpy as np
 
-from prg.classes.pmm_filter import PMMFilter1D
-from prg.classes.pmm_theoretical import (
+from prg.analysis.pmm_theoretical import (
     FilterLimitQuadratic,
     TheoreticalMSE,
     _basic_param_summary,
@@ -17,6 +16,7 @@ from prg.classes.pmm_theoretical import (
     _peak_detection,
     _sigma_equality_flags,
 )
+from prg.inference.pmm_filter import PMMFilter1D
 
 
 class TestTheoreticalMSE:

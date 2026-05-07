@@ -3,7 +3,7 @@
 Loads ``<root>/lzma/listResultsTh_<grid>_<n_samples>_<start_predict_index>.lzma``
 (produced by :mod:`prg.run_theoretical_error` with ``--grid-samples > 0``)
 and prints summary tables of the cohort matched by each
-:class:`~prg.classes.grid_analysis.GridAnalysis` filter.
+:class:`~prg.analysis.grid_analysis.GridAnalysis` filter.
 
 The default behaviour is to print every available filter; ``--filter <name>``
 narrows to one. Available filter names match the ``GridAnalysis`` method
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import argparse
 
-from prg.classes.grid_analysis import GridAnalysis
+from prg.analysis.grid_analysis import GridAnalysis
 from prg.utils.log import get_logger, setup_logging
 
 _LOGGER = get_logger(__name__)

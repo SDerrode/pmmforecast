@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from prg.classes.grid_analysis import GridAnalysis
-from prg.classes.pmm_theoretical import FilterLimitQuadratic
+from prg.analysis.grid_analysis import GridAnalysis
+from prg.analysis.pmm_theoretical import FilterLimitQuadratic
 from prg.run_filter import _run as run_filter
 from prg.run_grid_analysis import ALL_FILTERS
 from prg.run_grid_analysis import _run as run_grid_analysis

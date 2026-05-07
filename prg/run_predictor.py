@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 from tqdm import tqdm
 
-from prg.classes.param_pmm import check_th_pmm_hmm
-from prg.classes.pmm_predictor import run_one_experiment
+from prg.inference.pmm_predictor import run_one_experiment
+from prg.models.param_pmm import check_th_pmm_hmm
 from prg.utils.cli import add_cli_common_flags, prepare_session
 from prg.utils.config import SessionConfig
 from prg.utils.io import set_dir

@@ -117,8 +117,11 @@ class TestGetLogger:
         assert log.name == "pmmforecast"
 
     def test_prg_namespace_remapped(self) -> None:
-        log = get_logger("prg.classes.pmm_filter")
-        assert log.name.startswith("pmmforecast.classes.")
+        # The remapping replaces only the leading ``prg`` prefix; the
+        # subpackage (``inference``, ``models``, ``analysis`` since v0.18.0,
+        # or ``classes`` for legacy paths) is preserved.
+        log = get_logger("prg.inference.pmm_filter")
+        assert log.name == "pmmforecast.inference.pmm_filter"
 
     def test_arbitrary_name_attached_to_package_logger(self) -> None:
         log = get_logger("foo.bar.baz")

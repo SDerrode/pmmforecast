@@ -1,10 +1,10 @@
-"""Tests for prg.classes.pmm_simulator."""
+"""Tests for prg.models.pmm_simulator."""
 
 from __future__ import annotations
 
 import numpy as np
 
-from prg.classes.pmm_simulator import PMMSimulator1D
+from prg.models.pmm_simulator import PMMSimulator1D
 
 
 class TestSimulator:

@@ -8,8 +8,8 @@ import concurrent.futures
 import numpy as np
 from tqdm import tqdm
 
-from prg.classes.param_pmm import ParamPMM
-from prg.classes.pmm_simulator import PMMSimulator1D
+from prg.models.param_pmm import ParamPMM
+from prg.models.pmm_simulator import PMMSimulator1D
 from prg.utils.cli import add_cli_common_flags, prepare_session
 from prg.utils.config import SessionConfig
 from prg.utils.exceptions import ParamPMMError

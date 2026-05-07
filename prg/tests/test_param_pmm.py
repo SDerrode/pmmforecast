@@ -1,11 +1,11 @@
-"""Tests for prg.classes.param_pmm."""
+"""Tests for prg.models.param_pmm."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from prg.classes.param_pmm import (
+from prg.models.param_pmm import (
     ParamPMM,
     ParamPMMGenerator,
     check_cov_matrix,

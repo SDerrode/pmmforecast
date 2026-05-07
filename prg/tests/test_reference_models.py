@@ -1,11 +1,11 @@
-"""Tests for prg.classes.reference_models."""
+"""Tests for prg.models.reference_models."""
 
 from __future__ import annotations
 
 import pytest
 
-from prg.classes.param_pmm import ParamPMM
-from prg.classes.reference_models import (
+from prg.models.param_pmm import ParamPMM
+from prg.models.reference_models import (
     REFERENCE_MODELS,
     ReferenceModel,
     get_reference_model,

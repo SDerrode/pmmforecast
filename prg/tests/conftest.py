@@ -2,12 +2,26 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
-from prg.classes.pmm_simulator import PMMSimulator1D
-from prg.classes.reference_models import REFERENCE_MODELS, ReferenceModel
+from prg.models.param_pmm import ParamPMM, check_th_pmm_hmm
+from prg.models.pmm_simulator import PMMSimulator1D
+from prg.models.reference_models import REFERENCE_MODELS, ReferenceModel
+
+# Activate coverage measurement in subprocesses spawned during the test
+# run. ``coverage`` ships a ``.pth`` file in site-packages that calls
+# ``coverage.process_startup()`` whenever this env var is set. Combined
+# with ``parallel = true`` in pyproject.toml, every ``python -m prg.run_*``
+# subprocess in test_cli.py writes its own ``.coverage.<pid>.<rnd>`` file ;
+# pytest-cov runs ``coverage combine`` at end-of-session so the totals
+# include CLI ``main()`` paths, lifting coverage on ``run_*.py`` from
+# ~50-85 % (Python-internal only) to ~95-100 % (CLI argparse covered).
+_PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
+os.environ.setdefault("COVERAGE_PROCESS_START", str(_PYPROJECT))
 
 # A known-valid PMM tuple, taken from the original code base. The tuple
 # corresponds to a non-degenerate model whose BBt is positive-definite and
@@ -47,7 +61,7 @@ def hmm_params(valid_pmm_tuple) -> ParamPMM:
 # ---------------------------------------------------------------------------
 #
 # Sources :class:`ReferenceModel` instances from the production module
-# ``prg.classes.reference_models`` so the canonical zoo of test models has
+# ``prg.models.reference_models`` so the canonical zoo of test models has
 # a single point of truth. Each model ships with a ``rationale`` field
 # that explains the regime it exercises (showcase, paper §1, strict HMM,
 # generic PMM, b<0 quadrant). Tuples on the algebraic boundary cannot

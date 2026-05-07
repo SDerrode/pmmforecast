@@ -29,8 +29,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from prg.classes.param_pmm import check_th_pmm_hmm
-from prg.classes.pmm_predictor import PMMPredictor1D
+from prg.inference.pmm_predictor import PMMPredictor1D
+from prg.models.param_pmm import check_th_pmm_hmm
 
 
 @pytest.mark.slow

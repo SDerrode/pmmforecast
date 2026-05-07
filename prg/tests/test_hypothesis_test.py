@@ -1,15 +1,15 @@
-"""Tests for prg.classes.hypothesis_test."""
+"""Tests for prg.inference.hypothesis_test."""
 
 from __future__ import annotations
 
 import pytest
 
-from prg.classes.hypothesis_test import (
+from prg.inference.hypothesis_test import (
     LRTResult,
     bootstrap_lrt_p_value,
     likelihood_ratio_test_hmm_vs_pmm,
 )
-from prg.classes.param_pmm import ParamPMM
+from prg.models.param_pmm import ParamPMM
 from prg.tests.conftest import simulate_xy as _simulate_xy
 
 # ``well_conditioned_pmm`` fixture is provided by ``conftest.py``.
@@ -76,3 +76,36 @@ class TestBootstrap:
         x, y = _simulate_xy(hmm, n=500, seed=11)
         _t_obs, p_value, _t_boot = bootstrap_lrt_p_value(x, y, n_bootstrap=30, seed=0)
         assert p_value > 0.05, f"HMM data falsely rejected by bootstrap: p={p_value:.3f}"
+
+    def test_bootstrap_parallel_matches_sequential(
+        self,
+        well_conditioned_pmm: ParamPMM,
+    ) -> None:
+        """``n_jobs > 1`` produces the same bootstrap distribution as
+        ``n_jobs = 1`` because both use the same per-iteration seeds.
+        Spawning a 2-worker pool also exercises the pickling path: a
+        regression where ParamPMM stops being picklable would surface
+        here."""
+        import numpy as np
+
+        x, y = _simulate_xy(well_conditioned_pmm, n=300, seed=22)
+        t_obs_seq, p_seq, t_boot_seq = bootstrap_lrt_p_value(
+            x,
+            y,
+            n_bootstrap=8,
+            seed=42,
+            n_jobs=1,
+        )
+        t_obs_par, p_par, t_boot_par = bootstrap_lrt_p_value(
+            x,
+            y,
+            n_bootstrap=8,
+            seed=42,
+            n_jobs=2,
+        )
+        # Same observed statistic, same per-iteration sub-seeds → same
+        # bootstrap statistics array (scipy.optimize.minimize is
+        # deterministic for a fixed seed).
+        assert t_obs_seq == t_obs_par
+        np.testing.assert_allclose(t_boot_seq, t_boot_par, atol=1e-10, rtol=0.0)
+        assert p_seq == p_par
