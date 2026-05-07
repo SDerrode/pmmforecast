@@ -314,7 +314,10 @@ def _compute_smoothing_lambda(
     beta_vec = np.array([beta_1, beta_2, beta_3])
 
     if det_lambda_pmm > 10 * EPS:
-        sol = np.dot(np.linalg.inv(lambda_pmm), beta_vec)
+        # ``np.linalg.solve`` is numerically more stable and faster than
+        # ``np.linalg.inv(...) @ ...``: it factorises Lambda once instead
+        # of computing a full inverse just to multiply it by a vector.
+        sol = np.linalg.solve(lambda_pmm, beta_vec)
         smoothing: tuple = (sol[0], sol[1], sol[2])
         return lambda_pmm, det_lambda_pmm, smoothing
 

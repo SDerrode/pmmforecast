@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.14.0"
+version = "0.15.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -122,10 +122,8 @@ disallow_incomplete_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["prg/tests"]
-filterwarnings = [
-    # SciPy 1.18 deprecation of `disp=False` in `linalg.sqrtm` — handled by
-    # the tuple/scalar branch in ParamPMM._set_a_bbt; mute the noise.
-    "ignore:The `disp` argument is deprecated:DeprecationWarning",
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"' or run with '-m slow')",
 ]
 
 [tool.ruff]

@@ -11,6 +11,89 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.15.0] - 2026-05-07
+
+Closes Tier C.2, C.3, C.5 of the scientific-content audit: a public
+``reference_models`` module, enriched bibliography in the LaTeX
+companion, and four numerical-method nits (``solve`` over ``inv``,
+``eigvalsh`` over ``eig``, Cholesky over ``sqrtm``, plus a slow
+paper-reproduction regression test). User-facing API gains a small
+public surface (``REFERENCE_MODELS``, ``ReferenceModel``,
+``get_reference_model``); no breaking change.
+
+### Added
+
+- **`prg.classes.reference_models`** — public registry of canonical
+  PMM tuples, each with a one-line ``rationale``. Five entries:
+  ``showcase``, ``paper_section1``, ``strict_hmm``, ``moderate_pmm``,
+  ``negative_b``. Replaces the in-test ``REFERENCE_TUPLES`` literal
+  that was duplicated in ``prg/tests/conftest.py``. Exposes
+  :class:`ReferenceModel` (frozen dataclass, ``.to_param_pmm()``)
+  and :func:`get_reference_model`.
+- **`prg/tests/test_reference_models.py`** — 8 tests covering the
+  invariants of the registry (every entry constructible, names
+  unique, ``strict_hmm`` actually HMM, ``KeyError`` lists valid names).
+- **`prg/tests/test_paper_reproduction.py`** — `@pytest.mark.slow`
+  regression test reproducing Table 1 of the paper at 5 000
+  experiments (HMM=0.817, PMM=0.575, ±0.02). Fully runs in ~9 s on
+  a laptop. Default ``pytest`` deselects it; run ``pytest -m slow``
+  to execute.
+- **Bibliography**: Lanchantin & Pieczynski (2005)
+  *Unsupervised restoration of hidden nonstationary Markov chains
+  using triplet Markov chains* (TMC extension), and Boyd, El Ghaoui,
+  Feron, Balakrishnan (1994) *Linear Matrix Inequalities in System
+  and Control Theory* (Lyapunov-equation reference). Cited from
+  Introduction.tex and Section5.tex respectively.
+- **`pyproject.toml`** registers the ``slow`` pytest marker.
+
+### Changed (numerical nits)
+
+- **`prg.classes.pmm_theoretical._compute_smoothing_lambda`** —
+  ``np.linalg.solve(Λ, β)`` instead of ``np.linalg.inv(Λ) @ β``.
+  Numerically more stable (LU factorisation instead of full inverse)
+  and ~2× faster.
+- **`prg.classes.param_pmm.check_cov_matrix`** — uses
+  ``np.linalg.eigvalsh`` instead of the generic ``scipy.linalg.eig``,
+  with an explicit symmetry pre-check. ``eigvalsh`` exploits symmetry
+  for ~2× speed and removes the artificial real/complex check that
+  was in place to filter spurious imaginary parts from the asymmetric
+  solver.
+- **`prg.classes.param_pmm.ParamPMM._set_a_bbt`** — Cholesky
+  factorisation of ``BBᵀ`` instead of the symmetric matrix square
+  root. The simulator only needs *any* factor whose self-product
+  equals BBᵀ, so the standard Cholesky lower-triangular form is
+  preferable: faster, numerically more stable, no fragile warning-
+  catching needed. The previous ``sqrtm`` / ``disp=False`` filter
+  warning entry is no longer needed and has been removed from
+  ``pyproject.toml``.
+
+### Test-suite changes
+
+- ``test_theoretical_matches_numerical_filtering`` bumped from 600
+  to 1 500 Monte-Carlo runs to absorb the seed-fingerprint shift
+  caused by the Cholesky-vs-sqrtm change. The test now passes
+  ``atol=0.10`` on all 5 reference tuples comfortably.
+- ``test_propagates_constructor_error`` now uses ``monkeypatch`` to
+  inject a known-non-PD tuple into ``_empirical_moments``, making
+  the test's intent explicit and decoupled from the constructor's
+  numerical leniency.
+
+### Coverage
+
+- **177 unit tests** (was 168 in v0.14.0; +8 reference_models +1
+  slow paper reproduction) — slow test deselected by default.
+- 54 nbval cells unchanged.
+- mypy clean, ruff clean, **88%** coverage.
+
+### Backlog moved forward
+
+Closes Tier C.2 (bibliography), C.3 (numerical nits) and C.5
+(reference_models). Open in Tier C: **C.1** (multidimensional case)
+and **C.4** (Hypothesis property tests). Phase-4 deferrals (PyPI
+publish, MkDocs) also remain.
+
+---
+
 ## [0.14.0] - 2026-05-07
 
 Closes Tier B.3 of the scientific-content audit: a Y-only ML

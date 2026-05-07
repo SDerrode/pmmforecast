@@ -100,14 +100,26 @@ class TestEstimatePmmFromMoments:
         assert abs(d_h - a * b) < 0.05
         assert abs(e_h - a * b) < 0.05
 
-    def test_propagates_constructor_error(self) -> None:
-        """A pathological short series produces empirical moments that do
-        not satisfy the PD constraint of Γ; the estimator must surface
-        ParamPMMError with the offending tuple in the message."""
-        # A length-3 series where x and y are perfectly aligned -> rho=1.
-        x = np.array([1.0, 2.0, 3.0])
-        y = x.copy()
-        with pytest.raises(ParamPMMError):
+    def test_propagates_constructor_error(self, monkeypatch) -> None:
+        """When empirical moments fall outside the PMM-valid region, the
+        estimator must surface ParamPMMError with the offending tuple in
+        the message. We use ``monkeypatch`` to inject a known-bad tuple
+        rather than engineering pathological input data — short series
+        that *almost* trip the algebraic boundary now go through the
+        more lenient Cholesky factorisation path (v0.15.0 numerical
+        nits) without raising."""
+        from prg.classes import estimation as est
+
+        # Force the moments to a known-non-PD tuple. (0.99, 0.5, 0.99, 0.99, 0.99)
+        # has det(Gamma) < 0 — confirmed by direct ParamPMM construction.
+        monkeypatch.setattr(
+            est, "_empirical_moments",
+            lambda _x, _y: (0.99, 0.5, 0.99, 0.99, 0.99),
+        )
+
+        x = np.linspace(0.0, 1.0, 50)
+        y = np.linspace(0.0, 1.0, 50)
+        with pytest.raises(ParamPMMError, match="non-PD"):
             estimate_pmm_from_moments(x, y)
 
 

@@ -32,7 +32,6 @@ from scipy import linalg as LA
 
 from prg.utils.exceptions import ParamPMMError
 from prg.utils.log import get_logger
-from prg.utils.parser import EPS
 
 _PP = pprint.PrettyPrinter(width=100)
 _LOGGER = get_logger(__name__)
@@ -46,11 +45,17 @@ _SPECTRAL_RADIUS_WARN_ABOVE = 0.99
 
 
 def check_cov_matrix(matrix: np.ndarray) -> bool:
-    """Return True if ``matrix`` is a valid (real, positive-definite) covariance matrix."""
-    eig_values, _ = LA.eig(matrix)
-    if not np.all(np.logical_not(np.iscomplex(eig_values))):
+    """Return True if ``matrix`` is a valid (real, positive-definite) covariance matrix.
+
+    Uses :func:`numpy.linalg.eigvalsh` rather than the generic
+    :func:`scipy.linalg.eig`: a covariance matrix is symmetric by
+    definition, so ``eigvalsh`` is both numerically more accurate (it
+    exploits symmetry) and faster (~2x) and the eigenvalues are
+    guaranteed real, removing the need for a real/complex check.
+    """
+    if not np.allclose(matrix, matrix.T, atol=1e-12):
         return False
-    return bool(np.all(eig_values > 0.0))
+    return bool(np.all(np.linalg.eigvalsh(matrix) > 0.0))
 
 
 def check_th_pmm_hmm(
@@ -260,24 +265,20 @@ class ParamPMM:
                 f"BBt={self._bbt.tolist()}"
             )
 
-        # Square-root factor B such that B B^T = BBt.
+        # Square-root factor B such that B @ B.T == BBt.
+        # Cholesky (lower-triangular L with L L^T = BBt) is the standard
+        # choice for sampling: faster than the symmetric matrix square
+        # root (sqrtm) and numerically more stable. The simulator only
+        # needs *any* factor whose self-product is BBt, not specifically
+        # the symmetric one. ``check_cov_matrix(self._bbt)`` above
+        # guarantees Cholesky cannot fail under regular operation; the
+        # try/except is a safety net for borderline numerical regimes.
         try:
-            with warnings.catch_warnings():
-                warnings.filterwarnings("error", category=RuntimeWarning)
-                warnings.filterwarnings("error", category=sp.linalg.LinAlgWarning)
-                result = sp.linalg.sqrtm(self._bbt, disp=False)
-            # SciPy returns (B, err) when ``disp=False``; newer versions may
-            # return just ``B``. Handle both shapes.
-            if isinstance(result, tuple):
-                self._b_matrix, err = result
-                if err > EPS:
-                    raise ParamPMMError(
-                        f"sqrtm(BBt) residual error {err} exceeds tolerance {EPS}."
-                    )
-            else:
-                self._b_matrix = result
-        except (RuntimeWarning, sp.linalg.LinAlgWarning) as exc:
-            raise ParamPMMError(f"sqrtm(BBt) failed: {exc}") from exc
+            self._b_matrix = np.linalg.cholesky(self._bbt)
+        except np.linalg.LinAlgError as exc:
+            raise ParamPMMError(
+                f"Cholesky(BBt) failed despite passing PD check: {exc}",
+            ) from exc
 
     def _warn_on_degeneracy(self) -> None:
         """Log WARNINGs when the model is borderline numerically usable.

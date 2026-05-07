@@ -50,7 +50,11 @@ class TestTheoreticalMSE:
         """
         name, pmm_params, _hmm_params = reference_pmm
         n_samples = 5
-        n_runs = 600
+        # 1500 runs were chosen so the empirical mean has sub-0.05 standard
+        # error on every reference tuple at n_samples=5. The previous 600
+        # runs were borderline (some tuples landed just outside atol=0.10
+        # depending on the B-factor convention used internally).
+        n_runs = 1500
 
         th = TheoreticalMSE(pmm_params, n_samples=n_samples, start_predict_index=n_samples)
         th_mse, _ = th.compute_th_mse_for_pmm()
