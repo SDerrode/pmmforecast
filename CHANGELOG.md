@@ -11,6 +11,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.8.0] - 2026-05-07
+
+Audit follow-through: closes item **H1** (GUI Monte-Carlo blocking the
+Qt event loop).
+
+### Added
+
+- **`prg.gui.main_window.MonteCarloWorker`** — :class:`QObject` that runs
+  the Monte-Carlo loop on a worker :class:`QThread`, emitting
+  ``progress(int)`` after each completed experiment, ``finished(NumericalResult)``
+  on success, and ``error(str)`` on cancellation or failure. The two
+  outcomes are mutually exclusive.
+- **`prg.gui.main_window.NumericalResult`** — dataclass payload of
+  ``finished`` (PMM/HMM mean MSE arrays, X/̂X trajectories, theoretical
+  overlay, n_exp, mean MSEs).
+- **`RunGroup` progress widgets** — `QProgressBar` and *Cancel* button,
+  hidden by default; revealed/reset by `RunGroup.begin_progress(total)`,
+  hidden again by `RunGroup.end_progress()`. The Run / Load / Save
+  buttons are disabled while a job is in flight via
+  `RunGroup.set_running(True)`.
+- **5 new tests in `prg/tests/test_gui.py`** covering: synchronous
+  worker-run signal sequence (progress 1..n_exp, then finished, no
+  error); cancellation before run emits `error("cancelled by user")` on
+  the first iteration; `RunGroup.begin_progress` sets the bar range;
+  `RunGroup.set_running(True)` disables the four action buttons; the
+  progress widgets stay hidden until a job is launched.
+
+### Changed
+
+- **`MainWindow.on_numerical` no longer blocks the Qt event loop.** The
+  Monte-Carlo loop is moved off the GUI thread into a
+  :class:`MonteCarloWorker` running on a :class:`QThread`. Progress is
+  reported live (one count per experiment); the *Cancel* button stops
+  the loop at the next iteration boundary; the Run / Load / Save
+  buttons are disabled while the job is in flight.
+- **`MainWindow.on_cancel`** — new slot that calls `worker.cancel()`
+  and updates the status bar.
+- **`PlotPanel.render_numerical`** signature changed from individual
+  arrays to a single `NumericalResult`. The arrays it consumes are now
+  the worker's emitted payload.
+
+---
+
 ## [0.7.0] - 2026-05-07
 
 Audit follow-through: addresses items **H2**, **M2**, **M7** and the

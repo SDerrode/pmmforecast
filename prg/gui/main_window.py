@@ -6,11 +6,19 @@ Organisation
 * ``ParamGroup`` — group box exposing five ``QDoubleSpinBox`` widgets for
   ``(a, b, c, d, e)``, plus a status label that turns red on invalid tuples.
 * ``RunGroup`` — group box with the run-time knobs (``n_samples``,
-  ``start_predict_index``, ``n_exp``) and the action buttons.
+  ``start_predict_index``, ``n_exp``) and the action buttons; also hosts
+  the :class:`QProgressBar` and the *Cancel* button used by long-running
+  Monte-Carlo jobs.
 * ``PlotPanel`` — embedded matplotlib canvas with three stacked axes
   (X trajectory, filter+predict MSE, theoretical MSE overlay).
-* ``MainWindow`` — wires the groups together and runs the closed-form
-  recursions / Monte-Carlo experiments on demand.
+* ``MonteCarloWorker`` (added in v0.8.0) — :class:`QObject` that runs the
+  Monte-Carlo loop in a :class:`QThread`, emitting per-step ``progress``
+  and a final ``finished`` carrying a :class:`NumericalResult`. The worker
+  reads a single ``_cancelled`` flag set by the *Cancel* button to exit
+  cleanly.
+* ``MainWindow`` — wires the three groups together, owns the worker
+  thread, toggles the UI's enabled/visible state on
+  :meth:`MainWindow._set_running`.
 
 The window only depends on ``PyQt6`` and ``matplotlib``; the math itself
 is delegated to the core ``prg.classes`` package.
@@ -18,12 +26,14 @@ is delegated to the core ``prg.classes`` package.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from PyQt6.QtCore import QObject, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
@@ -31,6 +41,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QLabel,
     QMainWindow,
+    QProgressBar,
     QPushButton,
     QSpinBox,
     QStatusBar,
@@ -39,6 +50,7 @@ from PyQt6.QtWidgets import (
 )
 
 from prg.classes import (
+    ParamPMM,
     PMMFilter1D,
     PMMPredictor1D,
     TheoreticalMSE,
@@ -54,6 +66,147 @@ from prg.utils.log import get_logger
 
 _LOGGER = get_logger(__name__)
 
+
+# ---------------------------------------------------------------------------
+# Worker
+# ---------------------------------------------------------------------------
+
+@dataclass
+class NumericalResult:
+    """Payload emitted by :class:`MonteCarloWorker` on successful completion."""
+
+    n_exp: int
+    pmm_mean_mse: np.ndarray
+    hmm_mean_mse: np.ndarray
+    x_traj: np.ndarray
+    e_traj: np.ndarray
+    th_pmm: np.ndarray
+    th_hmm: np.ndarray
+    start_predict_index: int
+    pmm_mean: float
+    hmm_mean: float
+
+
+class MonteCarloWorker(QObject):
+    """Run the Monte-Carlo loop in a :class:`QThread`.
+
+    Signals
+    -------
+    progress(int)
+        Emitted after each completed experiment with the count
+        ``1 .. n_exp``. Receivers wire it to a :class:`QProgressBar`.
+    finished(NumericalResult)
+        Emitted exactly once when the run completes. After this the worker
+        and its thread should be torn down by the caller.
+    error(str)
+        Emitted if the run is cancelled (carries the literal ``"cancelled
+        by user"``) or an unexpected exception is caught. Mutually
+        exclusive with ``finished``.
+
+    Cancellation
+    ------------
+    Calling :meth:`cancel` flips a flag the worker checks at the top of
+    every iteration; the next iteration emits ``error("cancelled by
+    user")`` and returns. Threads are not killed mid-iteration: the
+    granularity is one experiment.
+    """
+
+    progress = pyqtSignal(int)
+    finished = pyqtSignal(object)
+    error = pyqtSignal(str)
+
+    def __init__(
+        self,
+        pmm_params: ParamPMM,
+        hmm_params: ParamPMM,
+        n_samples: int,
+        start_predict_index: int,
+        n_exp: int,
+    ) -> None:
+        super().__init__()
+        self._pmm = pmm_params
+        self._hmm = hmm_params
+        self._n_samples = n_samples
+        self._start = start_predict_index
+        self._n_exp = n_exp
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        """Mark the worker for cancellation. Effective at the next
+        iteration boundary; emits ``error('cancelled by user')`` and
+        terminates."""
+        self._cancelled = True
+
+    def run(self) -> None:
+        """Run the Monte-Carlo loop synchronously.
+
+        When invoked through ``QThread.started`` (the canonical Qt
+        pattern) this method executes on the worker thread; the unit
+        tests call it directly to verify the signal sequence without
+        spawning a thread.
+        """
+        try:
+            pmm_mse_x = np.zeros(shape=(self._n_exp, self._n_samples))
+            hmm_mse_x = np.zeros(shape=(self._n_exp, self._n_samples))
+
+            for k in range(self._n_exp):
+                if self._cancelled:
+                    self.error.emit("cancelled by user")
+                    return
+                hmm_pred = PMMPredictor1D(
+                    self._pmm, self._hmm, self._hmm,
+                    self._n_samples, self._start,
+                )
+                seed = hmm_pred.generate_new_seed()
+                _, hmm_x, _ = hmm_pred.run(exp_id=k)
+                hmm_mse_x[k] = hmm_x
+
+                pmm_pred = PMMPredictor1D(
+                    self._pmm, self._pmm, self._pmm,
+                    self._n_samples, self._start,
+                )
+                pmm_pred.set_seed(seed)
+                _, pmm_x, _ = pmm_pred.run(exp_id=k)
+                pmm_mse_x[k] = pmm_x
+
+                self.progress.emit(k + 1)
+
+            # One extra trajectory for display alongside the averaged MSE.
+            flt = PMMFilter1D(self._pmm, self._pmm, self._n_samples)
+            flt.generate_new_seed()
+            tab = np.array([list(row[0:4]) for row in flt.filter_generator()])
+
+            # Theoretical overlay.
+            th_pmm_obj = TheoreticalMSE(self._pmm, self._n_samples, self._start)
+            th_hmm_obj = TheoreticalMSE(self._hmm, self._n_samples, self._start)
+            th_pmm, _ = th_pmm_obj.compute_th_mse_for_pmm()
+            diff = th_pmm_obj.compute_instant_mse_diff(
+                th_pmm_obj.compute_gamma() - th_hmm_obj.compute_gamma()
+            )
+            th_hmm = th_pmm + diff
+
+            self.finished.emit(
+                NumericalResult(
+                    n_exp=self._n_exp,
+                    pmm_mean_mse=pmm_mse_x.mean(axis=0),
+                    hmm_mean_mse=hmm_mse_x.mean(axis=0),
+                    x_traj=tab[:, 0],
+                    e_traj=tab[:, 2],
+                    th_pmm=th_pmm,
+                    th_hmm=th_hmm,
+                    start_predict_index=self._start,
+                    pmm_mean=float(pmm_mse_x.mean()),
+                    hmm_mean=float(hmm_mse_x.mean()),
+                )
+            )
+        except Exception as exc:
+            _LOGGER.exception("MonteCarloWorker failed")
+            self.error.emit(str(exc))
+
+
+# ---------------------------------------------------------------------------
+# Widgets
+# ---------------------------------------------------------------------------
 
 class ParamGroup(QGroupBox):
     """Five ``QDoubleSpinBox`` widgets for ``(a, b, c, d, e)`` + status."""
@@ -89,7 +242,11 @@ class ParamGroup(QGroupBox):
 
 
 class RunGroup(QGroupBox):
-    """``n_samples`` / ``start_predict_index`` / ``n_exp`` + action buttons."""
+    """``n_samples`` / ``start_predict_index`` / ``n_exp`` + action buttons.
+
+    v0.8.0 adds a :class:`QProgressBar` and a *Cancel* button used by the
+    Monte-Carlo worker. Both are hidden when no job is running.
+    """
 
     def __init__(self, defaults: SessionConfig) -> None:
         super().__init__("Run config")
@@ -122,8 +279,44 @@ class RunGroup(QGroupBox):
         ):
             layout.addWidget(btn, 1, col + 1, 1, 1)
 
+        # Progress + cancel: hidden until a Monte-Carlo job is launched.
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setVisible(False)
+        self.btn_cancel = QPushButton("Cancel")
+        self.btn_cancel.setVisible(False)
+        layout.addWidget(self.progress_bar, 2, 1, 1, 4)
+        layout.addWidget(self.btn_cancel, 2, 5, 1, 1)
+
         self.setLayout(layout)
 
+    # ------------------------------------------------------------------ helpers
+
+    def begin_progress(self, total: int) -> None:
+        """Reveal and reset the progress widgets for a job of size ``total``."""
+        self.progress_bar.setRange(0, total)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setVisible(True)
+        self.btn_cancel.setVisible(True)
+
+    def end_progress(self) -> None:
+        """Hide the progress widgets again."""
+        self.progress_bar.setVisible(False)
+        self.btn_cancel.setVisible(False)
+
+    def set_running(self, running: bool) -> None:
+        """Disable run / load / save buttons while a job is in flight."""
+        for btn in (
+            self.btn_theoretical, self.btn_numerical,
+            self.btn_load, self.btn_save,
+        ):
+            btn.setEnabled(not running)
+
+
+# ---------------------------------------------------------------------------
+# Plot panel
+# ---------------------------------------------------------------------------
 
 class PlotPanel(QWidget):
     """Three-axes matplotlib canvas embedded in a Qt widget."""
@@ -168,42 +361,36 @@ class PlotPanel(QWidget):
         self.ax_th.legend(fontsize=8)
         self.canvas.draw_idle()
 
-    def render_numerical(
-        self,
-        x_traj: np.ndarray,
-        e_traj: np.ndarray,
-        pmm_mean_mse: np.ndarray,
-        hmm_mean_mse: np.ndarray,
-        th_mse_pmm: np.ndarray | None,
-        th_mse_hmm: np.ndarray | None,
-        start_predict_index: int,
-    ) -> None:
+    def render_numerical(self, result: NumericalResult) -> None:
+        """Render a :class:`NumericalResult` produced by :class:`MonteCarloWorker`."""
         self._reset_axes()
-        self.ax_x.plot(x_traj, label=r"$X_n$ (sim)", color="C2")
-        self.ax_x.plot(e_traj, label=r"$\hat X_n$ (PMM)", color="C0", linestyle="dashed")
+        self.ax_x.plot(result.x_traj, label=r"$X_n$ (sim)", color="C2")
+        self.ax_x.plot(result.e_traj, label=r"$\hat X_n$ (PMM)", color="C0", linestyle="dashed")
         self.ax_x.axvline(
-            start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
         )
         self.ax_x.legend(fontsize=8)
 
-        self.ax_filter.plot(pmm_mean_mse, label="PMM (mean)", color="C0")
-        self.ax_filter.plot(hmm_mean_mse, label="HMM (mean)", color="C1")
+        self.ax_filter.plot(result.pmm_mean_mse, label="PMM (mean)", color="C0")
+        self.ax_filter.plot(result.hmm_mean_mse, label="HMM (mean)", color="C1")
         self.ax_filter.axvline(
-            start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
         )
         self.ax_filter.legend(fontsize=8)
 
-        if th_mse_pmm is not None:
-            self.ax_th.plot(th_mse_pmm, label="PMM (theoretical)", color="C0")
-        if th_mse_hmm is not None:
-            self.ax_th.plot(th_mse_hmm, label="HMM (theoretical)", color="C1")
+        self.ax_th.plot(result.th_pmm, label="PMM (theoretical)", color="C0")
+        self.ax_th.plot(result.th_hmm, label="HMM (theoretical)", color="C1")
         self.ax_th.axvline(
-            start_predict_index, color="m", linestyle="dashed", alpha=0.5,
+            result.start_predict_index, color="m", linestyle="dashed", alpha=0.5,
         )
         self.ax_th.legend(fontsize=8)
 
         self.canvas.draw_idle()
 
+
+# ---------------------------------------------------------------------------
+# Main window
+# ---------------------------------------------------------------------------
 
 class MainWindow(QMainWindow):
     """Top-level window — wires the three groups together."""
@@ -230,8 +417,13 @@ class MainWindow(QMainWindow):
         self.status: QStatusBar = status_bar
         self.status.showMessage("ready")
 
+        # Worker / thread state, populated when on_numerical fires.
+        self._worker: MonteCarloWorker | None = None
+        self._thread: QThread | None = None
+
         self.run_group.btn_theoretical.clicked.connect(self.on_theoretical)
         self.run_group.btn_numerical.clicked.connect(self.on_numerical)
+        self.run_group.btn_cancel.clicked.connect(self.on_cancel)
         self.run_group.btn_load.clicked.connect(self.on_load_toml)
         self.run_group.btn_save.clicked.connect(self.on_save_toml)
 
@@ -252,6 +444,14 @@ class MainWindow(QMainWindow):
             return None
         self.param_group.set_status("model valid", ok=True)
         return pmm, hmm
+
+    def _set_running(self, running: bool, total: int = 0) -> None:
+        """Toggle UI state for an in-flight Monte-Carlo job."""
+        self.run_group.set_running(running)
+        if running:
+            self.run_group.begin_progress(total)
+        else:
+            self.run_group.end_progress()
 
     # ---------------------------------------------------------------- actions
 
@@ -280,6 +480,9 @@ class MainWindow(QMainWindow):
         )
 
     def on_numerical(self) -> None:
+        if self._worker is not None:
+            self.status.showMessage("a numerical job is already running; click Cancel first")
+            return
         pair = self._validate_model()
         if pair is None:
             return
@@ -288,55 +491,52 @@ class MainWindow(QMainWindow):
         start = self.run_group.start_predict_index.value()
         n_exp = self.run_group.n_exp.value()
 
-        try:
-            # Monte-Carlo loop in the GUI thread; for big n_exp the user
-            # should expect a brief freeze. We trade simplicity for
-            # Qt threading hassle here.
-            pmm_mse_x = np.zeros(shape=(n_exp, n_samples))
-            hmm_mse_x = np.zeros(shape=(n_exp, n_samples))
+        worker = MonteCarloWorker(pmm, hmm, n_samples, start, n_exp)
+        thread = QThread()
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.progress.connect(self._on_progress)
+        worker.finished.connect(self._on_numerical_done)
+        worker.error.connect(self._on_error)
+        # Tear-down chain: worker.finished/error -> thread.quit -> thread.deleteLater
+        worker.finished.connect(thread.quit)
+        worker.error.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        worker.error.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        thread.finished.connect(self._on_thread_finished)
 
-            for k in range(n_exp):
-                hmm_pred = PMMPredictor1D(pmm, hmm, hmm, n_samples, start)
-                seed = hmm_pred.generate_new_seed()
-                _, hmm_x, _ = hmm_pred.run(exp_id=k)
-                hmm_mse_x[k] = hmm_x
+        self._worker = worker
+        self._thread = thread
+        self._set_running(True, total=n_exp)
+        self.status.showMessage(f"running Monte-Carlo: n_exp={n_exp}, n_samples={n_samples}")
+        thread.start()
 
-                pmm_pred = PMMPredictor1D(pmm, pmm, pmm, n_samples, start)
-                pmm_pred.set_seed(seed)
-                _, pmm_x, _ = pmm_pred.run(exp_id=k)
-                pmm_mse_x[k] = pmm_x
-
-            # Pick one trajectory to display: just run the filter once with a
-            # fresh seed so the canvas shows recognisable, single-trajectory
-            # X / hat-X curves alongside the averaged MSE.
-            flt = PMMFilter1D(pmm, pmm, n_samples)
-            flt.generate_new_seed()
-            tab = np.array([list(t[0:4]) for t in flt.filter_generator()])
-            x_traj_last = tab[:, 0]
-            e_traj_last = tab[:, 2]
-
-            # Theoretical overlay.
-            th_pmm_obj = TheoreticalMSE(pmm, n_samples, start)
-            th_hmm_obj = TheoreticalMSE(hmm, n_samples, start)
-            th_pmm, _ = th_pmm_obj.compute_th_mse_for_pmm()
-            diff = th_pmm_obj.compute_instant_mse_diff(
-                th_pmm_obj.compute_gamma() - th_hmm_obj.compute_gamma()
-            )
-            th_hmm = th_pmm + diff
-        except Exception as exc:
-            self.status.showMessage(f"numerical experiment failed: {exc}")
-            _LOGGER.exception("numerical failed")
+    def on_cancel(self) -> None:
+        """Request cancellation of the in-flight Monte-Carlo job."""
+        if self._worker is None:
             return
+        self._worker.cancel()
+        self.status.showMessage("cancellation requested — finishing current iteration…")
 
-        self.plot_panel.render_numerical(
-            x_traj_last, e_traj_last,
-            pmm_mse_x.mean(axis=0), hmm_mse_x.mean(axis=0),
-            th_pmm, th_hmm, start,
-        )
+    def _on_progress(self, count: int) -> None:
+        self.run_group.progress_bar.setValue(count)
+
+    def _on_numerical_done(self, result: NumericalResult) -> None:
+        self.plot_panel.render_numerical(result)
         self.status.showMessage(
-            f"numerical n_exp={n_exp}  mean PMM MSE={pmm_mse_x.mean():.4f}  "
-            f"mean HMM MSE={hmm_mse_x.mean():.4f}"
+            f"numerical n_exp={result.n_exp}  mean PMM MSE={result.pmm_mean:.4f}  "
+            f"mean HMM MSE={result.hmm_mean:.4f}"
         )
+
+    def _on_error(self, message: str) -> None:
+        self.status.showMessage(f"numerical run: {message}")
+
+    def _on_thread_finished(self) -> None:
+        """Reset the UI once the worker thread has fully torn down."""
+        self._worker = None
+        self._thread = None
+        self._set_running(False)
 
     def on_load_toml(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
