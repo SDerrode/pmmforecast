@@ -10,6 +10,7 @@ from prg.classes.estimation import (
     _standardise,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
+    estimate_pmm_mle_y_only,
 )
 from prg.classes.param_pmm import ParamPMM
 from prg.classes.pmm_simulator import PMMSimulator1D
@@ -143,3 +144,42 @@ class TestEstimatePmmMle:
     def test_too_short_raises(self) -> None:
         with pytest.raises(ValueError, match="at least 5"):
             estimate_pmm_mle([0.1, 0.2], [0.3, 0.4])
+
+
+# ---------------------------------------------------------------------------
+# Y-only MLE (Kalman likelihood)
+# ---------------------------------------------------------------------------
+
+
+class TestEstimatePmmMleYOnly:
+    def test_recovers_marginal_y_distribution(self, well_conditioned_pmm: ParamPMM) -> None:
+        """Y-only MLE may not recover the original tuple (identifiability),
+        but the *marginal* Y autocovariance should match. Check that the
+        first lag-1 autocorrelation of Y predicted by the recovered PMM
+        is close to the empirical one."""
+        _x, y = _simulate_xy(well_conditioned_pmm, n=3000, seed=11)
+        recovered, _result = estimate_pmm_mle_y_only(y)
+        # The recovered tuple's c parameter is the lag-1 autocorrelation of Y.
+        empirical_lag1_y = float(np.corrcoef(y[:-1], y[1:])[0, 1])
+        recov_c = recovered.get_c()
+        assert abs(recov_c - empirical_lag1_y) < 0.05, (
+            f"recovered c={recov_c:.3f} should match empirical lag-1 y={empirical_lag1_y:.3f}"
+        )
+
+    def test_sign_convention_b_positive(self, well_conditioned_pmm: ParamPMM) -> None:
+        """The Y-only MLE post-processes to enforce b >= 0."""
+        _x, y = _simulate_xy(well_conditioned_pmm, n=500, seed=3)
+        recovered, _ = estimate_pmm_mle_y_only(y)
+        assert recovered.get_b() >= -1e-6  # numerical tolerance.
+
+    def test_too_short_raises(self) -> None:
+        with pytest.raises(ValueError, match="at least 5"):
+            estimate_pmm_mle_y_only([0.1, 0.2])
+
+    def test_two_d_raises(self) -> None:
+        with pytest.raises(ValueError, match="1-D"):
+            estimate_pmm_mle_y_only(np.zeros((4, 2)))
+
+    def test_constant_y_raises(self) -> None:
+        with pytest.raises(ValueError, match="near-zero variance"):
+            estimate_pmm_mle_y_only(np.full(50, 2.0))

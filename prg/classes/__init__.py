@@ -1,6 +1,10 @@
 """Modelling and inference classes for Pairwise Gaussian Markov Models."""
 
-from prg.classes.estimation import estimate_pmm_from_moments, estimate_pmm_mle
+from prg.classes.estimation import (
+    estimate_pmm_from_moments,
+    estimate_pmm_mle,
+    estimate_pmm_mle_y_only,
+)
 from prg.classes.grid_analysis import GridAnalysis
 from prg.classes.hypothesis_test import (
     LRTResult,
@@ -27,5 +31,6 @@ __all__ = [
     "check_th_pmm_hmm",
     "estimate_pmm_from_moments",
     "estimate_pmm_mle",
+    "estimate_pmm_mle_y_only",
     "likelihood_ratio_test_hmm_vs_pmm",
 ]

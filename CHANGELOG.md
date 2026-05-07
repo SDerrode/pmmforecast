@@ -11,6 +11,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.14.0] - 2026-05-07
+
+Closes Tier B.3 of the scientific-content audit: a Y-only ML
+estimator that uses the **Kalman likelihood** (prediction-error
+decomposition) — the realistic filtering scenario where the hidden
+state $X$ is unobserved. With this release **all Tier A and Tier B
+items are closed**.
+
+### Added
+
+- **`prg.classes.estimation.estimate_pmm_mle_y_only(y, ...)`** —
+  estimate $(a, b, c, d, e)$ from observations $Y$ alone via direct
+  optimisation of the marginal log-likelihood
+  $\log p(Y_1^N \mid \theta) = \sum_n \log p(Y_n \mid Y_1^{n-1}, \theta)$.
+  Each evaluation reuses one forward pass of the existing PMM filter
+  (which already computes the prediction means $m_n^Y$ and variances
+  $S_n^{YY}$). Post-processed sign convention $b \geq 0$ resolves the
+  $(b, d, e) \mapsto -(b, d, e)$ identifiability symmetry.
+- **`tutorial_09_y_only_estimation.ipynb`** — 10 cells: sanity check
+  on simulated PMM, identifiability demonstration, variance-penalty
+  comparison vs joint $(X, Y)$ MLE on 30 replicates, and an AR(2)
+  application without access to $X$.
+- **5 new tests** in `TestEstimatePmmMleYOnly` covering: marginal-Y
+  recovery, sign convention, edge cases (1-D shape, length, constant
+  series).
+
+### Coverage
+
+- **168 unit tests** (was 163 in v0.13.0; v0.13.0's CHANGELOG
+  mistakenly claimed 170, typo).
+- **54 nbval cells** (was 50, +4 tutorial 09).
+- mypy clean, ruff clean.
+
+### Backlog
+
+Closes Tier B in full. Open: **Tier C** (multidimensional case,
+extended bibliography, numerical-method nits, Hypothesis property
+tests) and the two Phase-4 deferrals (PyPI publish, MkDocs).
+
+---
+
 ## [0.13.0] - 2026-05-07
 
 Tier B.1 + B.2 of the scientific-content audit: a Likelihood-Ratio

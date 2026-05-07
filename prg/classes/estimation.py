@@ -34,6 +34,7 @@ import numpy as np
 import scipy.optimize as sp_opt
 
 from prg.classes.param_pmm import ParamPMM
+from prg.classes.pmm_filter import PMMFilter1D
 from prg.utils.exceptions import ParamPMMError
 from prg.utils.log import get_logger
 
@@ -266,5 +267,137 @@ def estimate_pmm_mle(
     except ParamPMMError as exc:
         raise ParamPMMError(
             f"MLE returned an invalid tuple {tuple(result.x)}: {exc}",
+        ) from exc
+    return params, result
+
+
+# ---------------------------------------------------------------------------
+# Y-only MLE (Kalman likelihood)
+# ---------------------------------------------------------------------------
+
+
+def _neg_log_likelihood_y_only(
+    params_tuple: np.ndarray,
+    y_arr: np.ndarray,
+) -> float:
+    """Negative log-likelihood of ``Y_1^N`` alone under the PMM.
+
+    Uses the **prediction-error decomposition** (a.k.a. "Kalman
+    likelihood"):
+
+    .. math::
+        \\log p(y_1^N|\\theta) = \\sum_{n=1}^N \\log p(y_n | y_1^{n-1}, \\theta).
+
+    The conditional ``p(Y_n | Y_1^{n-1}, theta)`` is Gaussian with mean
+    ``m_n^Y = alpha_3 * E[X_{n-1}|Y_1^{n-1}] + alpha_4 * Y_{n-1}`` and
+    variance ``S_n^{YY} = alpha_3^2 * Var[X_{n-1}|Y_1^{n-1}] + beta_3``,
+    both already computed by :class:`PMMFilter1D`. ``Y_1`` itself has
+    marginal ``N(0, 1)`` since the PMM is zero-mean unit-variance.
+    """
+    try:
+        params = ParamPMM(*params_tuple)
+    except ParamPMMError:
+        return np.inf
+
+    n = y_arr.size
+    flt = PMMFilter1D(simul_params=None, filter_params=params, n_samples=n)
+    try:
+        e_filter, _, s_arr = flt.filter_observations(y_arr)
+    except Exception:
+        return np.inf
+
+    alpha_3 = params.get_alpha_3()
+    alpha_4 = params.get_alpha_4()
+
+    # First sample: Y_1 ~ N(0, 1).
+    nll = 0.5 * (float(y_arr[0]) ** 2 + np.log(2.0 * np.pi))
+
+    # Subsequent samples: prediction-error contributions.
+    for k in range(1, n):
+        m_y = alpha_3 * e_filter[k - 1] + alpha_4 * y_arr[k - 1]
+        s_yy = float(s_arr[k][1, 1])
+        if s_yy <= 1e-15 or not np.isfinite(s_yy):
+            return np.inf
+        residual = float(y_arr[k] - m_y)
+        nll += 0.5 * (residual * residual / s_yy + np.log(2.0 * np.pi * s_yy))
+    return float(nll)
+
+
+def estimate_pmm_mle_y_only(
+    y: _FloatLike,
+    *,
+    x0: tuple[float, float, float, float, float] | None = None,
+    method: str = "Nelder-Mead",
+    max_iter: int = 2000,
+) -> tuple[ParamPMM, sp_opt.OptimizeResult]:
+    """Estimate ``(a, b, c, d, e)`` from observations ``Y`` alone.
+
+    Optimises the marginal log-likelihood ``log p(Y_1^N | theta)`` via
+    the **innovations / Kalman-likelihood** decomposition — equivalent
+    to EM in the limit, but more direct since the PMM filter already
+    yields the prediction means and variances. **Experimental.**
+
+    Parameters
+    ----------
+    y
+        1-D observation series. Auto-standardised to mean 0 / variance 1.
+    x0
+        Optional initial guess. Defaults to a neutral well-conditioned
+        PMM tuple (Tutorial 07's ``moderate_pmm``).
+    method, max_iter
+        Forwarded to :func:`scipy.optimize.minimize`.
+
+    Returns
+    -------
+    params, result
+        MLE :class:`ParamPMM` and the underlying ``OptimizeResult``.
+
+    Notes
+    -----
+    Identifiability: the PMM is generally identifiable from ``Y`` alone
+    only up to a sign convention on ``(b, d, e)`` (the joint marginal
+    distribution of ``Y`` is invariant under ``(b, d, e) -> -(b, d, e)``
+    when ``X`` is not observed). We post-process the result to enforce
+    ``b >= 0``.
+
+    Compared to :func:`estimate_pmm_mle` (which sees both ``X`` and
+    ``Y``), the Y-only estimator has wider error bars and is more
+    sensitive to the initial guess. The bootstrap or multi-start
+    strategies of Tutorial 09 mitigate this.
+    """
+    y_raw = np.asarray(y, dtype=float)
+    if y_raw.ndim != 1:
+        raise ValueError(f"y must be 1-D, got shape {y_raw.shape}")
+    if y_raw.size < 5:
+        raise ValueError(f"need at least 5 samples for Y-only MLE, got {y_raw.size}")
+    y_arr = _standardise(y_raw)
+
+    if x0 is None:
+        # Neutral starting point: well-conditioned tuple from Tutorial 07.
+        x0_arr = np.array([0.5, 0.3, 0.1, 0.4, 0.2])
+    else:
+        x0_arr = np.asarray(x0, dtype=float)
+
+    result = sp_opt.minimize(
+        _neg_log_likelihood_y_only,
+        x0=x0_arr,
+        args=(y_arr,),
+        method=method,
+        options={"maxiter": max_iter},
+    )
+    if not result.success:
+        _LOGGER.warning("Y-only MLE did not converge: %s", result.message)
+
+    a, b, c, d, e = result.x
+    # Sign convention: b >= 0 (Y-only marginal is invariant under
+    # (b, d, e) -> -(b, d, e)).
+    if b < 0:
+        b, d, e = -b, -d, -e
+
+    try:
+        params = ParamPMM(a, b, c, d, e)
+    except ParamPMMError as exc:
+        raise ParamPMMError(
+            f"Y-only MLE returned an invalid tuple {tuple(result.x)}: {exc}",
         ) from exc
     return params, result
