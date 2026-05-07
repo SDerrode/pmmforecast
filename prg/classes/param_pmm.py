@@ -22,6 +22,7 @@ from __future__ import annotations
 import pickle
 import pprint
 import warnings
+from collections.abc import Iterator
 from pathlib import Path
 from typing import ClassVar
 
@@ -192,7 +193,7 @@ class ParamPMM:
 
     # ------------------------------------------------------------------ generators
 
-    def power_a_generator(self, n: int):
+    def power_a_generator(self, n: int) -> Iterator[np.ndarray]:
         """Yield A, A^2, ..., A^n."""
         a_matrix = self._a_matrix.copy()
         yield a_matrix
@@ -350,7 +351,7 @@ class ParamPMMGenerator:
             return len(payload["ListeTupleOK"])
         return 0
 
-    def iter_params(self):
+    def iter_params(self) -> Iterator[ParamPMM]:
         if self.param != (None, None, None, None, None):
             yield ParamPMM(*self.param)
             return

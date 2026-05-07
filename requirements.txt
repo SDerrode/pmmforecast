@@ -12,3 +12,5 @@ tomli>=2.0; python_version < '3.11'
 pytest>=7.0
 pytest-cov>=4.0
 ruff>=0.5
+mypy>=1.10
+types-tqdm>=4.65

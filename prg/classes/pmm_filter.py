@@ -44,11 +44,26 @@ class PMMFilter1D:
 
     # ------------------------------------------------------------------ seeding
 
+    def _require_simulator(self) -> PMMSimulator1D:
+        """Return the simulator, raising if it was not provided.
+
+        ``simul_params=None`` is only valid when the deterministic
+        :meth:`var_filter_generator` is the only thing the caller intends to
+        run. Any stochastic path goes through this helper so we get a clear
+        error rather than an obscure ``AttributeError``.
+        """
+        if self._simulator is None:
+            raise RuntimeError(
+                "PMMFilter1D was constructed with simul_params=None; pass a "
+                "ParamPMM to enable simulation/filtering."
+            )
+        return self._simulator
+
     def generate_new_seed(self) -> int:
-        return self._simulator.generate_new_seed()
+        return self._require_simulator().generate_new_seed()
 
     def set_seed(self, seed: int) -> None:
-        self._simulator.set_seed(seed)
+        self._require_simulator().set_seed(seed)
 
     # ------------------------------------------------------------------ recursions
 
@@ -96,7 +111,7 @@ class PMMFilter1D:
         a_row_xy = self.filter_params.get_a_row_xy()
         a_row_uv = self.filter_params.get_a_row_uv()
 
-        sim_gen = self._simulator.simulate_generator()
+        sim_gen = self._require_simulator().simulate_generator()
         var_gen = self.var_filter_generator()
 
         e_filter = np.nan

@@ -125,17 +125,21 @@ class PMMPredictor1D:
                 x_n, y_n, _, _, _ = next(filter_gen)
                 yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1]
 
-    def run(self, exp_id: int, plotter: PlotManager | None = None, verbose: int = 0):
+    def run(
+        self, exp_id: int,
+        plotter: PlotManager | None = None,
+        verbose: int = 0,
+    ) -> tuple[float, np.ndarray, np.ndarray]:
         """Run one filter+forecast pass, return ``(mse_predict, mse_x, mse_y)``."""
         gen = self.predict_generator()
         tab = np.array([list(t) for t in gen])
 
-        mse_predict = np.nan
+        mse_predict: float = float("nan")
         if len(tab[self.start_predict_index + 1 :, 2]) > 0:
-            mse_predict = np.square(
+            mse_predict = float(np.square(
                 tab[self.start_predict_index + 1 :, 2]
                 - tab[self.start_predict_index + 1 :, 0]
-            ).mean()
+            ).mean())
 
         if verbose == 2:
             _LOGGER.debug("tab=\n%s", tab)
@@ -171,7 +175,7 @@ def run_one_experiment(
     start_predict_index: int,
     exp_id: int = -1,
     plotter: PlotManager | None = None,
-):
+) -> tuple[float, np.ndarray, np.ndarray, float, np.ndarray, np.ndarray]:
     """Run filter+forecast for the same trajectory under PMM and HMM assumptions.
 
     Logs the seed and final prediction MSE for each pass at ``DEBUG`` level.

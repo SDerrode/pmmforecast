@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import lzma
 import pickle
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from prg.utils.parser import EPS
 
@@ -33,10 +35,12 @@ class GridAnalysis:
 
     # ------------------------------------------------------------------ basic accessors
 
-    def get_pmm_models(self, keys: list[tuple[int, object]]) -> list[tuple]:
+    def get_pmm_models(self, keys: Sequence[tuple[int, Any]]) -> list[tuple]:
         return [self._results[exp_id]["tuple_param_pmm"] for exp_id, _ in keys]
 
-    def get_parameter(self, keys: list[tuple[int, object]], param: str) -> list:
+    def get_parameter(
+        self, keys: Sequence[tuple[int, Any]], param: str,
+    ) -> list[Any]:
         return [self._results[exp_id][param] for exp_id, _ in keys]
 
     # ------------------------------------------------------------------ filters

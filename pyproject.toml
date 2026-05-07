@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.4.0"
+version = "0.5.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -54,6 +54,8 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff>=0.5",
+    "mypy>=1.10",
+    "types-tqdm>=4.65",
 ]
 
 [project.scripts]
@@ -67,6 +69,38 @@ pmmforecast-grid     = "prg.run_grid_analysis:main"
 Homepage   = "https://github.com/sderrode/PMMforecast"
 Repository = "https://github.com/sderrode/PMMforecast"
 Paper      = "https://hal.science/hal-04450999v1"
+
+[tool.mypy]
+python_version = "3.10"
+files = ["prg"]
+# "Balanced" preset: enforce annotations on function signatures, check the
+# bodies of even untyped functions, refuse implicit Optional, surface dead
+# `# type: ignore` comments. Stop short of full --strict (no
+# disallow_any_*, no warn_return_any) so we keep latitude on the math/array
+# heavy bits where Any is the honest description of what scipy hands back.
+check_untyped_defs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+strict_equality = true
+show_error_codes = true
+pretty = true
+
+# scipy / matplotlib don't ship type stubs. Tell mypy to treat them as Any
+# rather than complain about missing imports — we add explicit annotations
+# at our own callsites where types matter.
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*", "matplotlib", "matplotlib.*", "rich", "rich.*", "tomli", "tomli_w"]
+ignore_missing_imports = true
+
+# Tests stay annotated only at the public-API surface; mypy sees pytest
+# fixtures as Any-returning and that's fine.
+[[tool.mypy.overrides]]
+module = ["prg.tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["prg/tests"]

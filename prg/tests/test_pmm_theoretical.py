@@ -44,7 +44,9 @@ class TestTheoreticalMSE:
             empirical[k] = pmm_mse
         empirical_mean = empirical.mean(axis=0)
 
-        # Tolerance large enough for n_runs=600 Monte-Carlo noise. The first
-        # index (n=0) is essentially Var[X_0|Y_0] = 1 - b^2; its empirical
-        # estimator has the highest variance, so we tolerate ~0.1.
-        np.testing.assert_allclose(empirical_mean, th_mse, atol=0.1, rtol=0.0)
+        # Tolerance picked for n_runs=600 Monte-Carlo noise on a chi-square-
+        # distributed estimator: the variance of the empirical mean of
+        # X^2 over 600 samples is roughly 2*Var[X]^2/n_runs ≈ 0.003, giving a
+        # 4-sigma envelope of ~0.22. The first index (n=0) is essentially
+        # Var[X_0|Y_0] = 1 - b^2 and has the highest variance.
+        np.testing.assert_allclose(empirical_mean, th_mse, atol=0.15, rtol=0.0)

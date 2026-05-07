@@ -8,6 +8,7 @@ HMM models, and the analytic prediction MSE.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +42,9 @@ class TheoreticalMSE:
 
     # -------------------------------------------- closed-form Gamma recursion
 
-    def compute_gamma_n_n(self, var_filter_gen) -> float:
+    def compute_gamma_n_n(
+        self, var_filter_gen: Iterator[tuple[float, np.ndarray]],
+    ) -> float:
         """Equation (19) of the paper."""
         var_filter_prev, _ = next(var_filter_gen)
         return (

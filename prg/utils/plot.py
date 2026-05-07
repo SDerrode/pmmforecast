@@ -5,6 +5,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -38,7 +39,7 @@ class PlotManager:
 
     # ------------------------------------------------------------------ helpers
 
-    def _fill_two_regions(self, ax, tab: np.ndarray) -> None:
+    def _fill_two_regions(self, ax: Any, tab: np.ndarray) -> None:
         n_samples = tab.shape[0]
         trange = range(n_samples)
 
@@ -72,7 +73,7 @@ class PlotManager:
             )
 
     def _draw_numerical(
-        self, ax, files: Sequence[str], mean_key: str,
+        self, ax: Any, files: Sequence[str], mean_key: str,
         std_key: str | None = None, color: int = 0,
     ) -> float:
         max_num = 0.0
@@ -100,13 +101,13 @@ class PlotManager:
                 )
         return max_num
 
-    def _open_figure(self, n_samples: int):
+    def _open_figure(self, n_samples: int) -> tuple[int, range, Any]:
         trange = range(0, n_samples)
         _fig, ax = plt.subplots(1, 1, figsize=(6, 2.5), facecolor=FACECOLOR)
-        ax.set_xlim([trange[0], trange[-1]])
+        ax.set_xlim((float(trange[0]), float(trange[-1])))
         return n_samples, trange, ax
 
-    def _close_figure(self, ax, title: str, full_path: str) -> None:
+    def _close_figure(self, ax: Any, title: str, full_path: str) -> None:
         ax.legend()
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         plt.subplots_adjust(top=0.85)
@@ -115,7 +116,7 @@ class PlotManager:
         plt.savefig(full_path, bbox_inches="tight", dpi=DPI, facecolor=FACECOLOR)
         plt.close()
 
-    def _plot_k0_line(self, ax, trange, n_samples: int) -> None:
+    def _plot_k0_line(self, ax: Any, trange: range, n_samples: int) -> None:
         ax.axvline(self.start_predict_index, 0.0, 1.0, color="m", linewidth=1, linestyle="dashed")
         if self.start_predict_index <= trange[-1]:
             ax.annotate(
@@ -281,7 +282,8 @@ class PlotManager:
                 label=r"$\mathrm{E}\left[X_{n+k} \left| \mathbf{y}_1^n \right.\right]$",
                 color=COLOR_CYCLE[2], linewidth=1.0, linestyle="dashdot",
             )
-            text = f"MSE predict = {round(mse_predict, 3)}"
+            mse_predict_text = "n/a" if mse_predict is None else f"{round(mse_predict, 3)}"
+            text = f"MSE predict = {mse_predict_text}"
             ax.annotate(
                 text, xy=(0.9, 1.0), xycoords="axes fraction",
                 ha="center", color="#33FF42",

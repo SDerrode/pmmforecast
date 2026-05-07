@@ -11,6 +11,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0] - 2026-05-07
+
+Static-typing pass: every public surface in ``prg/`` is annotated, mypy
+runs clean, and a blocking GitHub job enforces it on every push and PR.
+
+### Added
+
+- **mypy** as a dev dependency, configured in
+  ``[tool.mypy]`` with the *balanced* preset
+  (``check_untyped_defs``, ``disallow_untyped_defs``,
+  ``disallow_incomplete_defs``, ``no_implicit_optional``,
+  ``warn_redundant_casts``, ``warn_unused_ignores``, ``strict_equality``).
+  External libraries without stubs (scipy, matplotlib, rich, tomli,
+  tomli_w) are silenced via per-module overrides; tests keep
+  ``disallow_untyped_defs = false`` so pytest fixtures type-check.
+- **`typecheck` job in `.github/workflows/ci.yml`** running ``mypy``
+  on every push / PR, **blocking** any further CI step on regression.
+
+### Changed
+
+- Public API of ``prg/classes/`` now carries explicit return type
+  annotations (`Iterator[np.ndarray]` for the generators,
+  `tuple[float, np.ndarray, np.ndarray]` for the predictor's
+  ``run`` and friends, etc.) — the package's intended shapes are now
+  visible to IDE autocompletion.
+- ``GridAnalysis.get_pmm_models`` / ``get_parameter`` accept
+  ``Sequence[tuple[int, Any]]`` (covariant) so callers can pass the
+  ``list[tuple[int, float]]`` that the various ``models_with_*``
+  filters return without the variance-vs-invariance trap.
+- ``PMMFilter1D.{generate_new_seed, set_seed, filter_generator}`` go
+  through a new private helper ``_require_simulator()``: the
+  optional ``simul_params=None`` path raises a clear
+  ``RuntimeError`` instead of an ``AttributeError`` from the inner
+  attribute access.
+- ``run_theoretical_error.py`` renamed reused ``futures`` /
+  ``fut`` / ``params`` variables to ``check_futures`` /
+  ``check_fut`` / ``run_futures`` / ``run_fut`` / ``pmm_h`` so
+  mypy sees the right type at each loop, and tightened the
+  ``check_th_pmm_hmm`` ``None`` narrowing.
+
+### Notes
+
+- ``Any`` is retained as the parameter type for matplotlib axes
+  (``Axes`` is not in the public stubs) and for objects coming back
+  from scipy (whose stubs are partial). The honest description.
+
+---
+
 ## [0.4.0] - 2026-05-06
 
 Robustness pass: centralised logging, custom exception hierarchy, TOML

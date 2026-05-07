@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from tqdm import tqdm
 
-from prg.classes.param_pmm import check_th_pmm_hmm
+from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
 from prg.classes.pmm_predictor import check_num_pmm_hmm
 from prg.classes.pmm_theoretical import run_one_experiment
 from prg.utils.config import SessionConfig, load_session, merge_cli_overrides
@@ -85,12 +85,12 @@ def main() -> None:
         n_samples, start_predict_index, grid_samples, len(candidates),
     )
 
-    accepted = []
+    accepted: list[tuple[ParamPMM, ParamPMM]] = []
     param_str = ""
     if len(candidates) < 100:
         for tup in candidates:
             pmm, hmm = check_th_pmm_hmm(*tup)
-            if pmm is None:
+            if pmm is None or hmm is None:
                 _LOGGER.error("invalid parameter tuple: %s", tup)
                 raise SystemExit(1)
             if check_num_pmm_hmm(pmm, hmm):
@@ -99,15 +99,17 @@ def main() -> None:
             param_str = accepted[0][0].get_abcde_str()
     else:
         with tqdm(total=len(candidates)) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
-            futures = {executor.submit(check_th_pmm_hmm, *tup): tup for tup in candidates}
-            for fut in concurrent.futures.as_completed(futures):
-                tup = futures[fut]
+            check_futures = {
+                executor.submit(check_th_pmm_hmm, *tup): tup for tup in candidates
+            }
+            for check_fut in concurrent.futures.as_completed(check_futures):
+                tup = check_futures[check_fut]
                 try:
-                    pmm, hmm = fut.result()
+                    pmm, hmm = check_fut.result()
                 except Exception as exc:
                     _LOGGER.warning("tuple %s raised: %s", tup, exc)
                 else:
-                    if pmm is not None and check_num_pmm_hmm(pmm, hmm):
+                    if pmm is not None and hmm is not None and check_num_pmm_hmm(pmm, hmm):
                         accepted.append((pmm, hmm))
                 pbar.update(1)
     _LOGGER.info("accepted %d / %d candidates", len(accepted), len(candidates))
@@ -120,26 +122,26 @@ def main() -> None:
     results: dict = {}
     if len(accepted) > 100:
         with tqdm(total=len(accepted)) as pbar, concurrent.futures.ProcessPoolExecutor() as executor:
-            futures = {
+            run_futures = {
                 executor.submit(
-                    run_one_experiment, params[0], params[1],
+                    run_one_experiment, pmm_h[0], pmm_h[1],
                     n_samples, start_predict_index, predict_threshold, data_dir, plotter,
-                ): (exp_id, params)
-                for exp_id, params in enumerate(accepted)
+                ): (exp_id, pmm_h)
+                for exp_id, pmm_h in enumerate(accepted)
             }
-            for fut in concurrent.futures.as_completed(futures):
-                exp_id, params = futures[fut]
+            for run_fut in concurrent.futures.as_completed(run_futures):
+                exp_id, pmm_h = run_futures[run_fut]
                 try:
-                    results[exp_id] = fut.result()
+                    results[exp_id] = run_fut.result()
                 except Exception as exc:
                     _LOGGER.warning(
-                        "tuple %s raised: %s", params[0].get_abcde_str_full(), exc,
+                        "tuple %s raised: %s", pmm_h[0].get_abcde_str_full(), exc,
                     )
                 pbar.update(1)
     else:
-        for exp_id, params in enumerate(accepted):
+        for exp_id, pmm_h in enumerate(accepted):
             results[exp_id] = run_one_experiment(
-                params[0], params[1], n_samples, start_predict_index,
+                pmm_h[0], pmm_h[1], n_samples, start_predict_index,
                 predict_threshold, data_dir, plotter,
             )
 
