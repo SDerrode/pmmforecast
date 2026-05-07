@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`notebooks/tutorial_03_prediction_asymptote.ipynb`** — paper Section 6
+  walkthrough: build the $\Lambda$ matrix from the $\alpha_i$ coefficients,
+  solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, verify the
+  Lyapunov residual is at machine precision, and confirm the deterministic
+  prediction-covariance recursion converges at rate $\rho(A)^{2k}$.
+
 ---
 
 ## [0.5.0] - 2026-05-07
