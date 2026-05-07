@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`notebooks/tutorial_05_real_data.ipynb`** — applies PMM/HMM filters to
+  a deliberately mis-specified AR(2) state with a *delayed* observation
+  $Y_n = (1-\theta)X_n + \theta X_{n-1} + \eta_n$. The mixing coefficient
+  $\theta > 0$ pushes the empirical covariances off the HMM constraint
+  $d = e = ab$, $c = ab^2$, so the PMM picks up real lag-1 information that
+  HMM has to discard (~8% MSE gain on the test seed). Documents the recipe
+  for any standardised mean-0 / unit-variance series.
+
+### Fixed
+
+- **`test_theoretical_matches_numerical_filtering` is now deterministic.**
+  The previous version relied on `secrets.randbits(128)` seeds inside
+  `PMMFilter1D.run_one_experiment`, which made the chi-square estimator at
+  $n=0$ stray outside the `atol=0.15` envelope on unlucky CI runs (Python
+  3.11 leg of the v0.6.0 push). The test now drives the matched filter
+  directly with seeds $0, 1, \dots, n_{\text{runs}}-1$ and tightens
+  `atol` to 0.10.
+
 ---
 
 ## [0.6.0] - 2026-05-07
