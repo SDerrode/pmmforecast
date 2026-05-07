@@ -24,7 +24,7 @@ import pprint
 import warnings
 from collections.abc import Iterator
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 import scipy as sp
@@ -314,6 +314,29 @@ class ParamPMM:
             )
 
 
+_PARAM_PICKLE_WARNING = (
+    "loading pickle data from {path!s}: pickle can execute arbitrary "
+    "code on load; only open files you produced yourself or trust. Set "
+    "PYTHONWARNINGS=ignore::UserWarning to silence."
+)
+
+
+def _load_pickle_with_warning(path: str | Path) -> Any:
+    """Open ``path`` for ``pickle.load`` after emitting a UserWarning.
+
+    Centralises the security warning text used by
+    :class:`ParamPMMGenerator` and (in spirit) by
+    :meth:`prg.classes.grid_analysis.GridAnalysis.from_lzma`.
+    """
+    warnings.warn(
+        _PARAM_PICKLE_WARNING.format(path=path),
+        UserWarning,
+        stacklevel=3,
+    )
+    with Path(path).open("rb") as f:
+        return pickle.load(f)
+
+
 class ParamPMMGenerator:
     """Generator yielding a sequence of ``ParamPMM`` instances.
 
@@ -323,6 +346,14 @@ class ParamPMMGenerator:
     * ``param_set_number=k`` — yields one of the hardcoded reference tuples.
     * ``filename="path.pkl"`` — yields one model per tuple in
       ``pickle.load(filename)['ListeTupleOK']``.
+
+    .. warning::
+
+        The ``filename=`` path deserialises a pickle. Pickle files can
+        execute arbitrary code on load — **only open files you produced
+        yourself** or that you obtained from a trusted source. The class
+        issues a :class:`UserWarning` whenever it falls back to that
+        path, with the file's location.
     """
 
     _PRESETS: ClassVar[dict] = {
@@ -346,8 +377,7 @@ class ParamPMMGenerator:
         if self.param_set_number is not None:
             return 1
         if self.filename is not None:
-            with Path(self.filename).open("rb") as f:
-                payload = pickle.load(f)
+            payload = _load_pickle_with_warning(self.filename)
             return len(payload["ListeTupleOK"])
         return 0
 
@@ -362,8 +392,7 @@ class ParamPMMGenerator:
             yield ParamPMM(*preset())
             return
         if self.filename is not None:
-            with Path(self.filename).open("rb") as f:
-                payload = pickle.load(f)
+            payload = _load_pickle_with_warning(self.filename)
             for tup in payload["ListeTupleOK"]:
                 yield ParamPMM(*tup)
             return

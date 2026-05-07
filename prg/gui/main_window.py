@@ -333,12 +333,23 @@ class PlotPanel(QWidget):
         self.ax_th = self.figure.add_subplot(3, 1, 3)
         self._reset_axes()
 
-    def _reset_axes(self) -> None:
-        for ax, title, ylabel in (
-            (self.ax_x, "Trajectory", r"$X_n$ / $\hat X_n$"),
-            (self.ax_filter, "Filter+predict MSE per step", "MSE"),
-            (self.ax_th, "Theoretical MSE (closed form)", "MSE"),
-        ):
+    def _reset_axes(self, *axes: Any) -> None:
+        """Clear and re-decorate the listed axes.
+
+        With no arguments, clears all three axes (initial-state behaviour).
+        Pass one or two axes to leave the other panels untouched — useful
+        when only the bottom panel is being redrawn (``render_theoretical``)
+        and we want to keep the X-trajectory and the filter MSE from the
+        previous numerical run on screen.
+        """
+        targets: tuple[Any, ...] = axes or (self.ax_x, self.ax_filter, self.ax_th)
+        decoration: dict[int, tuple[str, str]] = {
+            id(self.ax_x): ("Trajectory", r"$X_n$ / $\hat X_n$"),
+            id(self.ax_filter): ("Filter+predict MSE per step", "MSE"),
+            id(self.ax_th): ("Theoretical MSE (closed form)", "MSE"),
+        }
+        for ax in targets:
+            title, ylabel = decoration[id(ax)]
             ax.clear()
             ax.set_title(title, fontsize=9)
             ax.set_xlabel("n")
@@ -352,7 +363,9 @@ class PlotPanel(QWidget):
         th_mse_hmm: np.ndarray,
         start_predict_index: int,
     ) -> None:
-        self._reset_axes()
+        # Only reset the theoretical axis — preserves any X-traj / filter
+        # MSE drawn by an earlier numerical run.
+        self._reset_axes(self.ax_th)
         self.ax_th.plot(th_mse_pmm, label="PMM", color="C0")
         self.ax_th.plot(th_mse_hmm, label="HMM", color="C1")
         self.ax_th.axvline(
@@ -363,6 +376,7 @@ class PlotPanel(QWidget):
 
     def render_numerical(self, result: NumericalResult) -> None:
         """Render a :class:`NumericalResult` produced by :class:`MonteCarloWorker`."""
+        # Numerical run draws into all three axes — clear all.
         self._reset_axes()
         self.ax_x.plot(result.x_traj, label=r"$X_n$ (sim)", color="C2")
         self.ax_x.plot(result.e_traj, label=r"$\hat X_n$ (PMM)", color="C0", linestyle="dashed")

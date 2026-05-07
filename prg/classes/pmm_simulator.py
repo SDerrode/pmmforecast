@@ -15,24 +15,64 @@ _LOGGER = get_logger(__name__)
 
 
 class PMMSimulator1D:
-    """Generate samples from a 1D PMM with zero mean and unit variance."""
+    """Generate samples from a 1D PMM with zero mean and unit variance.
 
-    def __init__(self, simul_params: ParamPMM, n_samples: int) -> None:
+    Parameters
+    ----------
+    simul_params
+        Five-tuple-built model that drives the simulation.
+    n_samples
+        Length of the trajectory.
+    seed
+        Optional deterministic seed. When ``None`` (default) the RNG is
+        seeded *lazily* on first use — this avoids burning OS entropy on
+        ``__init__`` for the typical pattern
+        ``PMMSimulator1D(...).set_seed(k)``.
+
+    Notes
+    -----
+    Lazy seeding (added in v0.9.0) means ``get_seed()`` triggers the
+    auto-seed if no seed has been set yet, so the contract that
+    ``get_seed()`` always returns an ``int`` is preserved.
+    """
+
+    def __init__(
+        self,
+        simul_params: ParamPMM,
+        n_samples: int,
+        seed: int | None = None,
+    ) -> None:
         self.simul_params = simul_params
         self.n_samples = n_samples
-        self.generate_new_seed()
+        # Both initialised lazily — see _ensure_rng. With seed=None the
+        # PMMSimulator1D(...).set_seed(k) pattern that the test suite and
+        # the CLI rely on no longer wastes 128 bits of OS entropy per
+        # construction.
+        self._seed: int | None = None
+        self._rng: np.random.Generator | None = None
+        if seed is not None:
+            self.set_seed(seed)
 
     # ------------------------------------------------------------------ seeding
 
+    def _ensure_rng(self) -> None:
+        """Auto-seed the RNG on first use if no seed was supplied."""
+        if self._rng is None:
+            self.generate_new_seed()
+
     def get_seed(self) -> int:
+        """Return the current seed, auto-generating one if necessary."""
+        self._ensure_rng()
+        assert self._seed is not None  # set by _ensure_rng
         return self._seed
 
     def set_seed(self, seed: int) -> None:
         self._seed = seed
-        self._rng = np.random.default_rng(self._seed)
+        self._rng = np.random.default_rng(seed)
 
     def generate_new_seed(self) -> int:
         self.set_seed(secrets.randbits(128))
+        assert self._seed is not None
         return self._seed
 
     # ------------------------------------------------------------------ sampling
@@ -43,6 +83,8 @@ class PMMSimulator1D:
         Raises :class:`NumericError` if the AR-style recursion produces a
         NaN/Inf — diagnostic for severely ill-conditioned models.
         """
+        self._ensure_rng()
+        assert self._rng is not None
         _LOGGER.debug(
             "PMMSimulator1D: seed=%d, n_samples=%d", self._seed, self.n_samples,
         )

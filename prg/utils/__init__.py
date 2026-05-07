@@ -1,5 +1,6 @@
 """Utility helpers (CLI parser, plotting, IO, logging, config, exceptions)."""
 
+from prg.utils.cli import add_cli_common_flags, prepare_session
 from prg.utils.config import (
     ModelConfig,
     OutputConfig,
@@ -36,10 +37,12 @@ __all__ = [
     "SimulationConfig",
     "TheoreticalConfig",
     "add_args_to_parser",
+    "add_cli_common_flags",
     "exec_and_check",
     "get_logger",
     "load_session",
     "merge_cli_overrides",
+    "prepare_session",
     "save_session",
     "set_dir",
     "setup_logging",

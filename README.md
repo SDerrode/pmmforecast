@@ -319,12 +319,14 @@ on external scipy/matplotlib surfaces).
 │   │   ├── test_grid_analysis.py
 │   │   ├── test_gui.py
 │   │   ├── test_param_pmm.py
+│   │   ├── test_plot.py
 │   │   ├── test_pmm_filter.py
 │   │   ├── test_pmm_predictor.py
 │   │   ├── test_pmm_simulator.py
 │   │   └── test_pmm_theoretical.py
 │   ├── utils/
 │   │   ├── __init__.py
+│   │   ├── cli.py
 │   │   ├── config.py
 │   │   ├── exceptions.py
 │   │   ├── io.py

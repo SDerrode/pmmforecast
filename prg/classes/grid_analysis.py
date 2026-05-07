@@ -7,17 +7,33 @@ The natural source is the LZMA-compressed pickle produced by
 For interactive use (notebooks, ad-hoc scans built from
 :func:`~prg.classes.pmm_theoretical.run_one_experiment`) the constructor
 also accepts a plain in-memory ``results`` dict.
+
+.. warning::
+
+    :meth:`GridAnalysis.from_lzma` deserialises a pickle. Pickle files
+    can execute arbitrary code on load — **only open files you produced
+    yourself** or that you obtained from a trusted source. The method
+    issues a :class:`UserWarning` at every call to make that visible.
 """
 
 from __future__ import annotations
 
 import lzma
 import pickle
+import warnings
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from prg.utils.parser import EPS
+
+# Single source of truth for the pickle-load warning text — re-used by
+# ParamPMMGenerator so the security message stays consistent.
+_PICKLE_WARNING = (
+    "loading pickle data from {path!s}: pickle can execute arbitrary "
+    "code; only open files you produced yourself or trust. Set "
+    "PYTHONWARNINGS=ignore::UserWarning to silence."
+)
 
 
 class GridAnalysis:
@@ -43,11 +59,24 @@ class GridAnalysis:
         start_predict_index: int,
     ) -> GridAnalysis:
         """Load a grid scan from
-        ``<root>/lzma/listResultsTh_<grid>_<n>_<start>.lzma``."""
+        ``<root>/lzma/listResultsTh_<grid>_<n>_<start>.lzma``.
+
+        .. warning::
+
+            Reads a pickle file. **Only call this on files you produced
+            yourself or fully trust** — pickle can execute arbitrary
+            Python on load. The method emits a :class:`UserWarning`
+            stating the path so the call is auditable.
+        """
         lzma_dir = (Path(root) / "lzma").resolve()
         filename = (
             lzma_dir
             / f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
+        )
+        warnings.warn(
+            _PICKLE_WARNING.format(path=filename),
+            UserWarning,
+            stacklevel=2,
         )
         with lzma.open(filename, "rb") as handle:
             results: dict[Any, dict[str, Any]] = pickle.load(handle)

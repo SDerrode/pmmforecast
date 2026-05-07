@@ -11,6 +11,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.9.0] - 2026-05-07
+
+Polish release: closes audit items **H3**, **M1**, **M5**, **M6** plus
+the long-standing plot-coverage gap.
+
+### Added
+
+- **`prg.utils.cli`** — new module factoring the CLI boilerplate that
+  was duplicated across the five `run_*.py` scripts (item **M1**):
+  - ``add_cli_common_flags(parser)`` attaches ``--config`` and
+    ``--log-file`` to any argparse parser.
+  - ``prepare_session(args, overrides)`` calls ``setup_logging``, loads
+    the TOML config (or builds a default ``SessionConfig``), and
+    applies the dotted-key overrides — returns the merged
+    ``SessionConfig``. The four CLIs that consume a ``SessionConfig``
+    (`run_simulator`, `run_filter`, `run_predictor`,
+    `run_theoretical_error`) now share these helpers; ~15 lines × 4
+    files of boilerplate gone.
+- **`PMMSimulator1D(seed=...)`** keyword (item **M5**) — constructor
+  no longer auto-seeds in ``__init__``. The RNG is materialised
+  lazily on first use, or explicitly when ``seed`` is given. The
+  ``PMMSimulator1D(...).set_seed(k)`` pattern that the test suite and
+  the CLI rely on no longer wastes 128 bits of OS entropy per
+  construction. ``get_seed()`` keeps its contract by auto-generating
+  on the first call.
+- **`prg/tests/test_plot.py`** — 9 headless tests for ``PlotManager``
+  driving every public method into ``tmp_path`` and asserting a PNG
+  ≥ 1 KB lands on disk. Coverage on ``prg/utils/plot.py`` jumps from
+  **16 % → 97 %**.
+- **3 new tests** for ``PMMSimulator1D`` lazy seeding (explicit
+  ``seed=`` kwarg, deterministic ``set_seed`` after construction,
+  ``get_seed`` auto-generation).
+- **`pytest.warns(UserWarning, match="pickle")` regression test** on
+  ``GridAnalysis.from_lzma``.
+
+### Changed
+
+- **`PlotPanel._reset_axes(*axes)` accepts axes to clear** (item
+  **M6**). With no arguments it falls back to the legacy "clear all
+  three" behaviour; passing one or two axes leaves the others
+  untouched. ``render_theoretical`` now resets only the bottom axis,
+  preserving any X-trajectory or filter-MSE drawn by an earlier
+  numerical run.
+- **`GridAnalysis.from_lzma`** and **`ParamPMMGenerator`** issue a
+  ``UserWarning`` whenever they call ``pickle.load`` (item **H3**),
+  with the file path embedded so the unsafe load is auditable. The
+  docstrings carry a matching ``.. warning::`` block.
+
+### Internal
+
+- ``GridAnalysis`` and ``ParamPMMGenerator`` share a single warning
+  template (``_PICKLE_WARNING`` / ``_PARAM_PICKLE_WARNING``). A
+  ``_load_pickle_with_warning`` helper centralises the open + warn +
+  load + close pattern in ``param_pmm.py``.
+
+---
+
 ## [0.8.0] - 2026-05-07
 
 Audit follow-through: closes item **H1** (GUI Monte-Carlo blocking the

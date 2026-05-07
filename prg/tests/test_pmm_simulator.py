@@ -67,3 +67,29 @@ class TestSimulator:
         first = sim.get_seed()
         sim.generate_new_seed()
         assert sim.get_seed() != first
+
+
+class TestLazySeeding:
+    """v0.9.0 — PMMSimulator1D no longer auto-seeds in __init__."""
+
+    def test_explicit_seed_kwarg_used(self, pmm_params) -> None:
+        sim = PMMSimulator1D(pmm_params, n_samples=5, seed=12345)
+        assert sim.get_seed() == 12345
+
+    def test_set_seed_after_construction_is_deterministic(self, pmm_params) -> None:
+        # Two simulators that share the same seed must produce the same
+        # trajectory regardless of *when* the seed was set.
+        sim_a = PMMSimulator1D(pmm_params, n_samples=10)
+        sim_a.set_seed(42)
+        sim_b = PMMSimulator1D(pmm_params, n_samples=10, seed=42)
+        traj_a = list(sim_a.simulate_generator())
+        traj_b = list(sim_b.simulate_generator())
+        assert all(np.array_equal(a, b) for a, b in zip(traj_a, traj_b, strict=True))
+
+    def test_get_seed_auto_generates_on_first_call(self, pmm_params) -> None:
+        # No seed kwarg, no set_seed before get_seed — should still return an int.
+        sim = PMMSimulator1D(pmm_params, n_samples=5)
+        seed = sim.get_seed()
+        assert isinstance(seed, int)
+        # Subsequent get_seed returns the same value.
+        assert sim.get_seed() == seed

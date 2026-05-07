@@ -12,9 +12,9 @@ from tqdm import tqdm
 
 from prg.classes.param_pmm import check_th_pmm_hmm
 from prg.classes.pmm_predictor import run_one_experiment
-from prg.utils.config import SessionConfig, load_session, merge_cli_overrides
+from prg.utils.cli import add_cli_common_flags, prepare_session
 from prg.utils.io import set_dir
-from prg.utils.log import get_logger, setup_logging
+from prg.utils.log import get_logger
 from prg.utils.parser import add_args_to_parser
 from prg.utils.plot import PlotManager
 
@@ -24,24 +24,17 @@ _LOGGER = get_logger(__name__)
 def main() -> None:
     parser = argparse.ArgumentParser(description="Filter+forecast PMM data — 1D, mean 0, var 1.")
     add_args_to_parser(parser, ["repobase", "n_samples", "start_predict_index", "with_2sigma", "n_exp"])
-    parser.add_argument("--config", default=None, help="path to a TOML session config")
-    parser.add_argument("--log-file", default=None, help="optional log file")
+    add_cli_common_flags(parser)
     args = parser.parse_args()
 
-    setup_logging(args.verbose, log_file=args.log_file)
-
-    session = load_session(args.config) if args.config else SessionConfig()
-    merge_cli_overrides(
-        session,
-        **{
-            "simulation.n_samples": args.n_samples,
-            "simulation.n_exp": args.n_exp,
-            "predictor.start_predict_index": args.start_predict_index,
-            "output.repobase": args.repobase,
-            "output.plot": args.plot,
-            "output.with_2sigma": args.with_2sigma,
-        },
-    )
+    session = prepare_session(args, {
+        "simulation.n_samples": args.n_samples,
+        "simulation.n_exp": args.n_exp,
+        "predictor.start_predict_index": args.start_predict_index,
+        "output.repobase": args.repobase,
+        "output.plot": args.plot,
+        "output.with_2sigma": args.with_2sigma,
+    })
 
     n_samples = session.simulation.n_samples
     n_exp = session.simulation.n_exp
