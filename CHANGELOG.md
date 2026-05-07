@@ -11,6 +11,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.17.0] - 2026-05-07
+
+Closes the **Tier B** items of the engineering audit. Refactor of
+``prg.classes.estimation`` to expose a clean public surface, factor
+the three MLE optimiser calls behind a shared helper, narrow the
+``except Exception`` clauses, and migrate the ``_FloatLike = Any``
+alias to ``numpy.typing.ArrayLike``. No breaking change for end
+users — the renamed symbols were private and only consumed inside
+the package.
+
+### Changed
+
+- **Public API of `prg.classes.estimation`** (audit M1) — four
+  helpers previously prefixed with an underscore are now public:
+  - ``standardise(arr)``
+  - ``empirical_moments(x, y)``
+  - ``neg_log_likelihood_xy(params_tuple, x_arr, y_arr)``
+  - ``neg_log_likelihood_y_only(params_tuple, y_arr)``
+
+  The module gains an explicit ``__all__`` listing the public
+  surface; ``prg.classes.hypothesis_test`` and the property tests
+  now import the public names instead of reaching into private
+  internals.
+- **`_run_mle_optimiser` shared helper** (audit M3) — the three
+  call sites of ``scipy.optimize.minimize`` (``estimate_pmm_mle``,
+  ``estimate_pmm_mle_y_only``, and the LRT's PMM/HMM fits) now share
+  a single helper that runs the optimisation and emits a uniform
+  convergence-warning log. The LRT itself is decomposed into
+  ``_fit_pmm_mle`` and ``_fit_hmm_mle`` so the body of
+  ``likelihood_ratio_test_hmm_vs_pmm`` drops from 102 to ~30 lines.
+- **Narrower exception filtering** (audit M4) — the
+  ``except Exception`` in ``neg_log_likelihood_y_only`` is replaced
+  with a tuple-typed ``except (ParamPMMError, NumericError,
+  np.linalg.LinAlgError, ValueError)`` (defined as the module-level
+  constant ``_TUPLE_REJECTED_EXCEPTIONS``). Unexpected exceptions
+  now propagate instead of being silently converted to ``+inf``.
+- **`_FloatLike = Any` → `numpy.typing.ArrayLike`** (audit L3) —
+  type alias for "anything 1-D coercible to float array" replaced
+  by the standard NumPy alias, imported under ``TYPE_CHECKING`` so
+  it has no runtime cost. Public API signatures gain proper static
+  array-like typing.
+- **`hypothesis_test._neg_log_likelihood_hmm` validates input shape**
+  (audit M5) — the function now raises ``ValueError`` on a
+  wrong-shape ``ab_tuple`` instead of silently failing later inside
+  the destructuring assignment.
+- **LRT degrees-of-freedom magic value** — the literal ``3`` is now
+  the module-level constant ``_LRT_DOF`` with a comment explaining
+  it as ``5 PMM − 2 HMM free parameters``.
+
+### Tests / docs
+
+- ``test_estimation.py``, ``test_property_invariants.py`` and
+  ``tutorial_09_y_only_estimation.ipynb`` updated to import the new
+  public names.
+
+### Quality gates
+
+- mypy clean, ruff check clean, ``ruff format --check`` clean.
+- 189 unit tests + 1 slow + 54 nbval cells.
+- Coverage 82.35 % (real-code), threshold 80 % met.
+
+### Backlog
+
+Closes engineering-audit Tier B (M1, M3, M4, M5, L3). Open in the
+engineering audit: Tier C (architecture split A1, parallel
+bootstrap P2, subprocess coverage T3). Other open items unchanged
+(C.1 multidim, PyPI #2, MkDocs #4).
+
+---
+
 ## [0.16.1] - 2026-05-07
 
 Patch release closing the **Tier A** items of the second engineering

@@ -10,40 +10,72 @@ Two complementary estimators are exposed:
 * :func:`estimate_pmm_mle` — maximum-likelihood estimate via
   ``scipy.optimize.minimize``, initialised by the moments estimator.
   Slower but tighter for long enough trajectories. **Experimental** —
-  it assumes both ``X`` and ``Y`` are observable; the "Y only" case
-  needs an EM/Kalman approach which is on the backlog.
+  it assumes both ``X`` and ``Y`` are observable.
+
+* :func:`estimate_pmm_mle_y_only` — same idea, but from observations
+  ``Y`` alone (the realistic filtering scenario). Uses the
+  prediction-error decomposition / Kalman likelihood. The marginal
+  distribution of ``Y`` is invariant under the sign flip
+  ``(b, d, e) → -(b, d, e)`` ; we resolve the ambiguity by enforcing
+  ``b ≥ 0`` post-optimisation.
 
 Both estimators standardise the input series to mean 0 / variance 1
 before matching, since the PMM is defined as zero-mean unit-variance.
 The estimated tuple therefore characterises the *standardised* series,
 not the raw signal.
 
+The lower-level building blocks (:func:`standardise`,
+:func:`empirical_moments`, :func:`neg_log_likelihood_xy`,
+:func:`neg_log_likelihood_y_only`) are public so that downstream
+modules — :mod:`prg.classes.hypothesis_test`, the property tests,
+or third-party code — can compose them without importing private
+implementation details.
+
 References
 ----------
-- Sections 1–2 of the LaTeX companion (`docs/PMCParametersAnalysis/`)
+- Sections 1-2 of the LaTeX companion (`docs/PMCParametersAnalysis/`)
   for the definition of Γ_PMM.
-- Pieczynski W. (2003), "Pairwise Markov chains", IEEE TPAMI — for the
+- Pieczynski W. (2003), "Pairwise Markov chains", IEEE TPAMI - for the
   general framework PMM ⊃ HMM.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import numpy as np
 import scipy.optimize as sp_opt
 
 from prg.classes.param_pmm import ParamPMM
 from prg.classes.pmm_filter import PMMFilter1D
-from prg.utils.exceptions import ParamPMMError
+from prg.utils.exceptions import NumericError, ParamPMMError
 from prg.utils.log import get_logger
 
-# Practically anything 1-D coercible to a float array — list, tuple,
-# numpy array. Avoids the ``Sequence[float]`` mypy quirk where numpy
-# arrays fail the protocol check despite being array-like.
-_FloatLike = Any
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
 
 _LOGGER = get_logger(__name__)
+
+# Exceptions that legitimately mean "this tuple is invalid, treat its NLL
+# as +∞" and should not propagate out of an objective function.
+_TUPLE_REJECTED_EXCEPTIONS: tuple[type[Exception], ...] = (
+    ParamPMMError,
+    NumericError,
+    np.linalg.LinAlgError,
+    ValueError,
+)
+
+
+__all__ = [
+    "empirical_moments",
+    "estimate_pmm_from_moments",
+    "estimate_pmm_mle",
+    "estimate_pmm_mle_y_only",
+    "neg_log_likelihood_xy",
+    "neg_log_likelihood_y_only",
+    "standardise",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -51,44 +83,56 @@ _LOGGER = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 
-def _standardise(arr: np.ndarray) -> np.ndarray:
-    """Centre and rescale ``arr`` to mean 0 / variance 1 (population stddev)."""
-    centred = arr - arr.mean()
+def standardise(arr: ArrayLike) -> np.ndarray:
+    """Centre and rescale ``arr`` to mean 0 / variance 1 (population stddev).
+
+    Raises
+    ------
+    ValueError
+        If the input has near-zero variance (``std < 1e-12``) — the
+        series is constant up to numerical noise and PMM estimation
+        would be ill-defined.
+    """
+    a = np.asarray(arr, dtype=float)
+    centred = a - a.mean()
     std = centred.std(ddof=0)
     if std < 1e-12:
-        raise ValueError(
-            f"input series has near-zero variance (std={std:.3e}); PMM estimation requires non-degenerate data.",
+        msg = (
+            f"input series has near-zero variance (std={std:.3e}); "
+            "PMM estimation requires non-degenerate data."
         )
+        raise ValueError(msg)
     return centred / std
 
 
-def _empirical_moments(
-    x: _FloatLike,
-    y: _FloatLike,
+def empirical_moments(
+    x: ArrayLike,
+    y: ArrayLike,
 ) -> tuple[float, float, float, float, float]:
-    """Return ``(a, b, c, d, e)`` from the empirical lag-0/lag-1 covariances
-    of an observed ``(X_n, Y_n)`` trajectory.
+    """Return ``(a, b, c, d, e)`` from the empirical lag-0/lag-1 covariances.
 
     The mapping follows directly from Γ_PMM (`prg.classes.param_pmm`):
     ``a = E[X_n X_{n+1}]``, ``b = E[X_n Y_n]``, ``c = E[Y_n Y_{n+1}]``,
     ``d = E[X_n Y_{n+1}]``, ``e = E[Y_n X_{n+1}]``.
 
-    The series are auto-standardised to unit variance before matching, so
-    the PMM assumption ``Var[X_n] = Var[Y_n] = 1`` holds by construction.
+    The series are auto-standardised to unit variance before matching,
+    so the PMM assumption ``Var[X_n] = Var[Y_n] = 1`` holds by
+    construction.
     """
     x_arr = np.asarray(x, dtype=float)
     y_arr = np.asarray(y, dtype=float)
     if x_arr.shape != y_arr.shape:
-        raise ValueError(
-            f"x and y must have the same shape, got {x_arr.shape} and {y_arr.shape}",
-        )
+        msg = f"x and y must have the same shape, got {x_arr.shape} and {y_arr.shape}"
+        raise ValueError(msg)
     if x_arr.ndim != 1:
-        raise ValueError(f"x must be 1-D, got shape {x_arr.shape}")
+        msg = f"x must be 1-D, got shape {x_arr.shape}"
+        raise ValueError(msg)
     if x_arr.size < 2:
-        raise ValueError(f"need at least 2 samples, got {x_arr.size}")
+        msg = f"need at least 2 samples, got {x_arr.size}"
+        raise ValueError(msg)
 
-    x_arr = _standardise(x_arr)
-    y_arr = _standardise(y_arr)
+    x_arr = standardise(x_arr)
+    y_arr = standardise(y_arr)
 
     b_hat = float(np.mean(x_arr * y_arr))
     a_hat = float(np.mean(x_arr[:-1] * x_arr[1:]))
@@ -99,13 +143,43 @@ def _empirical_moments(
 
 
 # ---------------------------------------------------------------------------
+# Optimiser plumbing
+# ---------------------------------------------------------------------------
+
+
+def _run_mle_optimiser(
+    nll_fn: Callable[..., float],
+    x0_arr: np.ndarray,
+    args: tuple,
+    *,
+    method: str,
+    max_iter: int,
+    label: str,
+) -> sp_opt.OptimizeResult:
+    """Wrap ``scipy.optimize.minimize`` with a uniform convergence-warning
+    contract. Used by every MLE in this module so the log message format
+    stays consistent and the ``options`` plumbing is centralised.
+    """
+    result = sp_opt.minimize(
+        nll_fn,
+        x0=x0_arr,
+        args=args,
+        method=method,
+        options={"maxiter": max_iter},
+    )
+    if not result.success:
+        _LOGGER.warning("%s did not converge: %s", label, result.message)
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Moments estimator
 # ---------------------------------------------------------------------------
 
 
 def estimate_pmm_from_moments(
-    x: _FloatLike,
-    y: _FloatLike,
+    x: ArrayLike,
+    y: ArrayLike,
 ) -> ParamPMM:
     """Estimate the (a, b, c, d, e) tuple from sample lag-1 covariances.
 
@@ -134,23 +208,24 @@ def estimate_pmm_from_moments(
         when the empirical moments are inconsistent with any stationary
         PMM (e.g. very short or pathological series).
     """
-    a_hat, b_hat, c_hat, d_hat, e_hat = _empirical_moments(x, y)
+    a_hat, b_hat, c_hat, d_hat, e_hat = empirical_moments(x, y)
     try:
         return ParamPMM(a_hat, b_hat, c_hat, d_hat, e_hat)
     except ParamPMMError as exc:
-        raise ParamPMMError(
+        msg = (
             f"estimated tuple (a={a_hat:+.3f}, b={b_hat:+.3f}, "
             f"c={c_hat:+.3f}, d={d_hat:+.3f}, e={e_hat:+.3f}) yields a "
-            f"non-PD covariance: {exc}",
-        ) from exc
+            f"non-PD covariance: {exc}"
+        )
+        raise ParamPMMError(msg) from exc
 
 
 # ---------------------------------------------------------------------------
-# Maximum-likelihood estimator (experimental)
+# Joint (X, Y) maximum-likelihood estimator
 # ---------------------------------------------------------------------------
 
 
-def _neg_log_likelihood(
+def neg_log_likelihood_xy(
     params_tuple: np.ndarray,
     x_arr: np.ndarray,
     y_arr: np.ndarray,
@@ -200,8 +275,8 @@ def _neg_log_likelihood(
 
 
 def estimate_pmm_mle(
-    x: _FloatLike,
-    y: _FloatLike,
+    x: ArrayLike,
+    y: ArrayLike,
     *,
     x0: tuple[float, float, float, float, float] | None = None,
     method: str = "Nelder-Mead",
@@ -235,39 +310,39 @@ def estimate_pmm_mle(
 
     Notes
     -----
-    Assumes *both* X and Y are observed. The "Y only" case (which is the
-    typical filtering scenario) needs a Kalman/EM approach not covered
-    here — see the deferred items.
+    Assumes *both* X and Y are observed. The "Y only" case is covered by
+    :func:`estimate_pmm_mle_y_only`.
     """
-    x_arr = _standardise(np.asarray(x, dtype=float))
-    y_arr = _standardise(np.asarray(y, dtype=float))
+    x_arr = standardise(np.asarray(x, dtype=float))
+    y_arr = standardise(np.asarray(y, dtype=float))
     if x_arr.shape != y_arr.shape:
-        raise ValueError("x and y must have the same length")
+        msg = "x and y must have the same length"
+        raise ValueError(msg)
     if x_arr.size < 5:
-        raise ValueError(f"need at least 5 samples for MLE, got {x_arr.size}")
+        msg = f"need at least 5 samples for MLE, got {x_arr.size}"
+        raise ValueError(msg)
 
     x0_arr = (
-        np.asarray(x0, dtype=float) if x0 is not None else np.asarray(_empirical_moments(x_arr, y_arr), dtype=float)
+        np.asarray(x0, dtype=float)
+        if x0 is not None
+        else np.asarray(empirical_moments(x_arr, y_arr), dtype=float)
     )
 
-    result = sp_opt.minimize(
-        _neg_log_likelihood,
-        x0=x0_arr,
-        args=(x_arr, y_arr),
+    result = _run_mle_optimiser(
+        neg_log_likelihood_xy,
+        x0_arr,
+        (x_arr, y_arr),
         method=method,
-        options={"maxiter": max_iter},
+        max_iter=max_iter,
+        label="MLE",
     )
-
-    if not result.success:
-        _LOGGER.warning("MLE did not converge: %s", result.message)
 
     a, b, c, d, e = result.x
     try:
         params = ParamPMM(a, b, c, d, e)
     except ParamPMMError as exc:
-        raise ParamPMMError(
-            f"MLE returned an invalid tuple {tuple(result.x)}: {exc}",
-        ) from exc
+        msg = f"MLE returned an invalid tuple {tuple(result.x)}: {exc}"
+        raise ParamPMMError(msg) from exc
     return params, result
 
 
@@ -276,23 +351,27 @@ def estimate_pmm_mle(
 # ---------------------------------------------------------------------------
 
 
-def _neg_log_likelihood_y_only(
+def neg_log_likelihood_y_only(
     params_tuple: np.ndarray,
     y_arr: np.ndarray,
 ) -> float:
-    """Negative log-likelihood of ``Y_1^N`` alone under the PMM.
+    r"""Negative log-likelihood of ``Y_1^N`` alone under the PMM.
 
     Uses the **prediction-error decomposition** (a.k.a. "Kalman
     likelihood"):
 
     .. math::
-        \\log p(y_1^N|\\theta) = \\sum_{n=1}^N \\log p(y_n | y_1^{n-1}, \\theta).
+        \log p(y_1^N|\theta) = \sum_{n=1}^N \log p(y_n | y_1^{n-1}, \theta).
 
     The conditional ``p(Y_n | Y_1^{n-1}, theta)`` is Gaussian with mean
     ``m_n^Y = alpha_3 * E[X_{n-1}|Y_1^{n-1}] + alpha_4 * Y_{n-1}`` and
     variance ``S_n^{YY} = alpha_3^2 * Var[X_{n-1}|Y_1^{n-1}] + beta_3``,
     both already computed by :class:`PMMFilter1D`. ``Y_1`` itself has
     marginal ``N(0, 1)`` since the PMM is zero-mean unit-variance.
+
+    Returns ``+inf`` for tuples that fail the strict constructor or
+    drive the filter to non-finite values, so the optimiser is repelled
+    from the algebraic boundary.
     """
     try:
         params = ParamPMM(*params_tuple)
@@ -303,7 +382,7 @@ def _neg_log_likelihood_y_only(
     flt = PMMFilter1D(simul_params=None, filter_params=params, n_samples=n)
     try:
         e_filter, _, s_arr = flt.filter_observations(y_arr)
-    except Exception:
+    except _TUPLE_REJECTED_EXCEPTIONS:
         return np.inf
 
     alpha_3 = params.get_alpha_3()
@@ -324,7 +403,7 @@ def _neg_log_likelihood_y_only(
 
 
 def estimate_pmm_mle_y_only(
-    y: _FloatLike,
+    y: ArrayLike,
     *,
     x0: tuple[float, float, float, float, float] | None = None,
     method: str = "Nelder-Mead",
@@ -359,34 +438,26 @@ def estimate_pmm_mle_y_only(
     distribution of ``Y`` is invariant under ``(b, d, e) -> -(b, d, e)``
     when ``X`` is not observed). We post-process the result to enforce
     ``b >= 0``.
-
-    Compared to :func:`estimate_pmm_mle` (which sees both ``X`` and
-    ``Y``), the Y-only estimator has wider error bars and is more
-    sensitive to the initial guess. The bootstrap or multi-start
-    strategies of Tutorial 09 mitigate this.
     """
     y_raw = np.asarray(y, dtype=float)
     if y_raw.ndim != 1:
-        raise ValueError(f"y must be 1-D, got shape {y_raw.shape}")
+        msg = f"y must be 1-D, got shape {y_raw.shape}"
+        raise ValueError(msg)
     if y_raw.size < 5:
-        raise ValueError(f"need at least 5 samples for Y-only MLE, got {y_raw.size}")
-    y_arr = _standardise(y_raw)
+        msg = f"need at least 5 samples for Y-only MLE, got {y_raw.size}"
+        raise ValueError(msg)
+    y_arr = standardise(y_raw)
 
-    if x0 is None:
-        # Neutral starting point: well-conditioned tuple from Tutorial 07.
-        x0_arr = np.array([0.5, 0.3, 0.1, 0.4, 0.2])
-    else:
-        x0_arr = np.asarray(x0, dtype=float)
+    x0_arr = np.array([0.5, 0.3, 0.1, 0.4, 0.2]) if x0 is None else np.asarray(x0, dtype=float)
 
-    result = sp_opt.minimize(
-        _neg_log_likelihood_y_only,
-        x0=x0_arr,
-        args=(y_arr,),
+    result = _run_mle_optimiser(
+        neg_log_likelihood_y_only,
+        x0_arr,
+        (y_arr,),
         method=method,
-        options={"maxiter": max_iter},
+        max_iter=max_iter,
+        label="Y-only MLE",
     )
-    if not result.success:
-        _LOGGER.warning("Y-only MLE did not converge: %s", result.message)
 
     a, b, c, d, e = result.x
     # Sign convention: b >= 0 (Y-only marginal is invariant under
@@ -397,7 +468,6 @@ def estimate_pmm_mle_y_only(
     try:
         params = ParamPMM(a, b, c, d, e)
     except ParamPMMError as exc:
-        raise ParamPMMError(
-            f"Y-only MLE returned an invalid tuple {tuple(result.x)}: {exc}",
-        ) from exc
+        msg = f"Y-only MLE returned an invalid tuple {tuple(result.x)}: {exc}"
+        raise ParamPMMError(msg) from exc
     return params, result

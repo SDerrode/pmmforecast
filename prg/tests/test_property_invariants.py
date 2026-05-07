@@ -33,7 +33,7 @@ import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
-from prg.classes.estimation import _neg_log_likelihood_y_only
+from prg.classes.estimation import neg_log_likelihood_y_only
 from prg.classes.param_pmm import ParamPMM, check_th_pmm_hmm
 from prg.classes.pmm_filter import PMMFilter1D
 from prg.classes.pmm_simulator import PMMSimulator1D
@@ -260,8 +260,8 @@ class TestYOnlyIdentifiability:
         # Standardise as the estimator would.
         y_std = (y_arr - y_arr.mean()) / y_arr.std(ddof=0)
 
-        nll_pos = _neg_log_likelihood_y_only(np.array(tup), y_std)
-        nll_neg = _neg_log_likelihood_y_only(np.array(flipped), y_std)
+        nll_pos = neg_log_likelihood_y_only(np.array(tup), y_std)
+        nll_neg = neg_log_likelihood_y_only(np.array(flipped), y_std)
 
         # Both finite ⇒ they must agree.
         if math.isfinite(nll_pos) and math.isfinite(nll_neg):

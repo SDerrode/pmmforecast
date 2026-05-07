@@ -21,23 +21,31 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
-import scipy.optimize as sp_opt
 import scipy.stats as sp_stats
 
 from prg.classes.estimation import (
-    _empirical_moments,
-    _FloatLike,
-    _neg_log_likelihood,
-    _standardise,
+    _run_mle_optimiser,
+    empirical_moments,
+    neg_log_likelihood_xy,
+    standardise,
 )
 from prg.classes.param_pmm import ParamPMM
 from prg.classes.pmm_simulator import PMMSimulator1D
 from prg.utils.exceptions import ParamPMMError
 from prg.utils.log import get_logger
 
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
+
 _LOGGER = get_logger(__name__)
+
+# Free-parameter count difference (5 PMM − 2 HMM = 3) — used to build
+# the chi^2 null distribution. Pulled out as a module-level constant so
+# the magic 3 is documented in one place.
+_LRT_DOF = 3
 
 
 @dataclass(frozen=True)
@@ -67,7 +75,7 @@ class LRTResult:
     log_likelihood_hmm: float
     pmm_params: ParamPMM
     hmm_params: ParamPMM
-    df: int = 3
+    df: int = _LRT_DOF
 
 
 def _neg_log_likelihood_hmm(
@@ -77,18 +85,78 @@ def _neg_log_likelihood_hmm(
 ) -> float:
     """Negative log-likelihood under the HMM constraint ``c=ab^2, d=e=ab``.
 
-    Forwarded to :func:`prg.classes.estimation._neg_log_likelihood` with
+    Forwards to :func:`prg.classes.estimation.neg_log_likelihood_xy` with
     the constrained 5-tuple ``(a, b, a*b**2, a*b, a*b)`` so the two
     estimators share the same Gaussian-likelihood code path.
     """
+    if len(ab_tuple) != 2:
+        msg = f"ab_tuple must have shape (2,), got {tuple(ab_tuple)}"
+        raise ValueError(msg)
     a, b = ab_tuple
     full = np.array([a, b, a * b * b, a * b, a * b])
-    return _neg_log_likelihood(full, x_arr, y_arr)
+    return neg_log_likelihood_xy(full, x_arr, y_arr)
+
+
+def _fit_pmm_mle(
+    x_arr: np.ndarray,
+    y_arr: np.ndarray,
+    pmm_x0: tuple[float, float, float, float, float] | None,
+    *,
+    method: str,
+    max_iter: int,
+) -> tuple[ParamPMM, float]:
+    """Fit the unrestricted PMM by MLE; return ``(params, log_likelihood)``."""
+    pmm_x0_arr = (
+        np.asarray(pmm_x0, dtype=float)
+        if pmm_x0 is not None
+        else np.asarray(empirical_moments(x_arr, y_arr), dtype=float)
+    )
+    result = _run_mle_optimiser(
+        neg_log_likelihood_xy,
+        pmm_x0_arr,
+        (x_arr, y_arr),
+        method=method,
+        max_iter=max_iter,
+        label="PMM MLE",
+    )
+    try:
+        params = ParamPMM(*result.x)
+    except ParamPMMError as exc:
+        msg = f"PMM MLE returned an invalid tuple {tuple(result.x)}: {exc}"
+        raise ParamPMMError(msg) from exc
+    return params, -float(result.fun)
+
+
+def _fit_hmm_mle(
+    x_arr: np.ndarray,
+    y_arr: np.ndarray,
+    hmm_x0: tuple[float, float] | None,
+    *,
+    method: str,
+    max_iter: int,
+) -> tuple[ParamPMM, float]:
+    """Fit the HMM-constrained model (2 free params) by MLE."""
+    if hmm_x0 is not None:
+        hmm_x0_arr = np.asarray(hmm_x0, dtype=float)
+    else:
+        a_m, b_m, *_ = empirical_moments(x_arr, y_arr)
+        hmm_x0_arr = np.array([a_m, b_m])
+    result = _run_mle_optimiser(
+        _neg_log_likelihood_hmm,
+        hmm_x0_arr,
+        (x_arr, y_arr),
+        method=method,
+        max_iter=max_iter,
+        label="HMM MLE",
+    )
+    a_h, b_h = result.x
+    params = ParamPMM(a_h, b_h, a_h * b_h * b_h, a_h * b_h, a_h * b_h)
+    return params, -float(result.fun)
 
 
 def likelihood_ratio_test_hmm_vs_pmm(
-    x: _FloatLike,
-    y: _FloatLike,
+    x: ArrayLike,
+    y: ArrayLike,
     *,
     pmm_x0: tuple[float, float, float, float, float] | None = None,
     hmm_x0: tuple[float, float] | None = None,
@@ -128,58 +196,24 @@ def likelihood_ratio_test_hmm_vs_pmm(
     distribution. For short series (``n < 200``) prefer the bootstrap
     alternative — see :func:`bootstrap_lrt_p_value` and Tutorial 08.
     """
-    x_arr = _standardise(np.asarray(x, dtype=float))
-    y_arr = _standardise(np.asarray(y, dtype=float))
+    x_arr = standardise(np.asarray(x, dtype=float))
+    y_arr = standardise(np.asarray(y, dtype=float))
     if x_arr.shape != y_arr.shape:
-        raise ValueError("x and y must have the same length")
+        msg = "x and y must have the same length"
+        raise ValueError(msg)
     if x_arr.size < 5:
-        raise ValueError(f"need at least 5 samples for LRT, got {x_arr.size}")
+        msg = f"need at least 5 samples for LRT, got {x_arr.size}"
+        raise ValueError(msg)
 
-    # --- PMM MLE (unrestricted) -------------------------------------------
-    pmm_x0_arr = (
-        np.asarray(pmm_x0, dtype=float)
-        if pmm_x0 is not None
-        else np.asarray(_empirical_moments(x_arr, y_arr), dtype=float)
+    pmm_params, log_l_pmm = _fit_pmm_mle(
+        x_arr, y_arr, pmm_x0, method=method, max_iter=max_iter,
     )
-    pmm_result = sp_opt.minimize(
-        _neg_log_likelihood,
-        x0=pmm_x0_arr,
-        args=(x_arr, y_arr),
-        method=method,
-        options={"maxiter": max_iter},
+    hmm_params, log_l_hmm = _fit_hmm_mle(
+        x_arr, y_arr, hmm_x0, method=method, max_iter=max_iter,
     )
-    if not pmm_result.success:
-        _LOGGER.warning("PMM MLE did not converge: %s", pmm_result.message)
-    try:
-        pmm_params = ParamPMM(*pmm_result.x)
-    except ParamPMMError as exc:
-        raise ParamPMMError(
-            f"PMM MLE returned an invalid tuple {tuple(pmm_result.x)}: {exc}",
-        ) from exc
-    log_l_pmm = -float(pmm_result.fun)
 
-    # --- HMM MLE (2 free parameters) --------------------------------------
-    if hmm_x0 is not None:
-        hmm_x0_arr = np.asarray(hmm_x0, dtype=float)
-    else:
-        a_m, b_m, *_ = _empirical_moments(x_arr, y_arr)
-        hmm_x0_arr = np.array([a_m, b_m])
-    hmm_result = sp_opt.minimize(
-        _neg_log_likelihood_hmm,
-        x0=hmm_x0_arr,
-        args=(x_arr, y_arr),
-        method=method,
-        options={"maxiter": max_iter},
-    )
-    if not hmm_result.success:
-        _LOGGER.warning("HMM MLE did not converge: %s", hmm_result.message)
-    a_h, b_h = hmm_result.x
-    hmm_params = ParamPMM(a_h, b_h, a_h * b_h * b_h, a_h * b_h, a_h * b_h)
-    log_l_hmm = -float(hmm_result.fun)
-
-    # --- LRT statistic and asymptotic p-value -----------------------------
     statistic = float(2.0 * (log_l_pmm - log_l_hmm))
-    p_value = float(sp_stats.chi2.sf(statistic, df=3))
+    p_value = float(sp_stats.chi2.sf(statistic, df=_LRT_DOF))
 
     return LRTResult(
         statistic=statistic,
@@ -192,8 +226,8 @@ def likelihood_ratio_test_hmm_vs_pmm(
 
 
 def bootstrap_lrt_p_value(
-    x: _FloatLike,
-    y: _FloatLike,
+    x: ArrayLike,
+    y: ArrayLike,
     *,
     n_bootstrap: int = 200,
     seed: int = 0,
@@ -249,6 +283,7 @@ def bootstrap_lrt_p_value(
 
     valid = t_boot[~np.isnan(t_boot)]
     if valid.size == 0:
-        raise RuntimeError("all bootstrap iterations failed; cannot compute p-value")
+        msg = "all bootstrap iterations failed; cannot compute p-value"
+        raise RuntimeError(msg)
     p_value = float(np.mean(valid >= t_obs))
     return t_obs, p_value, t_boot

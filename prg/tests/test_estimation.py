@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 
 from prg.classes.estimation import (
-    _empirical_moments,
-    _standardise,
+    empirical_moments,
     estimate_pmm_from_moments,
     estimate_pmm_mle,
     estimate_pmm_mle_y_only,
+    standardise,
 )
 from prg.classes.param_pmm import ParamPMM
 from prg.tests.conftest import simulate_xy as _simulate_xy
@@ -25,27 +25,27 @@ class TestStandardise:
     def test_returns_zero_mean_unit_variance(self) -> None:
         rng = np.random.default_rng(0)
         arr = rng.normal(loc=3.5, scale=2.1, size=500)
-        out = _standardise(arr)
+        out = standardise(arr)
         assert abs(out.mean()) < 1e-12
         assert abs(out.std(ddof=0) - 1.0) < 1e-12
 
     def test_constant_series_raises(self) -> None:
         with pytest.raises(ValueError, match="near-zero variance"):
-            _standardise(np.full(10, 4.2))
+            standardise(np.full(10, 4.2))
 
 
 class TestEmpiricalMoments:
     def test_shape_mismatch_raises(self) -> None:
         with pytest.raises(ValueError, match="same shape"):
-            _empirical_moments([1, 2, 3], [1, 2])
+            empirical_moments([1, 2, 3], [1, 2])
 
     def test_too_short_raises(self) -> None:
         with pytest.raises(ValueError, match="at least 2"):
-            _empirical_moments([0.5], [0.3])
+            empirical_moments([0.5], [0.3])
 
     def test_two_d_raises(self) -> None:
         with pytest.raises(ValueError, match="1-D"):
-            _empirical_moments(np.zeros((4, 2)), np.zeros((4, 2)))
+            empirical_moments(np.zeros((4, 2)), np.zeros((4, 2)))
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +98,7 @@ class TestEstimatePmmFromMoments:
         # has det(Gamma) < 0 — confirmed by direct ParamPMM construction.
         monkeypatch.setattr(
             est,
-            "_empirical_moments",
+            "empirical_moments",
             lambda _x, _y: (0.99, 0.5, 0.99, 0.99, 0.99),
         )
 
