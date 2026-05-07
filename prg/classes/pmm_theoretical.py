@@ -68,6 +68,22 @@ class TheoreticalMSE:
         self._beta_1, self._beta_2, self._beta_3 = pmm_params.get_beta_123()
         self._alpha_1, self._alpha_2, self._alpha_3, self._alpha_4 = pmm_params.get_alpha_1234()
 
+        # Pre-computed auxiliary tables shared by the Gamma recursion and the
+        # MSE-diff vectorisation. Both run in O(n_samples) at construction:
+        # `_a_powers[k]` holds A**k for k = 0 .. n_samples-1, and `_yy[i, j]`
+        # holds E[Y_i Y_j] = b * (A^|i-j|)[1, 0] + (A^|i-j|)[1, 1] for i != j
+        # (1 on the diagonal). The Toeplitz structure means we materialise it
+        # from a single first-row vector.
+        self._a_powers: list[np.ndarray] = [np.eye(2)]
+        for _ in range(1, n_samples):
+            self._a_powers.append(self._a_powers[-1].dot(self._a_matrix))
+        first_row = np.empty(n_samples)
+        first_row[0] = 1.0
+        for k in range(1, n_samples):
+            a_pow = self._a_powers[k]
+            first_row[k] = self._b * a_pow[1, 0] + a_pow[1, 1]
+        self._yy: np.ndarray = sp.linalg.toeplitz(first_row)
+
     # -------------------------------------------- closed-form Gamma recursion
 
     def compute_gamma_n_n(
@@ -120,13 +136,12 @@ class TheoreticalMSE:
                     tab_gamma[col, col], tab_gamma[row, col - 1]
                 )
 
-        # Prediction region.
+        # Prediction region — re-use the pre-computed A^k table from __init__
+        # rather than spinning a fresh generator (the value at col is A^k with
+        # k = col - min_index + 1, which is at most n_samples - 1).
         if self._start_predict_index + 1 < self._n_samples:
-            power_a_gen = self._params.power_a_generator(
-                self._n_samples - self._start_predict_index - 1
-            )
             for col in range(self._min_index, self._n_samples):
-                a_k = next(power_a_gen)
+                a_k = self._a_powers[col - self._min_index + 1]
                 row = self._start_predict_index
                 tab_gamma[row, col] = self.compute_gamma_n_npk(
                     tab_gamma[row, self._start_predict_index], a_k
@@ -141,38 +156,32 @@ class TheoreticalMSE:
     # -------------------------------------------- MSE difference and absolute MSE
 
     def compute_instant_mse_diff(self, diff_gamma: np.ndarray) -> np.ndarray:
-        """MSE difference (HMM - PMM) per instant from the PMM/HMM Gamma diff."""
+        """MSE difference (HMM - PMM) per instant from the PMM/HMM Gamma diff.
+
+        Vectorised since v0.12.0: uses the pre-computed Toeplitz matrix
+        ``self._yy`` (built in :meth:`__init__`) so the cost is **O(n²)** per
+        column — a single ``d.T @ YY @ d`` quadratic form — instead of the
+        original triple-loop with ``np.linalg.matrix_power`` calls inside,
+        which was **O(n³ log n)**. The numerical result is mathematically
+        identical (a re-association of the same sum); see
+        ``test_theoretical_matches_numerical_filtering``.
+        """
         diff_th = np.zeros(shape=(self._n_samples,))
 
-        # Filtering region.
+        # Filtering region: column k uses the (k+1) past observations.
         for col in range(0, self._min_index):
-            sum_col = 0.0
-            for i in range(0, col + 1):
-                sum_inner = 0.0
-                for j in range(0, col + 1):
-                    if i == j:
-                        e_ij = 1.0
-                    else:
-                        a_pow = np.linalg.matrix_power(self._a_matrix, abs(i - j))
-                        e_ij = self._b * a_pow[1, 0] + a_pow[1, 1]
-                    sum_inner += diff_gamma[j, col] * e_ij
-                sum_col += diff_gamma[i, col] * sum_inner
-            diff_th[col] = sum_col
+            size = col + 1
+            d = diff_gamma[:size, col]
+            diff_th[col] = float(d.dot(self._yy[:size, :size]).dot(d))
 
-        # Prediction region.
-        for col in range(self._min_index, self._n_samples):
-            sum_col = 0.0
-            for i in range(0, self._start_predict_index + 1):
-                sum_inner = 0.0
-                for j in range(0, self._start_predict_index + 1):
-                    if i == j:
-                        e_ij = 1.0
-                    else:
-                        a_pow = np.linalg.matrix_power(self._a_matrix, abs(i - j))
-                        e_ij = self._b * a_pow[1, 0] + a_pow[1, 1]
-                    sum_inner += diff_gamma[j, col] * e_ij
-                sum_col += diff_gamma[i, col] * sum_inner
-            diff_th[col] = sum_col
+        # Prediction region: the past-observation window stays fixed at
+        # start_predict_index + 1, so we slice the YY block once and re-use it.
+        if self._min_index < self._n_samples:
+            size = self._start_predict_index + 1
+            yy_block = self._yy[:size, :size]
+            for col in range(self._min_index, self._n_samples):
+                d = diff_gamma[:size, col]
+                diff_th[col] = float(d.dot(yy_block).dot(d))
 
         return diff_th
 

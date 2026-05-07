@@ -11,6 +11,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.12.0] - 2026-05-07
+
+Scientific-content release: closes the **Tier A** items of the scientific
+audit (parameter estimation, paper-reproduction notebook, asymptotic
+algorithm refactor, parametrised reference-tuple fixture, LaTeX↔code
+notation glossary). The headline addition is a public estimation API,
+which lifts the package from "validate the theory" to "apply the
+method on real data".
+
+### Added
+
+- **`prg.classes.estimation`** — new module with two public estimators:
+  - `estimate_pmm_from_moments(x, y) -> ParamPMM` — deterministic O(n)
+    moment matching of the empirical lag-0/lag-1 covariances against
+    Γ_PMM. Series are auto-standardised to mean 0 / variance 1.
+  - `estimate_pmm_mle(x, y) -> (ParamPMM, OptimizeResult)` — maximum
+    likelihood via `scipy.optimize.minimize`, initialised from the
+    moment estimator. **Experimental**: assumes both X and Y observed
+    (the Y-only Kalman/EM case is on the backlog).
+- **`tutorial_00_reproduce_paper.ipynb`** — reproduces Table 1 of the
+  IEEE CMCSI 2023 paper at the 1 000-experiment scale (HMM=0.813,
+  PMM=0.569 vs paper 0.817 / 0.575 — within ±0.01). CLI command for
+  the full 100 000-experiment reproduction documented inline.
+- **`tutorial_07_parameter_estimation.ipynb`** — 13 cells covering
+  sanity check on simulated PMM, error-vs-sample-size scan on a
+  log-log plot, and a real-ish AR(2) example reusing Tutorial 05's
+  dataset with a clean estimator API instead of hand-rolled moments.
+- **`docs/notation.md`** — full glossary mapping LaTeX symbols (α, β,
+  γ, Λ, …) of the paper and the LaTeX companion to the corresponding
+  Python identifiers in `prg.classes.*`. Linked from the README's
+  Tutorials section.
+- **`prg/tests/conftest.py`: `REFERENCE_TUPLES`** — typed list of 5
+  constructible (a,b,c,d,e) tuples (showcase, paper §1, strict HMM,
+  moderate PMM, b<0 quadrant) plus a `reference_pmm` parametrised
+  fixture. The cardinal `test_theoretical_matches_numerical_filtering`
+  now runs against all 5 tuples; the failure message embeds the tuple
+  name so a regression is easy to triage.
+- **`prg/tests/test_estimation.py`** — 11 tests covering both
+  estimators (recovery, propagation of constructor errors, strict-HMM
+  case, edge cases on inputs).
+
+### Changed
+
+- **`TheoreticalMSE.compute_instant_mse_diff`** is now **O(n²)** instead
+  of O(n³ log n). The constructor pre-computes a list of A^k matrices
+  and the n×n Toeplitz `E[Y_i Y_j]` matrix once; the routine is then a
+  per-column quadratic form `d.T @ YY @ d`. Numerically identical to
+  machine precision (max relative diff ~3.8e-16); ~50× faster at
+  n=500. `compute_gamma` re-uses the same `_a_powers` cache.
+- **`docs/README.md`** — was broken (linked to a directory that no
+  longer exists, prose in French) → rewritten in English with correct
+  links to `PMCParametersAnalysis/`, `notation.md`, slides, and the
+  bundled background PDFs.
+
+### Coverage
+
+- Total: **88 %** unchanged ; **156 unit tests** (was 141, +11
+  estimation +4 parametrised theoretical), **44 nbval cells** (was 33,
+  +6 tutorial 00 +6 tutorial 07).
+
+### Backlog moved forward
+
+Closes Tier A items 1–5 of the scientific audit. Open items: Tier B
+(hypothesis test PMM-vs-HMM, Cauchy convergence proofs in LaTeX
+§§4-5, EM/Kalman for Y-only MLE) and Tier C (multidimensional case,
+extended bibliography).
+
+---
+
 ## [0.11.0] - 2026-05-07
 
 Polish release: closes the eight low-severity audit nits **L1–L8** and

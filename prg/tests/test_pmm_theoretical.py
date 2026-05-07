@@ -36,16 +36,19 @@ class TestTheoreticalMSE:
         mse, _ = th.compute_th_mse_for_pmm()
         assert np.all(mse >= 0)
 
-    def test_theoretical_matches_numerical_filtering(self, pmm_params, hmm_params) -> None:
+    def test_theoretical_matches_numerical_filtering(self, reference_pmm) -> None:
         """The instantaneous theoretical MSE should match the empirical mean.
 
-        Use a fixed sequence of seeds (0, 1, …, n_runs-1) so the test is
-        deterministic across runs and CI matrices: a flaky variance-of-the-
-        empirical-mean check could otherwise fall outside any tolerance for
-        unlucky seeds. With seeds frozen we can pick a tight atol that is
-        still loose enough to absorb the chi-square estimator's finite-sample
-        bias at the first index.
+        Parametrised over the 5 reference tuples in ``conftest.py`` so a
+        regression on any one of them surfaces a precise tuple identifier
+        in the test output. Uses a fixed sequence of seeds (0, 1, …,
+        n_runs-1) so the test is deterministic across runs and CI matrices:
+        a flaky variance-of-the-empirical-mean check could otherwise fall
+        outside any tolerance for unlucky seeds. With seeds frozen we can
+        pick a tight atol that is still loose enough to absorb the chi-
+        square estimator's finite-sample bias at the first index.
         """
+        name, pmm_params, _hmm_params = reference_pmm
         n_samples = 5
         n_runs = 600
 
@@ -63,8 +66,15 @@ class TestTheoreticalMSE:
 
         # With 600 deterministic runs the empirical mean is reproducible to
         # machine precision; the 0.10 envelope absorbs the chi-square
-        # estimator's finite-sample bias at n=0.
-        np.testing.assert_allclose(empirical_mean, th_mse, atol=0.10, rtol=0.0)
+        # estimator's finite-sample bias at n=0. The error message embeds
+        # the reference-tuple name to make a regression easy to triage.
+        np.testing.assert_allclose(
+            empirical_mean,
+            th_mse,
+            atol=0.10,
+            rtol=0.0,
+            err_msg=f"theoretical vs empirical MSE mismatch for tuple {name!r}",
+        )
 
 
 class TestRunOneExperimentHelpers:
