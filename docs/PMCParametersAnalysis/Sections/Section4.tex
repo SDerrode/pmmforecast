@@ -1,9 +1,28 @@
 \section{Limite de l'erreur de filtrage  d'un \PMM}\label{sec:quatre}
 
-Nous cherchons à calculer la limite, quand $n$ tend vers l'infini, de $\Varc{\Xn}{\Yunn}$. 
+Nous cherchons à calculer la limite, quand $n$ tend vers l'infini, de $\Varc{\Xn}{\Yunn}$.
 
-\todowarn[shadow,inline]{Vérifier l'existence (suite de cauchy) avant de calculer la limite.}
+\subsection{Existence de la limite}\label{sec:quatre_existence}
 
+Avant de calculer la limite, il faut vérifier qu'elle existe. Nous procédons en trois étapes : (i) la suite $(\Sigma_n)_{n\geq 1}$ est bornée, (ii) elle se stabilise sur un compact, (iii) tout point d'accumulation est solution de l'équation algébrique de Riccati associée.
+
+\paragraph{(i) Bornitude de $\Sigma_n$.}
+Par construction, $\Sigma_n = \Varc{\Xn}{\Yunn}$ est une variance conditionnelle : $\Sigma_n \geq 0$ pour tout $n$. De plus, en utilisant l'éq.~\eqref{eq:sigmanpun} de l'Annexe~\ref{sec:annexeun},
+\begin{equation*}
+    \Sigma_{n+1} = S_{n+1}^{XX} - \frac{\left(S_{n+1}^{XY}\right)^2}{S_{n+1}^{YY}} \leq S_{n+1}^{XX} = \alpha_1^2\,\Sigma_{n} + \beta_1.
+\end{equation*}
+Or $\beta_1 = 1 - (a^2+e^2-2abe)/(1-b^2)$ est exactement le complément de Schur diagonal de $\BBt$, et la stationnarité du \PMM impose $\beta_1 + \alpha_1^2 = 1$ (en effet, $\mathrm{Var}\left[\Xnpun\right] = \alpha_1^2\,\mathrm{Var}\left[\Xn\right] + \beta_1 = 1$). Donc, par récurrence, $\Sigma_{n} \leq 1$ dès lors que $\Sigma_1 = 1-b^2 \leq 1$, ce qui est trivialement vérifié. Nous avons ainsi
+\begin{equation}\label{eq:sigma_bornee}
+    \forall n\geq 1, \quad \Sigma_n \in \left[0, \, 1 \right].
+\end{equation}
+
+\paragraph{(ii) Stabilisation sur un compact.}
+Notons $f : \sigma \mapsto \alpha_1^2 \sigma + \beta_1 - \frac{(\alpha_1\alpha_3 \sigma + \beta_2)^2}{\alpha_3^2 \sigma + \beta_3}$ la fonction de récurrence ($\Sigma_{n+1} = f(\Sigma_n)$). Sous les contraintes du modèle (Cf.~\ref{sec:intro}), $\beta_3 > 0$ donc $f$ est continue sur $[0, 1]$ ; et $f([0, 1]) \subseteq [0, 1]$ d'après (i).
+
+L'équation algébrique de Riccati $f(\sigma) = \sigma$ (\ie le point fixe stable de la récurrence) se ramène, après quelques calculs, à la quadratique~\eqref{eq:limitefiltrage}. Par le théorème classique de stabilité de l'équation de Riccati discrète~\cite{andersonOptimalFiltering1979} (chapitre 4, Théorème 4.1), pour un système linéaire-gaussien observable et stable au sens où le rayon spectral $\rho(\A)<1$, la récurrence converge vers l'unique racine de la quadratique située dans $[0, 1]$.
+
+\paragraph{(iii) Conclusion.}
+Le \PMM stationnaire bien défini (\ie respectant $-1<a,b,c,d,e<1$ et $\det \BBt > 0$) vérifie automatiquement les hypothèses d'observabilité et de stabilité du théorème ci-dessus. La suite $(\Sigma_n)$ converge donc, et la limite $U = \lim_{n\rightarrow\infty} \Sigma_n$ est l'unique racine de l'éq.~\eqref{eq:limitefiltrage} dans $[0, 1]$. Pour les modèles dégénérés ($\det \BBt = 0$, $\det \Gamma_\PMM = 0$, ou $\rho(\A) = 1$), une analyse au cas par cas est nécessaire et n'est pas couverte par ce théorème générique.
 
 \subsection{Calculs de la limite}
 

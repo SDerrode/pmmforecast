@@ -2,7 +2,26 @@
 
 Nous cherchons à calculer la limite, quand $n$ fixé et $k$ tend vers l'infini, de $S=\Varc{\Xnpk}{\Yunn}$.
 
-\todowarn[shadow,inline]{Vérifier l'existence (suite de cauchy) avant de calculer la limite.}
+\subsection{Existence de la limite}\label{sec:cinq_existence}
+
+La récurrence sur la covariance de prédiction $\mathbf{S}_{n+k} = \Varc{\Xnpk, \Ynpk}{\Yunn}$ donnée par l'éq.~\eqref{eq:VarPred} est
+\begin{equation}\label{eq:lyapunov_recursion}
+    \mathbf{S}_{n+k+1} = \A \, \mathbf{S}_{n+k} \, \A^t + \BBt.
+\end{equation}
+Il s'agit d'une \emph{équation de Lyapunov discrète} dont la convergence est un résultat classique de la théorie du contrôle linéaire :
+\begin{quote}
+\textbf{Théorème (convergence de la récurrence de Lyapunov).} Si $\rho(\A) < 1$ (rayon spectral de $\A$ strictement inférieur à 1), alors pour toute matrice initiale $\mathbf{S}_0 \succeq 0$, la suite $(\mathbf{S}_k)_{k\geq 0}$ définie par~\eqref{eq:lyapunov_recursion} converge géométriquement vers l'unique solution semi-définie positive $\mathbf{U} \succeq 0$ de l'équation algébrique
+\begin{equation*}
+    \mathbf{U} = \A \, \mathbf{U} \, \A^t + \BBt.
+\end{equation*}
+\end{quote}
+\noindent Démonstration directe : en notant $\mathbf{D}_k = \mathbf{S}_k - \mathbf{U}$ l'erreur,
+\begin{equation*}
+    \mathbf{D}_{k+1} = \A\, \mathbf{D}_k \,\A^t,
+\end{equation*}
+donc $\mathbf{D}_k = \A^k\, \mathbf{D}_0\, (\A^t)^k$. Si $\rho(\A) < 1$, alors $\|\A^k\|\rightarrow 0$ géométriquement (à la vitesse $\rho(\A)^{2k}$) et $\mathbf{D}_k \rightarrow 0$. L'unicité du point fixe est immédiate par linéarité du système associé (Cf. la formulation $\mathbf{\Lambda}\,\psi = \mathbf{\beta}$ ci-dessous, où $\det \mathbf{\Lambda} \neq 0$ suffit).
+
+Pour un \PMM stationnaire bien défini ($-1<a,b,c,d,e<1$ et $\det \BBt > 0$), la condition $\rho(\A) < 1$ est équivalente à la stabilité au sens AR du processus joint $(X_n, Y_n)$, garantie par construction~\cite{andersonOptimalFiltering1979}. La limite $\mathbf{U}$ existe donc, et nous pouvons procéder à son calcul explicite.
 
 \subsection{Calcul de la limite}
 
@@ -22,7 +41,12 @@ Or $\lim_{k \rightarrow +\infty}{\Varc{\Xnpkmun, \Ynpkmun}{\Yunn}}=\lim_{k \righ
     \mathbf{U} =  \A \; \mathbf{U} \; \A^t + \BBt.
 \end{equation*}
 
-\todowarn[shadow,inline]{La diagonalisation de $\A$ permet telle le calcul directe ?}
+\paragraph{Note sur la diagonalisation de $\A$.}
+Lorsque $\A$ est diagonalisable, $\A = \mathbf{P}\,\mathbf{D}\,\mathbf{P}^{-1}$ avec $\mathbf{D} = \mathrm{diag}(\lambda_1, \lambda_2)$, le changement de variable $\tilde{\mathbf{U}} = \mathbf{P}^{-1}\,\mathbf{U}\,\mathbf{P}^{-t}$ transforme l'équation de Lyapunov en
+\begin{equation*}
+    \tilde{u}_{ij} = \frac{(\mathbf{P}^{-1}\BBt\mathbf{P}^{-t})_{ij}}{1 - \lambda_i \lambda_j},
+\end{equation*}
+forme close conditionnelle à $\lambda_i \lambda_j \neq 1$. Ce calcul direct est possible mais alourdit l'écriture par rapport à la résolution linéaire $\mathbf{\Lambda}\,\psi = \mathbf{\beta}$ ci-dessous (qui est exactement la version vectorisée de l'équation de Lyapunov, plus naturelle pour le calcul manuel et numérique).
 
 En utilisant les notations de l'éq.~\eqref{eq:ABBt}, après quelques calculs, nous obtenons
 \begin{equation}\label{eq:system}

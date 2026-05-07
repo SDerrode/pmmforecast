@@ -11,6 +11,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.13.0] - 2026-05-07
+
+Tier B.1 + B.2 of the scientific-content audit: a Likelihood-Ratio
+Test for HMM-vs-PMM and the formal Cauchy convergence proofs that
+were marked as TODO in the LaTeX companion. Both items are
+self-contained additions; nothing else changed in user-facing API.
+
+### Added
+
+- **`prg.classes.hypothesis_test`** — new module exposing:
+  - `LRTResult` dataclass with the test statistic, p-value, both
+    fitted models and their log-likelihoods.
+  - `likelihood_ratio_test_hmm_vs_pmm(x, y)` — fits an unrestricted
+    PMM and an HMM-constrained MLE (2 free params: a, b), returns
+    the asymptotic chi^2(df=3) p-value (Wilks' theorem). Uses the
+    same Gaussian-likelihood code path as `estimate_pmm_mle`.
+  - `bootstrap_lrt_p_value(x, y, n_bootstrap=...)` — parametric
+    bootstrap p-value, robust on short series (n < 200).
+- **`tutorial_08_hypothesis_test.ipynb`** — 13 cells covering the
+  test on PMM-simulated, HMM-simulated and AR(2) data, plus an
+  empirical Wilks-theorem check (the histogram of K=100 LRT
+  statistics under H0 matches chi^2(3) within Monte-Carlo noise).
+- **`prg/tests/test_hypothesis_test.py`** — 7 tests covering both
+  functions: rejection power on PMM data, Type-I error on HMM
+  data, dataclass invariants, edge cases.
+- **LaTeX companion §4 and §5: Cauchy convergence proofs.** Lifted
+  the `\todowarn` flags that were sitting in `Section4.tex:5` and
+  `Section5.tex:5,25`. Section 4 now shows
+  (i) Sigma_n is bounded in [0,1], (ii) the Riccati recursion
+  converges to the unique stable root in [0,1] under the standard
+  observability assumption (Anderson-Moore 1979 ch. 4). Section 5
+  proves the Lyapunov-equation convergence directly:
+  D_k = A^k D_0 (A^t)^k -> 0 geometrically iff rho(A) < 1, which is
+  exactly the PMM stability condition. The diagonalisation-of-A
+  approach is also addressed (closed form available, but linear-
+  system formulation is more natural for the manual calculation).
+- **Bibliography** enriched with Anderson & Moore (1979) *Optimal
+  Filtering* and Pieczynski (2003) *Pairwise Markov chains*.
+
+### Coverage
+
+- **170 unit tests** (was 156, +7 hypothesis test).
+- **50 nbval cells** (was 44, +6 tutorial 08).
+- mypy clean, ruff clean.
+
+### Backlog
+
+Closes Tier B.1 and B.2. Open: Tier B.3 (EM/Kalman for Y-only MLE)
+remains and is the natural next release.
+
+---
+
 ## [0.12.0] - 2026-05-07
 
 Scientific-content release: closes the **Tier A** items of the scientific

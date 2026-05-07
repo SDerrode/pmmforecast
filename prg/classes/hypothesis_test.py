@@ -1,0 +1,248 @@
+"""Likelihood-Ratio Test of HMM (H0) versus PMM (H1).
+
+The HMM is the constrained subset of the PMM with ``c = a*b^2`` and
+``d = e = a*b`` (Eq. (8) of the paper, Eq. (9) of the LaTeX companion §1).
+Out of the five free PMM parameters, only two remain under H0, so the
+LRT statistic ``-2 * (log L_HMM - log L_PMM)`` is asymptotically
+distributed as ``chi^2(df=3)`` under H0.
+
+Both ``X`` and ``Y`` must be observable. The Y-only filtering scenario
+needs a Kalman/EM iteration (Tier B.3 of the scientific-content audit
+backlog).
+
+References
+----------
+- Wilks, S. (1938) "The large-sample distribution of the likelihood
+  ratio for testing composite hypotheses", *Ann. Math. Statist.* 9.
+- Casella & Berger, *Statistical Inference*, §10.3 for the regularity
+  conditions of the asymptotic chi-squared approximation.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import scipy.optimize as sp_opt
+import scipy.stats as sp_stats
+
+from prg.classes.estimation import (
+    _empirical_moments,
+    _FloatLike,
+    _neg_log_likelihood,
+    _standardise,
+)
+from prg.classes.param_pmm import ParamPMM
+from prg.classes.pmm_simulator import PMMSimulator1D
+from prg.utils.exceptions import ParamPMMError
+from prg.utils.log import get_logger
+
+_LOGGER = get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class LRTResult:
+    """Result of a Likelihood-Ratio Test of HMM (H0) vs PMM (H1).
+
+    Attributes
+    ----------
+    statistic
+        ``-2 * (log L_HMM - log L_PMM)``. Always ≥ 0 (PMM is a
+        superset of HMM); larger means stronger evidence against H0.
+    p_value
+        Asymptotic p-value under H0 from ``chi^2(df=3)``.
+    log_likelihood_pmm, log_likelihood_hmm
+        Maximised log-likelihoods under each hypothesis.
+    pmm_params, hmm_params
+        MLE parameters under each hypothesis. ``hmm_params.is_hmm()``
+        is True by construction.
+    df
+        Degrees of freedom of the chi-squared null distribution.
+        Always 3 in the 1-D PMM-vs-HMM case (5 PMM − 2 HMM free params).
+    """
+
+    statistic: float
+    p_value: float
+    log_likelihood_pmm: float
+    log_likelihood_hmm: float
+    pmm_params: ParamPMM
+    hmm_params: ParamPMM
+    df: int = 3
+
+
+def _neg_log_likelihood_hmm(
+    ab_tuple: np.ndarray,
+    x_arr: np.ndarray,
+    y_arr: np.ndarray,
+) -> float:
+    """Negative log-likelihood under the HMM constraint ``c=ab^2, d=e=ab``.
+
+    Forwarded to :func:`prg.classes.estimation._neg_log_likelihood` with
+    the constrained 5-tuple ``(a, b, a*b**2, a*b, a*b)`` so the two
+    estimators share the same Gaussian-likelihood code path.
+    """
+    a, b = ab_tuple
+    full = np.array([a, b, a * b * b, a * b, a * b])
+    return _neg_log_likelihood(full, x_arr, y_arr)
+
+
+def likelihood_ratio_test_hmm_vs_pmm(
+    x: _FloatLike,
+    y: _FloatLike,
+    *,
+    pmm_x0: tuple[float, float, float, float, float] | None = None,
+    hmm_x0: tuple[float, float] | None = None,
+    method: str = "Nelder-Mead",
+    max_iter: int = 2000,
+) -> LRTResult:
+    """Likelihood-ratio test of HMM (H0) vs PMM (H1) on observed (X, Y).
+
+    Fits both an unrestricted PMM and an HMM-constrained model by
+    maximum likelihood, then computes the asymptotic chi-squared
+    p-value with ``df=3``.
+
+    Parameters
+    ----------
+    x, y
+        Observed state and observation trajectories. Auto-standardised
+        to mean 0 / variance 1 (the PMM is defined as zero-mean
+        unit-variance).
+    pmm_x0, hmm_x0
+        Optional initial guesses. Default to the moments estimator and
+        its projection onto the HMM manifold.
+    method, max_iter
+        Forwarded to ``scipy.optimize.minimize``. ``Nelder-Mead`` is
+        the default because it tolerates the +∞ wall at the PMM
+        boundary; ``L-BFGS-B`` is faster but assumes finite gradients.
+
+    Returns
+    -------
+    :class:`LRTResult`
+        The statistic, the p-value, both fitted models and their
+        log-likelihoods.
+
+    Notes
+    -----
+    The asymptotic chi-squared approximation requires the data to be
+    long enough for the MLE to be close to its asymptotic Gaussian
+    distribution. For short series (``n < 200``) prefer the bootstrap
+    alternative — see :func:`bootstrap_lrt_p_value` and Tutorial 08.
+    """
+    x_arr = _standardise(np.asarray(x, dtype=float))
+    y_arr = _standardise(np.asarray(y, dtype=float))
+    if x_arr.shape != y_arr.shape:
+        raise ValueError("x and y must have the same length")
+    if x_arr.size < 5:
+        raise ValueError(f"need at least 5 samples for LRT, got {x_arr.size}")
+
+    # --- PMM MLE (unrestricted) -------------------------------------------
+    pmm_x0_arr = (
+        np.asarray(pmm_x0, dtype=float)
+        if pmm_x0 is not None
+        else np.asarray(_empirical_moments(x_arr, y_arr), dtype=float)
+    )
+    pmm_result = sp_opt.minimize(
+        _neg_log_likelihood,
+        x0=pmm_x0_arr,
+        args=(x_arr, y_arr),
+        method=method,
+        options={"maxiter": max_iter},
+    )
+    if not pmm_result.success:
+        _LOGGER.warning("PMM MLE did not converge: %s", pmm_result.message)
+    try:
+        pmm_params = ParamPMM(*pmm_result.x)
+    except ParamPMMError as exc:
+        raise ParamPMMError(
+            f"PMM MLE returned an invalid tuple {tuple(pmm_result.x)}: {exc}",
+        ) from exc
+    log_l_pmm = -float(pmm_result.fun)
+
+    # --- HMM MLE (2 free parameters) --------------------------------------
+    if hmm_x0 is not None:
+        hmm_x0_arr = np.asarray(hmm_x0, dtype=float)
+    else:
+        a_m, b_m, *_ = _empirical_moments(x_arr, y_arr)
+        hmm_x0_arr = np.array([a_m, b_m])
+    hmm_result = sp_opt.minimize(
+        _neg_log_likelihood_hmm,
+        x0=hmm_x0_arr,
+        args=(x_arr, y_arr),
+        method=method,
+        options={"maxiter": max_iter},
+    )
+    if not hmm_result.success:
+        _LOGGER.warning("HMM MLE did not converge: %s", hmm_result.message)
+    a_h, b_h = hmm_result.x
+    hmm_params = ParamPMM(a_h, b_h, a_h * b_h * b_h, a_h * b_h, a_h * b_h)
+    log_l_hmm = -float(hmm_result.fun)
+
+    # --- LRT statistic and asymptotic p-value -----------------------------
+    statistic = float(2.0 * (log_l_pmm - log_l_hmm))
+    p_value = float(sp_stats.chi2.sf(statistic, df=3))
+
+    return LRTResult(
+        statistic=statistic,
+        p_value=p_value,
+        log_likelihood_pmm=log_l_pmm,
+        log_likelihood_hmm=log_l_hmm,
+        pmm_params=pmm_params,
+        hmm_params=hmm_params,
+    )
+
+
+def bootstrap_lrt_p_value(
+    x: _FloatLike,
+    y: _FloatLike,
+    *,
+    n_bootstrap: int = 200,
+    seed: int = 0,
+    method: str = "Nelder-Mead",
+    max_iter: int = 2000,
+) -> tuple[float, float, np.ndarray]:
+    """Parametric-bootstrap p-value for HMM-vs-PMM, robust on short series.
+
+    Algorithm:
+
+    1. Compute the observed LRT statistic ``T_obs`` via
+       :func:`likelihood_ratio_test_hmm_vs_pmm`.
+    2. Fit the HMM-constrained model to the data; call it
+       ``hmm_null``.
+    3. Simulate ``n_bootstrap`` synthetic trajectories from
+       ``hmm_null``; recompute the LRT statistic on each.
+    4. The bootstrap p-value is the fraction of simulated statistics
+       at least as extreme as ``T_obs``.
+
+    Returns ``(t_obs, p_value, t_bootstrap_array)`` so callers can
+    plot the null distribution.
+    """
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    n = x_arr.size
+
+    obs_result = likelihood_ratio_test_hmm_vs_pmm(
+        x_arr, y_arr, method=method, max_iter=max_iter,
+    )
+    t_obs = obs_result.statistic
+
+    null_params = obs_result.hmm_params
+    rng = np.random.default_rng(seed)
+    t_boot = np.zeros(n_bootstrap)
+    for k in range(n_bootstrap):
+        sim = PMMSimulator1D(null_params, n_samples=n)
+        sim.set_seed(int(rng.integers(0, 2**31 - 1)))
+        traj = np.array(list(sim.simulate_generator()))
+        try:
+            res_k = likelihood_ratio_test_hmm_vs_pmm(
+                traj[:, 0], traj[:, 1], method=method, max_iter=max_iter,
+            )
+            t_boot[k] = res_k.statistic
+        except (ParamPMMError, ValueError) as exc:
+            _LOGGER.warning("bootstrap iteration %d failed (%s); skipping", k, exc)
+            t_boot[k] = np.nan
+
+    valid = t_boot[~np.isnan(t_boot)]
+    if valid.size == 0:
+        raise RuntimeError("all bootstrap iterations failed; cannot compute p-value")
+    p_value = float(np.mean(valid >= t_obs))
+    return t_obs, p_value, t_boot
