@@ -579,12 +579,42 @@ def neg_log_likelihood_y_only(
     return float(nll)
 
 
+def _draw_random_pmm_tuple(
+    rng: np.random.Generator,
+    *,
+    bound: float = 0.7,
+    max_attempts: int = 50,
+) -> np.ndarray:
+    """Draw a random ``(a, b, c, d, e)`` in ``[-bound, bound]^5`` that
+    yields a constructible PMM. Returns the first tuple that passes
+    the strict ``ParamPMM`` constructor.
+
+    Raises ``RuntimeError`` if ``max_attempts`` failed in a row — should
+    only happen with absurdly tight bounds. Default ``bound = 0.7``
+    accepts ~30 % of the unit cube.
+    """
+    for _ in range(max_attempts):
+        candidate = rng.uniform(-bound, bound, size=5)
+        try:
+            ParamPMM(*candidate)
+        except ParamPMMError:
+            continue
+        return candidate
+    msg = (
+        f"could not draw a valid PMM tuple in [-{bound}, {bound}]^5 within "
+        f"{max_attempts} attempts; consider widening the bound."
+    )
+    raise RuntimeError(msg)
+
+
 def estimate_pmm_mle_y_only(
     y: ArrayLike,
     *,
     x0: tuple[float, float, float, float, float] | None = None,
+    n_restarts: int = 1,
     method: str = "Nelder-Mead",
     max_iter: int = 2000,
+    seed: int = 0,
 ) -> tuple[ParamPMM, sp_opt.OptimizeResult]:
     """Estimate ``(a, b, c, d, e)`` from observations ``Y`` alone.
 
@@ -598,15 +628,28 @@ def estimate_pmm_mle_y_only(
     y
         1-D observation series. Auto-standardised to mean 0 / variance 1.
     x0
-        Optional initial guess. Defaults to a neutral well-conditioned
-        PMM tuple (Tutorial 07's ``moderate_pmm``).
+        Optional initial guess for the *first* restart. Defaults to a
+        neutral well-conditioned PMM tuple (Tutorial 07's
+        ``moderate_pmm``).
+    n_restarts
+        Number of optimiser restarts (default 1, no restart). The
+        first restart starts from ``x0`` ; the remaining ``n_restarts -
+        1`` start from random tuples drawn uniformly in
+        ``[-0.7, 0.7]^5`` (and rejected if non-constructible). The
+        global minimum across all restarts is retained. Recommended for
+        Y-only MLE which is sensitive to local minima ; the joint MLE
+        ``estimate_pmm_mle`` is much less affected.
     method, max_iter
         Forwarded to :func:`scipy.optimize.minimize`.
+    seed
+        RNG seed for the random restart draws (default 0). Set to
+        ``None`` for a non-deterministic seed (rarely useful).
 
     Returns
     -------
     params, result
-        MLE :class:`ParamPMM` and the underlying ``OptimizeResult``.
+        MLE :class:`ParamPMM` and the underlying ``OptimizeResult`` of
+        the **best** restart.
 
     Notes
     -----
@@ -623,20 +666,37 @@ def estimate_pmm_mle_y_only(
     if y_raw.size < 5:
         msg = f"need at least 5 samples for Y-only MLE, got {y_raw.size}"
         raise ValueError(msg)
+    if n_restarts < 1:
+        msg = f"n_restarts must be at least 1, got {n_restarts}"
+        raise ValueError(msg)
     y_arr = standardise(y_raw)
 
-    x0_arr = np.array([0.5, 0.3, 0.1, 0.4, 0.2]) if x0 is None else np.asarray(x0, dtype=float)
+    primary_x0 = np.array([0.5, 0.3, 0.1, 0.4, 0.2]) if x0 is None else np.asarray(x0, dtype=float)
 
-    result = _run_mle_optimiser(
-        neg_log_likelihood_y_only,
-        x0_arr,
-        (y_arr,),
-        method=method,
-        max_iter=max_iter,
-        label="Y-only MLE",
-    )
+    starting_points: list[np.ndarray] = [primary_x0]
+    if n_restarts > 1:
+        rng = np.random.default_rng(seed)
+        while len(starting_points) < n_restarts:
+            starting_points.append(_draw_random_pmm_tuple(rng))
 
-    a, b, c, d, e = result.x
+    best_result: sp_opt.OptimizeResult | None = None
+    best_fun = np.inf
+    for k, x0_arr in enumerate(starting_points):
+        label = "Y-only MLE" if n_restarts == 1 else f"Y-only MLE [restart {k + 1}/{n_restarts}]"
+        result = _run_mle_optimiser(
+            neg_log_likelihood_y_only,
+            x0_arr,
+            (y_arr,),
+            method=method,
+            max_iter=max_iter,
+            label=label,
+        )
+        if float(result.fun) < best_fun:
+            best_result = result
+            best_fun = float(result.fun)
+
+    assert best_result is not None  # at least one restart by construction.
+    a, b, c, d, e = best_result.x
     # Sign convention: b >= 0 (Y-only marginal is invariant under
     # (b, d, e) -> -(b, d, e)).
     if b < 0:
@@ -645,6 +705,6 @@ def estimate_pmm_mle_y_only(
     try:
         params = ParamPMM(a, b, c, d, e)
     except ParamPMMError as exc:
-        msg = f"Y-only MLE returned an invalid tuple {tuple(result.x)}: {exc}"
+        msg = f"Y-only MLE returned an invalid tuple {tuple(best_result.x)}: {exc}"
         raise ParamPMMError(msg) from exc
-    return params, result
+    return params, best_result

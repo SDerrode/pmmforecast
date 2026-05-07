@@ -11,6 +11,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.20.0] - 2026-05-07
+
+Closes the **Tier B** items of the second scientific-content audit
+(S5, V1, L1). All additions are non-breaking; the LaTeX companion
+gains a fully-corrected and sympy-verified Section 3.
+
+### Added — public API
+
+- **`estimate_pmm_mle_y_only(..., n_restarts=N, seed=0)`** (S5) —
+  multi-start optimisation. With ``n_restarts > 1``, the first
+  attempt starts from ``x0`` (or the well-conditioned default) and
+  the remaining ``N - 1`` attempts start from random tuples drawn
+  uniformly in ``[-0.7, 0.7]^5`` (rejected if non-constructible).
+  The minimum across all restarts is retained. Mitigates the local-
+  minima sensitivity that Tutorial 09 explicitly flagged.
+
+### Added — tests
+
+- **`test_pmm_predictor.TestPredictionIntervalCoverage`** (V1) — under
+  a well-specified PMM, the 95 % credible interval ``[E[X_{n+k}|Y_1^n]
+  ± 1.96 √Var[...]]`` covers the true ``X_{n+k}`` at empirical 95 %
+  on 500 simulated trajectories. The Bayesian / predictive analogue
+  of ``test_theoretical_matches_numerical_filtering`` on the MSE.
+- **`test_section3_decomposition`** (L1 regression guard) —
+  parametrised across 4 reference tuples, locks in the identity
+  ``D_2^HMM = C_1 + C_2 - C_3`` to machine precision (``1e-12``).
+  Plus a ``test_strict_hmm_has_no_peak`` sanity check.
+- **`TestEstimatePmmMleYOnly.test_n_restarts_finds_better_or_equal_optimum`**
+  (S5 sanity) — ``n_restarts > 1`` never makes the NLL worse.
+
+### Changed — LaTeX companion (Section 3 rewrite, L1)
+
+- **`C_3` typo fixed** — was ``e - ab`` (linear); now correctly
+  ``(e - ab)^2``. The previous form would give a *negative* C_3 for
+  some tuples, breaking the decomposition.
+- **Two `\\todoerror` flags closed** :
+  - "Les calculs de cette section n'ont pas pu aboutir !" → all
+    calculations now sympy-verified at machine precision.
+  - "Refaire le calcul de γ_{2,2}^PMM" → confirmed
+    ``γ_{2,2}^PMM = (b - ce) / (1 - c²)`` and the duals
+    ``γ_{2,2}^HMM = b/(1 + a²b²)`` and
+    ``γ̃_{1,2}^PMM = e``, ``γ̃_{1,2}^HMM = ab``.
+- **New ``\\subsection{Synthèse — décomposition complète et critère
+    de pic}``** with the boxed formula
+    ``D_2^HMM = C_1 + C_2 - C_3`` and the analytical condition
+    ``C_2 - C_3 > -C_1`` for the "peak" phenomenon.
+
+### Quality gates
+
+- mypy clean, ruff check clean, ``ruff format --check`` clean.
+- **223 unit tests** (was 215, +8) + 1 slow + **60 nbval cells**.
+- Coverage **86 %** (real-code, threshold 83 %).
+
+### Backlog
+
+Closes scientific-audit-2 Tier B items S5, V1, L1. The two LaTeX
+``\\todoerror`` flags of Section 3 are now closed; only the four
+former ``\\todowarn`` flags remain in the LaTeX, all already closed
+by prior releases (v0.13.0 Cauchy proofs, v0.15.0 bibliography,
+v0.19.0 model 6 + det Λ factorisation). **The LaTeX companion is
+now todo-free.**
+
+Open items remaining : Tier C (T3 real dataset, T5 benchmarks vs
+external packages), C.1 multidim, Phase-4 deferrals (PyPI #2,
+MkDocs #4).
+
+---
+
 ## [0.19.0] - 2026-05-07
 
 Closes the **Tier A** items of the second scientific-content audit

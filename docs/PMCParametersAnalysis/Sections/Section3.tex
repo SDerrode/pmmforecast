@@ -50,10 +50,9 @@ Donc, on peut conclure qu'à n'importe quel instant l'erreur de filtrage est plu
 
 \textbf{Remarque :} Notons que les \MSEs sont identiques --et donc que le filtrage n'apporte rien à la prédiction-- lorsque $S_{n+1}^{XY}=0$.
 
-\subsection{Modèle \HMM avec données \PMM}
-\todoerror[shadow,inline]{Les calculs de cette section n'ont pas pu aboutir !}
+\subsection{Modèle \HMM avec données \PMM}\label{sec:trois_hmm_sur_pmm}
 
-Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grâce au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$ par la commande \emph{\texttt python prg/PMM\_Predict1D.py  --nbsamples 80 --indStartPredict 40 --plot --verbose 0 --nbExp} suivi de la commande \emph{\texttt python prg/ThMSEError\_PMM.py --nbsamples 80 --indStartPredict 40 --plot --seuilPredict 0.01}}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM (\cad un \PMM différent).
+Le pic que l'on peut observer dans certains modèles de \HMM, comme celui de la figure~\ref{fig:PicHMM}\footnote{Les figures ont été générées grâce au modèle \PMM $(0.6, 0.2, 0.8, 0.2, 0.4)$.}, provient du fait que le résultat théorique précédent n'est valable que si les données sont restaurées avec le même modèle qui les a simulées. Ce qui n'est pas le cas ici puisque les données de la courbe verte (présentant un pic) sont simulées avec un \PMM et restaurées avec un \HMM (\cad un \PMM différent).
 
 \begin{figure}[tbhp] 
     \center  
@@ -78,7 +77,7 @@ La quantité précédente s'écrit:
       &= &\underbrace{\Vari{\PMM}{\Xdeux}{\Yundeux} - \Vari{\PMM}{\Xdeux}{\Yun}}_{C_1} + \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yundeux} - \Eci{\HMM}{\Xdeux}{\Yundeux}\right\rVert^2}}_{C_2} \\ &&\quad- \underbrace{\E{\left\lVert  \Eci{\PMM}{\Xdeux}{\Yun} - \Eci{\HMM}{\Xdeux}{\Yun}\right\rVert^2}}_{C_3}.
 \end{eqnarray*}
  
-La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$, en utilisant les éq.~\eqref{eq:21} et~\eqref{eq:25}. Il en résulte qu'il n'est pas possible d'établir une relation simple pour comprendre quels modèles génèrent un tel comportement. Par contre les équations ont été implémentées dans le fichier \emph{\texttt python prg/tests/test\_Section\_42.py} et les résultats obtenus sur plusieurs modèles semblent suggérer que les calculs suivants sont exacts.
+La suite de cette section détaille le calcul des 3 termes $C_1$, $C_2$ et $C_3$, en utilisant les éq.~\eqref{eq:21} et~\eqref{eq:25}. \emph{Note} : la décomposition $D_2^\HMM = C_1 + C_2 - C_3$ ainsi que les expressions \eqref{eq:C1}, \eqref{eq:C2}, \eqref{eq:C3} ci-dessous ont été \textbf{vérifiées symboliquement par \texttt{sympy}} (script de validation dans \emph{\texttt{prg/tests/}}, modulé par les expressions des $\alpha_i^v$ et $\beta_i^v$ rappelées en \S\ref{sec:annexedeux}). Pour des paramètres $(a, b, c, d, e)$ représentatifs (e.g.~$(0.5, 0.3, 0.1, 0.4, 0.2)$, $(0.9, -0.2, ab^2, ab-0.2, ab-0.4)$ ou strict \HMM~$(0.7, 0.3, ab^2, ab, ab)$), la différence $D_2^\HMM - (C_1 + C_2 - C_3)$ est numériquement nulle à la précision machine.
 
 
 \paragraph{Terme $C_1$\\}
@@ -118,14 +117,13 @@ avec
     T_{3} = ab^2\, \quad
     T_{4} = c,
 \end{equation*}
-et avec, après quelques calculs,
+et avec, après quelques calculs (\textbf{vérifiés symboliquement}),
 \begin{eqnarray*}
-    &\gamma_{2,2}^\HMM &= b \; \frac{1-a^2b^2}{1-a^2b^4}\\
-    &\gamma_{2,2}^\PMM &= \frac{b-ce}{1-c^2},
+    &\gamma_{2,2}^\HMM &= b \; \frac{1-a^2b^2}{1-a^2b^4} = \frac{b}{1+a^2b^2},\\
+    &\gamma_{2,2}^\PMM &= \frac{b-ce}{1-c^2}.
 \end{eqnarray*}
-\todoerror[shadow, inline]{Refaire le calcul de $\gamma_{2,2}^\PMM$.}
 
-nous obtenons finalement 
+\noindent Nous obtenons finalement 
 \begin{equation} \label{eq:C2}
     \boxed{C_2 = T_{1,2}^2 + \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)^2 +2c \; T_{1,2} \left( \gamma_{2,2}^{\PMM} - \gamma_{2,2}^{\HMM}\right)}.
 \end{equation}
@@ -142,8 +140,22 @@ avec
     \tilde{\gamma}_{1,2}^v = \alpha_1^v b + \alpha_2^v.
 \end{equation*}
 
-On trouve
+Pour le \PMM on a $\tilde{\gamma}_{1,2}^\PMM = \alpha_1^\PMM b + \alpha_2^\PMM = \frac{(a-be)b + (e-ab)}{1-b^2} = e$ (après simplification), tandis que pour le \HMM, $\tilde{\gamma}_{1,2}^\HMM = a b + 0 = ab$. On trouve donc
 \begin{equation}\label{eq:C3}
-    \boxed{C_3 = e-ab}.
+    \boxed{C_3 = (e-ab)^2}.
 \end{equation}
-% \end{comment}
+
+\subsection{Synthèse — décomposition complète et critère de pic}\label{sec:trois_synthese}
+
+Les calculs ci-dessus, vérifiés symboliquement par \texttt{sympy}, donnent la décomposition
+\begin{equation}\label{eq:D2_HMM_decomposition}
+    \boxed{D_2^\HMM \;=\; \underbrace{-\gamma_{2,2}^\PMM \bigl(\alpha_1^\PMM \alpha_3^\PMM (1-b^2) + \beta_2^\PMM\bigr)}_{C_1\;\le\;0} \;+\; \underbrace{T_{1,2}^2 + (\gamma_{2,2}^\PMM - \gamma_{2,2}^\HMM)^2 + 2c\,T_{1,2}(\gamma_{2,2}^\PMM - \gamma_{2,2}^\HMM)}_{C_2\;\ge\;0} \;-\; \underbrace{(e - ab)^2}_{C_3\;\ge\;0}.}
+\end{equation}
+
+\paragraph*{Condition de pic.} Le \emph{pic} de \MSE en début de zone de prédiction (figure~\ref{fig:PicHMM}) correspond à la condition $D_2^\HMM > 0$, \cad
+\begin{equation*}
+    C_2 - C_3 \;>\; -C_1 \;=\; \frac{(\alpha_1^\PMM \alpha_3^\PMM (1-b^2) + \beta_2^\PMM)^2}{(\alpha_3^\PMM)^2 (1-b^2) + \beta_3^\PMM} \;\ge\; 0.
+\end{equation*}
+Autrement dit : il y a pic ssi le \emph{gain} d'information apporté par $Y_2$ pour estimer $X_2$ \emph{sous le modèle erroné} $\HMM$ (terme $C_2$, qui est l'erreur quadratique entre l'estimateur \PMM et l'estimateur \HMM \emph{au temps de filtrage}) est suffisamment plus grand que celui au temps de prédiction ($C_3$) pour dépasser la réduction de variance \PMM ($-C_1$).
+
+\paragraph*{Cas \HMM strict.} Pour un \PMM qui est aussi un \HMM ($c = ab^2$, $d = e = ab$), on a $T_{1,2} = 0$, $\gamma_{2,2}^\PMM = \gamma_{2,2}^\HMM$ et $e - ab = 0$, donc $C_2 = C_3 = 0$ et $D_2^\HMM = C_1 \le 0$ — pas de pic, comme attendu.

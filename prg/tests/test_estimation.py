@@ -188,6 +188,24 @@ class TestEstimatePmmMleYOnly:
         with pytest.raises(ValueError, match="near-zero variance"):
             estimate_pmm_mle_y_only(np.full(50, 2.0))
 
+    def test_invalid_n_restarts_raises(self, well_conditioned_pmm: ParamPMM) -> None:
+        _x, y = _simulate_xy(well_conditioned_pmm, n=200, seed=0)
+        with pytest.raises(ValueError, match="n_restarts must be at least 1"):
+            estimate_pmm_mle_y_only(y, n_restarts=0)
+
+    def test_n_restarts_finds_better_or_equal_optimum(
+        self,
+        well_conditioned_pmm: ParamPMM,
+    ) -> None:
+        """Multi-start should never make things worse: the best NLL
+        across N restarts is ≤ the NLL of a single start. The default
+        x0 may already land in the global minimum, so equality is fine
+        — but the random restarts must not strictly worsen the result."""
+        _x, y = _simulate_xy(well_conditioned_pmm, n=300, seed=1)
+        _, single = estimate_pmm_mle_y_only(y, n_restarts=1, seed=42)
+        _, multi = estimate_pmm_mle_y_only(y, n_restarts=4, seed=42)
+        assert float(multi.fun) <= float(single.fun) + 1e-8
+
 
 # ---------------------------------------------------------------------------
 # Information criteria
