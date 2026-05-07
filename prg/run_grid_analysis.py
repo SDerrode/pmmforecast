@@ -30,7 +30,9 @@ def main() -> None:
 
     setup_logging(args.verbose, log_file=args.log_file)
 
-    grid = GridAnalysis(args.root, args.grid_samples, args.n_samples, args.start_predict_index)
+    grid = GridAnalysis.from_lzma(
+        args.root, args.grid_samples, args.n_samples, args.start_predict_index,
+    )
 
     _LOGGER.info("########### Models with det(BBt) = 0 ###########")
     keys = grid.models_with_det_bbt_zero()

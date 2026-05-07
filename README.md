@@ -94,6 +94,7 @@ pmmforecast-grid     --grid-samples 10 --n-samples 20 --start-predict-index 10
 | 01 | [`tutorial_01_pmm_vs_hmm.ipynb`](notebooks/tutorial_01_pmm_vs_hmm.ipynb) | End-to-end walkthrough: simulate a PMM, filter under PMM and HMM hypotheses, forecast, and overlay the closed-form theoretical MSE on the empirical estimate. |
 | 02 | [`tutorial_02_filter_asymptote.ipynb`](notebooks/tutorial_02_filter_asymptote.ipynb) | Paper Section 5.1 — closed-form filter MSE asymptote: extract $(O, P, Q)$, solve the quadratic for $\ell_1, \ell_2$, and compare with the deterministic and Monte-Carlo recursions for both PMM and HMM. |
 | 03 | [`tutorial_03_prediction_asymptote.ipynb`](notebooks/tutorial_03_prediction_asymptote.ipynb) | Paper Section 6 — prediction-covariance Lyapunov equation: build the $\Lambda$ matrix from the $\alpha_i$'s, solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, and verify the deterministic recursion converges at rate $\rho(A)^{2k}$. |
+| 04 | [`tutorial_04_grid_scan.ipynb`](notebooks/tutorial_04_grid_scan.ipynb) | Sweep a $3^5$ grid of $(a,b,c,d,e)$ in-memory, feed the results to `GridAnalysis`, and surface the structurally interesting cohorts (det $BB^\top = 0$, det $A = 0$, constant filter MSE, etc.). Mirrors what `pmmforecast-therror --grid-samples …` does on disk. |
 
 ---
 
@@ -279,7 +280,8 @@ on external scipy/matplotlib surfaces).
 ├── notebooks/
 │   ├── tutorial_01_pmm_vs_hmm.ipynb
 │   ├── tutorial_02_filter_asymptote.ipynb
-│   └── tutorial_03_prediction_asymptote.ipynb
+│   ├── tutorial_03_prediction_asymptote.ipynb
+│   └── tutorial_04_grid_scan.ipynb
 ├── prg/
 │   ├── classes/
 │   │   ├── __init__.py
@@ -295,6 +297,7 @@ on external scipy/matplotlib surfaces).
 │   │   ├── test_cli.py
 │   │   ├── test_config.py
 │   │   ├── test_exceptions.py
+│   │   ├── test_grid_analysis.py
 │   │   ├── test_param_pmm.py
 │   │   ├── test_pmm_filter.py
 │   │   ├── test_pmm_predictor.py

@@ -16,6 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, verify the
   Lyapunov residual is at machine precision, and confirm the deterministic
   prediction-covariance recursion converges at rate $\rho(A)^{2k}$.
+- **`notebooks/tutorial_04_grid_scan.ipynb`** — runs a $3^5$ grid scan
+  in-memory, feeds the result dict to `GridAnalysis`, and demonstrates the
+  filters (`models_with_det_bbt_zero`, `…_det_a_zero`, `…_constant_filtering_mse`,
+  …) plus a scatter plot of the predict-MSE asymptote vs $\det BB^\top$ and
+  $\rho(A)$.
+- **`prg/tests/test_grid_analysis.py`** — 8 cases covering both the
+  in-memory path and `GridAnalysis.from_lzma` (round-trip through the
+  on-disk pickle).
+
+### Changed
+
+- **`GridAnalysis` constructor now takes a results `dict` directly.** The
+  on-disk path is exposed as the new classmethod
+  `GridAnalysis.from_lzma(root, grid_samples, n_samples, start_predict_index)`.
+  Notebooks can analyse a scan without the pickle/lzma round-trip; CLIs
+  call `from_lzma` (updated `prg.run_grid_analysis`). Adds `__len__`.
 
 ---
 

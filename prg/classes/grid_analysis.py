@@ -1,8 +1,12 @@
 """Read and analyse grid-scan results saved by the theoretical-error sweep.
 
-Loads a pickled-then-LZMA-compressed dictionary produced by
+The natural source is the LZMA-compressed pickle produced by
 :mod:`prg.run_theoretical_error` (when invoked with ``--grid-samples > 0``)
-and exposes filters by determinant, MSE asymptote, etc.
+— use :meth:`GridAnalysis.from_lzma` to load it.
+
+For interactive use (notebooks, ad-hoc scans built from
+:func:`~prg.classes.pmm_theoretical.run_one_experiment`) the constructor
+also accepts a plain in-memory ``results`` dict.
 """
 
 from __future__ import annotations
@@ -17,23 +21,42 @@ from prg.utils.parser import EPS
 
 
 class GridAnalysis:
-    """Inspect a grid scan of theoretical PMM/HMM results."""
+    """Inspect a grid scan of theoretical PMM/HMM results.
 
-    def __init__(
-        self, root: str, grid_samples: int, n_samples: int, start_predict_index: int,
-    ) -> None:
-        self.root = root
-        self.grid_samples = grid_samples
+    Parameters
+    ----------
+    results
+        Mapping ``exp_id -> result_dict`` as produced by
+        :func:`~prg.classes.pmm_theoretical.run_one_experiment`. Use
+        :meth:`from_lzma` to load such a mapping from disk.
+    """
 
+    def __init__(self, results: dict[Any, dict[str, Any]]) -> None:
+        self._results = results
+
+    @classmethod
+    def from_lzma(
+        cls,
+        root: str | Path,
+        grid_samples: int,
+        n_samples: int,
+        start_predict_index: int,
+    ) -> GridAnalysis:
+        """Load a grid scan from
+        ``<root>/lzma/listResultsTh_<grid>_<n>_<start>.lzma``."""
         lzma_dir = (Path(root) / "lzma").resolve()
         filename = (
             lzma_dir
             / f"listResultsTh_{grid_samples}_{n_samples}_{start_predict_index}.lzma"
         )
         with lzma.open(filename, "rb") as handle:
-            self._results: dict = pickle.load(handle)
+            results: dict[Any, dict[str, Any]] = pickle.load(handle)
+        return cls(results)
 
     # ------------------------------------------------------------------ basic accessors
+
+    def __len__(self) -> int:
+        return len(self._results)
 
     def get_pmm_models(self, keys: Sequence[tuple[int, Any]]) -> list[tuple]:
         return [self._results[exp_id]["tuple_param_pmm"] for exp_id, _ in keys]
