@@ -18,6 +18,12 @@ data/*
 # longer exists.
 *.lzma
 
+# Personal historical backups under save/. The save/ directory itself
+# is tracked (via save/archive/legacy_scripts/), but ad-hoc ``.zip``
+# snapshots dropped there by the maintainer (e.g. quarterly source
+# archives) stay private to that machine.
+save/*.zip
+
 # In-prg generated artefacts
 prg/*.png
 prg/*.txt
