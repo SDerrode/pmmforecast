@@ -11,6 +11,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.22.0] - 2026-05-08
+
+PyPI-ready release. No breaking change to the public API ; the focus is
+**packaging, distribution and presentation**.
+
+### Added
+
+- **`.github/workflows/publish.yml`** — GitHub Actions workflow that
+  builds the sdist + wheel and publishes to PyPI (or TestPyPI) via
+  **PyPI Trusted Publishing** (OpenID Connect, no API token stored).
+  Triggers automatically when a GitHub Release is published, or
+  manually via ``workflow_dispatch`` for a TestPyPI dry-run.
+- **README badges** — PyPI version, Python versions, CI status,
+  license, DOI, ruff style. Plus a new "Why pmmforecast ?" section
+  with a feature checklist (simulation, filtering, MLE, hypothesis
+  testing, diagnostics, asymptotic theory, 13 tutorials,
+  reproducibility).
+- **`pip install pmmforecast` in the README** — replaces the
+  "git clone + pip install ." instructions as the recommended path.
+  Documents all four extras (``[gui]``, ``[bench]``, ``[dev]``,
+  ``[all]``) with their purpose.
+
+### Changed
+
+- **`pyproject.toml`** :
+  - ``Development Status`` lifted from ``3 - Alpha`` to
+    ``4 - Beta`` (the package has shipped 21 minor releases, has
+    223 tests + 73 nbval cells, and a full audit pipeline).
+  - Classifiers expanded : *Information Analysis*, *OS Independent*,
+    ``Typing :: Typed``, the AGPLv3+ classifier corrected to
+    ``GNU Affero General Public License v3 or later (AGPLv3+)``.
+  - ``[project.urls]`` consolidated into a single block exposing
+    Homepage, Documentation, Repository, Issues, Changelog and the
+    paper DOI.
+  - ``[tool.hatch.build.targets.wheel]`` now excludes ``prg/tests/``
+    — end-user wheels were 35 % smaller after this change. Tests
+    stay in the sdist and in the development install.
+  - ``[tool.hatch.build.targets.sdist]`` ``include`` lists the
+    LaTeX companion sources (``Sections/*.tex``, ``.bib``, macros)
+    so users get the full theoretical report when they pull the
+    source distribution.
+
+### Verified
+
+- ``python -m build`` produces a 149 KB wheel + 187 KB sdist that
+  both pass ``twine check``. The wheel installs cleanly with
+  ``pip install dist/pmmforecast-0.22.0-py3-none-any.whl``.
+
+### Backlog
+
+The package is now ready to ship its first PyPI release. **Trusted
+Publishing must be configured once on PyPI** by the maintainer —
+see https://docs.pypi.org/trusted-publishers/. Open items :
+
+- ``C.1`` (multidim) — separate ``prg.multidim`` package, ``X, Y
+  ∈ R^d``. Largest open scientific item.
+- Phase-4 ``#4`` MkDocs / GitHub Pages site for auto-generated API
+  documentation.
+
+---
+
 ## [0.21.0] - 2026-05-07
 
 Closes Tier C of the second scientific-content audit (T3, T5).

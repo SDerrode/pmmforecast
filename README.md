@@ -1,6 +1,15 @@
 # pmmforecast
 
-Bayesian forecasting with **Pairwise Gaussian Markov Models (PMM)** — companion code for:
+[![PyPI version](https://img.shields.io/pypi/v/pmmforecast.svg?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/pmmforecast/)
+[![Python versions](https://img.shields.io/pypi/pyversions/pmmforecast.svg?logo=python&logoColor=white)](https://pypi.org/project/pmmforecast/)
+[![CI status](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml)
+[![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.1109%2FMCSI60294.2023.00009-blue.svg)](https://doi.org/10.1109/MCSI60294.2023.00009)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
+
+Bayesian forecasting with **Pairwise Gaussian Markov Models (PMM)** — a strict
+generalisation of the classical Hidden Markov Model that lets the hidden
+state $X$ and the observation $Y$ co-evolve. Companion code for :
 
 > Marc Escudier, Ikram Abdelkefi, Clément Fernandes, Wojciech Pieczynski.
 > **Forecasting with Pairwise Gaussian Markov Models**.
@@ -10,9 +19,35 @@ Bayesian forecasting with **Pairwise Gaussian Markov Models (PMM)** — companio
 > · [HAL hal-04450999](https://hal.science/hal-04450999v1)
 > · [arXiv 2402.07532](https://arxiv.org/abs/2402.07532).
 
-The package implements the simulation, filtering, prediction and theoretical
-MSE recursions for stationary 1D PMMs (zero mean, unit variance) and compares
-them against the corresponding Hidden Markov Model (HMM) baseline.
+---
+
+## Why pmmforecast ?
+
+`pmmforecast` ships a **complete, end-to-end pipeline** for stationary 1-D
+Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
+
+- 🎲 **Simulation** of state-observation trajectories `(X_n, Y_n)` from any
+  PMM (`PMMSimulator1D`).
+- 🔧 **Bayesian filtering and forecasting** with closed-form recursions
+  (`PMMFilter1D`, `PMMPredictor1D`).
+- 📐 **Closed-form theoretical MSE** : the per-instant prediction MSE
+  recursion of paper Eqs. (18)-(24) (`TheoreticalMSE`).
+- 🧮 **Three estimators** with multi-start and uncertainty quantification :
+  fast moment-matching, joint-MLE on $(X, Y)$, and Y-only MLE via the Kalman
+  likelihood (`prg.inference.estimation`).
+- ✅ **Hypothesis testing** : likelihood-ratio test of HMM vs PMM (Wilks
+  $\chi^2(3)$) with a parametric-bootstrap fallback for short series
+  (`prg.inference.hypothesis_test`).
+- 📊 **Goodness-of-fit diagnostics** : Ljung-Box, Jarque-Bera, ACF,
+  QQ-plots — all from `prg.inference.diagnostics`.
+- 📈 **Asymptotic theory** : closed-form filter-MSE asymptote and Lyapunov
+  fixed-point of the prediction covariance, with full algebraic-boundary
+  characterisation via sympy (`prg.analysis`).
+- 📚 **13 didactic notebooks** taking you from "what is a PMM" to a real
+  out-of-sample forecast on the AirPassengers dataset, with a benchmark
+  vs `statsmodels` SARIMAX / UnobservedComponents.
+- 🔬 **Reproducible** : every figure of the paper Table 1 is reproduced by a
+  pinned-seed Monte-Carlo regression test (`pytest -m slow`).
 
 ---
 
@@ -34,17 +69,34 @@ them against the corresponding Hidden Markov Model (HMM) baseline.
 
 ## Installation
 
+### From PyPI (recommended)
+
+```bash
+pip install pmmforecast
+```
+
+Optional extras :
+
+| Extras    | What it adds                                                     |
+| --------- | ---------------------------------------------------------------- |
+| `[gui]`   | PyQt6, enabling the interactive `pmmforecast-gui` desktop window |
+| `[bench]` | `statsmodels`, used by Tutorial 12 to benchmark vs SARIMAX       |
+| `[dev]`   | pytest, ruff, mypy, hypothesis, nbval, ipykernel — everything    |
+|           | needed to run the test suite and the notebooks                   |
+| `[all]`   | the union of the four above                                      |
+
+```bash
+pip install "pmmforecast[gui]"
+pip install "pmmforecast[bench]"
+pip install "pmmforecast[dev]"
+pip install "pmmforecast[all]"
+```
+
 ### From source
 
 ```bash
-git clone https://github.com/sderrode/PMMforecast.git
-cd PMMforecast
-pip install .
-```
-
-### Development install
-
-```bash
+git clone https://github.com/SDerrode/pmmforecast.git
+cd pmmforecast
 pip install -e ".[dev]"
 ```
 

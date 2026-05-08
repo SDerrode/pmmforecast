@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.21.0"
+version = "0.22.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -28,16 +28,22 @@ keywords = [
     "state-space models",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU Affero General Public License v3",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
 ]
+
 dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
@@ -93,9 +99,12 @@ pmmforecast-grid     = "prg.run_grid_analysis:main"
 pmmforecast-gui      = "prg.gui.__main__:main"
 
 [project.urls]
-Homepage   = "https://github.com/sderrode/PMMforecast"
-Repository = "https://github.com/sderrode/PMMforecast"
-Paper      = "https://hal.science/hal-04450999v1"
+Homepage      = "https://github.com/SDerrode/pmmforecast"
+Documentation = "https://github.com/SDerrode/pmmforecast/tree/main/docs"
+Repository    = "https://github.com/SDerrode/pmmforecast.git"
+Issues        = "https://github.com/SDerrode/pmmforecast/issues"
+Changelog     = "https://github.com/SDerrode/pmmforecast/blob/main/CHANGELOG.md"
+Paper         = "https://doi.org/10.1109/MCSI60294.2023.00009"
 
 [tool.mypy]
 python_version = "3.10"
@@ -210,10 +219,25 @@ ignore = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["prg"]
+# End-user wheels don't need the test suite — tests stay in the sdist
+# (and the development install via ``pip install -e ".[dev]"``) but are
+# stripped from the binary distribution that PyPI consumers download.
+exclude = [
+    "prg/tests/",
+]
 
 [tool.hatch.build.targets.sdist]
 include = [
     "prg/",
+    "notebooks/*.ipynb",
+    "docs/notation.md",
+    "docs/README.md",
+    "docs/PMCParametersAnalysis/PMCParametersAnalysis.pdf",
+    "docs/PMCParametersAnalysis/PMCParametersAnalysis.tex",
+    "docs/PMCParametersAnalysis/Sections/*.tex",
+    "docs/PMCParametersAnalysis/PMCParametersAnalysis.bib",
+    "docs/PMCParametersAnalysis/Macros.tex",
+    "docs/PMCParametersAnalysis/Macros1.tex",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
