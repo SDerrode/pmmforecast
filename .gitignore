@@ -7,13 +7,16 @@
 *.code-workspace
 .vscode/
 
-# Generated data (simulator and filter outputs)
-data/
-SAVE/
+# Generated data (simulator and filter outputs).
+# The directory itself is kept via ``data/.gitkeep`` so the default
+# ``--repobase ./data`` of every CLI has a target on a fresh clone.
+data/*
+!data/.gitkeep
 
-# Compressed grid-scan results
+# Compressed grid-scan results — written under ``<repobase>/lzma/``
+# since v0.11.0 (audit L4); the top-level ``lzma/`` placeholder no
+# longer exists.
 *.lzma
-lzma/*.lzma
 
 # In-prg generated artefacts
 prg/*.png
