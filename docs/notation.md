@@ -154,7 +154,7 @@ The limit Σ_∞ = lim Var[(Xₙ₊ₖ, Yₙ₊ₖ) | y₁ⁿ] satisfies the lin
 | (S, T, V) | `smoothing` (3-tuple) | Solution; `(1, b, 1)` for non-singular Λ |
 
 When det Λ ≠ 0 the closed-form solution simplifies to **(S, T, V) = (1, b, 1)**
-(verified symbolically in tutorial 06 and `archive/legacy_scripts/testSymb_Section_5.py`).
+(verified symbolically in tutorial 06 and `save/archive/legacy_scripts/testSymb_Section_5.py`).
 
 ## 8. Diagnostic flags
 
