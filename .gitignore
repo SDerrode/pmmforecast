@@ -33,6 +33,11 @@ prg/tests/*.png
 docs/PMCParametersAnalysis/Figures/*.png
 docs/poly_kalman.pdf
 
+# Third-party manuscripts kept locally for research notes (not redistributable
+# even when on HAL — typical thesis licence is CC-BY-NC-ND). Analyses live in
+# docs/related_work/ and ARE committed; the PDFs themselves are not.
+docs/escudier_*.pdf
+
 ######################### LATEX FILES
 ## Core latex/pdflatex auxiliary files:
 *.aux
