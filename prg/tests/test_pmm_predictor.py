@@ -107,3 +107,48 @@ class TestPredictionIntervalCoverage:
             f"empirical coverage of the 95 % prediction CI = {coverage:.3f}; "
             f"expected ~0.95 (target window [0.92, 0.98])"
         )
+
+
+class TestYForecast:
+    """The Y forecast column and ``mse_y`` (0.22.1: ``mse_y`` was computed from Cov[X, Y])."""
+
+    def test_mse_y_is_the_squared_y_forecast_error(self, pmm_params) -> None:
+        n_samples, split = 60, 30
+        pred = PMMPredictor1D(pmm_params, pmm_params, pmm_params, n_samples=n_samples, start_predict_index=split)
+        pred.set_seed(5)
+        tab = np.array(list(pred.predict_generator()))
+        assert tab.shape == (n_samples, 7)
+        # Up to the split the Y "estimate" is the observation itself.
+        np.testing.assert_array_equal(tab[: split + 1, 6], tab[: split + 1, 1])
+
+        pred.set_seed(5)
+        _, _, mse_y = pred.run(exp_id=0)
+        np.testing.assert_array_equal(mse_y[: split + 1], 0.0)
+        np.testing.assert_allclose(mse_y[split + 1 :], (tab[split + 1 :, 6] - tab[split + 1 :, 1]) ** 2)
+        assert not np.allclose(mse_y[split + 1 :], (tab[split + 1 :, 4] - tab[split + 1 :, 1]) ** 2)
+
+    def test_y_forecast_is_a_power_of_a_applied_to_the_split_state(self, pmm_params) -> None:
+        n_samples, split = 40, 20
+        pred = PMMPredictor1D(pmm_params, pmm_params, pmm_params, n_samples=n_samples, start_predict_index=split)
+        pred.set_seed(9)
+        tab = np.array(list(pred.predict_generator()))
+        z_split = np.array([tab[split, 2], tab[split, 1]])
+        a = pmm_params.get_a_matrix()
+        a_k = np.eye(2)
+        for k in range(1, n_samples - split):
+            a_k = a_k @ a
+            np.testing.assert_allclose(tab[split + k, [2, 6]], a_k @ z_split, rtol=1e-12, atol=1e-12)
+
+    def test_95pct_y_prediction_interval_covers_at_95pct(self, pmm_params) -> None:
+        """Frequentist coverage of ``E[Y_{n+k}|Y_1^n] ± 1.96 sqrt(Var[Y_{n+k}|Y_1^n])`` under the true model."""
+        n_samples, split, n_runs, z = 80, 40, 500, 1.96
+        n_inside = n_total = 0
+        for k in range(n_runs):
+            pred = PMMPredictor1D(pmm_params, pmm_params, pmm_params, n_samples=n_samples, start_predict_index=split)
+            pred.set_seed(k)
+            tab = np.array(list(pred.predict_generator()))
+            inside = np.abs(tab[split + 1 :, 1] - tab[split + 1 :, 6]) <= z * np.sqrt(tab[split + 1 :, 5])
+            n_inside += int(inside.sum())
+            n_total += inside.size
+        coverage = n_inside / n_total
+        assert 0.92 <= coverage <= 0.98, f"empirical coverage of the 95 % Y prediction interval = {coverage:.3f}"

@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`PMMPredictor1D.run` returned a wrong `mse_y`.** It squared the difference
+  between `y_n` and column 4 of the predictor table, which is `Cov[X, Y]`, not
+  a forecast of `Y`; the `…_Y` curves and arrays written by `run_predictor.py`
+  (`NumInstantMeanMSE_FilterPredict_Y`, `*_tabMeanMSEInstantFilterPredict_Y`)
+  were therefore not Y forecast errors. `predict_generator` now yields a 7th
+  column, `E[Y_n | Y_1^n] = y_n` up to the split and the Y forecast
+  `[A^k (E[X_n | Y_1^n], y_n)]_Y` after it, and `mse_y` is computed from it
+  (zero up to the split). Columns 0–5 are unchanged. New tests: `mse_y` equals
+  the squared Y forecast error, the forecast equals `A^k` applied to the split
+  state, and the 95 % Y prediction interval covers at 95 % (500 runs).
+
 ---
 
 ## [0.22.0] - 2026-05-08

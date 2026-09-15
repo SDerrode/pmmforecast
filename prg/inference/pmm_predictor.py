@@ -89,15 +89,22 @@ class PMMPredictor1D:
                 raise NumericError(f"non-finite S_n at predict step {k}: {s_n.tolist()}")
             yield s_n
 
-    def predict_generator(self) -> Iterator[tuple[float, float, float, float, float, float]]:
-        """Yield ``(x_n, y_n, E[X_n|Y_1^n] (or prediction), var_xx, cov_xy, var_yy)``."""
+    def predict_generator(self) -> Iterator[tuple[float, float, float, float, float, float, float]]:
+        """Yield ``(x_n, y_n, E[X_n|Y_1^n] (or prediction), var_xx, cov_xy, var_yy, E[Y_n|Y_1^n] (or prediction))``.
+
+        Up to ``start_predict_index`` the last column is ``y_n`` itself
+        (``E[Y_n | Y_1^n] = y_n``). In the forecast region, with split index
+        ``n`` and ``Z = (X, Y)``, ``E[Z_{n+k} | Y_1^n] = A^k (E[X_n | Y_1^n], y_n)``:
+        column 2 is its X row and column 6 its Y row, and columns 3–5 are the
+        entries of ``Var[Z_{n+k} | Y_1^n]``.
+        """
         filter_gen = self._filter.filter_generator()
 
         # Filter until start_predict_index inclusive.
         x_n = y_n = e_filter = var_filter = np.nan
         for _i in range(0, min(self.n_samples, self.start_predict_index + 1)):
             x_n, y_n, e_filter, var_filter, _ = next(filter_gen)
-            yield x_n, y_n, e_filter, var_filter, np.nan, np.nan
+            yield x_n, y_n, e_filter, var_filter, np.nan, np.nan, y_n
 
         # Then forecast.
         if self.start_predict_index + 1 < self.n_samples:
@@ -110,19 +117,23 @@ class PMMPredictor1D:
             # First forecast step.
             a_k = next(power_a_gen)
             e_predict = a_k[0, 0] * e_filter_at_split + a_k[0, 1] * y_at_split
+            y_predict = a_k[1, 0] * e_filter_at_split + a_k[1, 1] * y_at_split
             x_n, y_n, _, _, s_n = next(filter_gen)
-            yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1]
+            yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1], y_predict
 
             # Subsequent steps: continue filtering AND forecasting in lock-step.
             var_predict_gen = self.var_predict_generator(n_predict - 1, s_n)
             for _i in range(self.start_predict_index + 2, self.n_samples):
                 a_k = next(power_a_gen)
                 e_predict = a_k[0, 0] * e_filter_at_split + a_k[0, 1] * y_at_split
-                if not np.isfinite(e_predict):
-                    raise NumericError(f"non-finite predicted E[X_{{n+k}}|Y_1^n] at step {_i}: {e_predict!r}")
+                y_predict = a_k[1, 0] * e_filter_at_split + a_k[1, 1] * y_at_split
+                if not (np.isfinite(e_predict) and np.isfinite(y_predict)):
+                    raise NumericError(
+                        f"non-finite predicted E[Z_{{n+k}}|Y_1^n] at step {_i}: X {e_predict!r}, Y {y_predict!r}"
+                    )
                 s_n = next(var_predict_gen)
                 x_n, y_n, _, _, _ = next(filter_gen)
-                yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1]
+                yield x_n, y_n, e_predict, s_n[0, 0], s_n[0, 1], s_n[1, 1], y_predict
 
     def run(
         self,
@@ -165,8 +176,12 @@ class PMMPredictor1D:
             )
             plotter.plot_x(filename, title, tab, None, mse_predict)
 
+        # Squared errors per instant: filtering estimate up to the split, then
+        # forecast. For Y the filtering "estimate" is y_n itself (error 0) and
+        # the forecast is column 6 — column 4 is Cov[X, Y], which the Y error
+        # was wrongly computed from before 0.22.1.
         mse_x = np.square(tab[:, 2] - tab[:, 0])
-        mse_y = np.square(tab[:, 4] - tab[:, 1])
+        mse_y = np.square(tab[:, 6] - tab[:, 1])
         return mse_predict, mse_x, mse_y
 
 
