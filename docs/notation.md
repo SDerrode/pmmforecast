@@ -88,8 +88,9 @@ After filtering up to `start_predict_index`, the predictor forecasts ahead by
 
 | LaTeX | Code | Meaning |
 |-------|------|---------|
-| E[Xₙ₊ₖ \| y₁ⁿ] | `e_predict` in `predict_generator` | k-step forecast ; `pmm_predictor.py:110` |
-| Var[(Xₙ₊ₖ, Yₙ₊ₖ) \| y₁ⁿ] | `s_n` yielded by `var_predict_generator` | Forecast covariance ; `pmm_predictor.py:74-88` |
+| E[Xₙ₊ₖ \| y₁ⁿ] | `e_predict` in `predict_generator` | k-step forecast of X ; `pmm_predictor.py:119` |
+| E[Yₙ₊ₖ \| y₁ⁿ] | `y_predict` in `predict_generator` | k-step forecast of Y (7th yielded column) ; `pmm_predictor.py:120` |
+| Var[(Xₙ₊ₖ, Yₙ₊ₖ) \| y₁ⁿ] | `s_n` yielded by `var_predict_generator` | Forecast covariance ; `pmm_predictor.py:78-90` |
 | Aᵏ | yielded by `power_a_generator(k)` | k-th matrix power, used for the closed-form forecast mean |
 
 Recursion: `Sₙ₊ₖ₊₁ = A Sₙ₊ₖ Aᵀ + BBᵀ` → `pmm_predictor.py:83`.

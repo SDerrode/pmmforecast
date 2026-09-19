@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.22.1] - 2026-09-19
+
+Bug-fix release. **Paper results are unaffected** : Table 1 and every X-side
+quantity (`mse_predict`, `mse_x`, filtering, forecast variance, estimation,
+tests, theoretical MSE) are unchanged. Only the Y-side MSE was wrong. Upgrade
+if you used `mse_y` from `PMMPredictor1D.run` or the `…_Y` outputs of
+`run_predictor.py` produced by 0.22.0 or earlier ; those should be regenerated.
+
+### Changed
+
+- **`PMMPredictor1D.predict_generator` now yields 7-tuples instead of
+  6-tuples.** The new last element is `E[Y_n | Y_1^n]` (or its forecast).
+  Code that unpacks a fixed 6 elements (`a, b, c, d, e, f = row`) must be
+  updated ; index-based access to columns 0–5 keeps working.
+
 ### Fixed
 
 - **`PMMPredictor1D.run` returned a wrong `mse_y`.** It squared the difference
