@@ -139,6 +139,8 @@ pip install -e ".[gui]"
 pmmforecast-gui
 ```
 
+![pmmforecast-gui: parameter sliders, run controls, trajectory and MSE plots](docs/images/gui.png)
+
 ---
 
 ## Tutorials
