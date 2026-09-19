@@ -1,7 +1,6 @@
 # pmmforecast
 
-[![PyPI version](https://img.shields.io/pypi/v/pmmforecast.svg?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/pmmforecast/)
-[![Python versions](https://img.shields.io/pypi/pyversions/pmmforecast.svg?logo=python&logoColor=white)](https://pypi.org/project/pmmforecast/)
+[![Python versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg?logo=python&logoColor=white)](pyproject.toml)
 [![CI status](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml)
 [![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](LICENSE)
 [![DOI](https://img.shields.io/badge/DOI-10.1109%2FMCSI60294.2023.00009-blue.svg)](https://doi.org/10.1109/MCSI60294.2023.00009)
@@ -69,10 +68,12 @@ Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
 
 ## Installation
 
-### From PyPI (recommended)
+### From source
 
 ```bash
-pip install pmmforecast
+git clone https://github.com/SDerrode/pmmforecast.git
+cd pmmforecast
+pip install -e .
 ```
 
 Optional extras :
@@ -86,18 +87,10 @@ Optional extras :
 | `[all]`   | the union of the four above                                      |
 
 ```bash
-pip install "pmmforecast[gui]"
-pip install "pmmforecast[bench]"
-pip install "pmmforecast[dev]"
-pip install "pmmforecast[all]"
-```
-
-### From source
-
-```bash
-git clone https://github.com/SDerrode/pmmforecast.git
-cd pmmforecast
+pip install -e ".[gui]"
+pip install -e ".[bench]"
 pip install -e ".[dev]"
+pip install -e ".[all]"
 ```
 
 ### Requirements
@@ -169,7 +162,7 @@ pmmforecast-gui
 | 09 | [`tutorial_09_y_only_estimation.ipynb`](notebooks/tutorial_09_y_only_estimation.ipynb) | **Y-only MLE** — recover $(a,b,c,d,e)$ from observations $Y$ alone (the realistic filtering scenario where $X$ is hidden), using the **Kalman likelihood** (prediction-error decomposition) implemented in `prg.inference.estimation.estimate_pmm_mle_y_only`. Demonstrates the identifiability symmetry $(b,d,e) \mapsto -(b,d,e)$, quantifies the variance penalty vs the joint-MLE estimator (typically 2-5x wider error bars at $n=1000$), and applies the method to the AR(2) dataset. |
 | 10 | [`tutorial_10_diagnostics.ipynb`](notebooks/tutorial_10_diagnostics.ipynb) | Post-fit diagnostics : Hessian-based confidence intervals on every estimated parameter (`compute_standard_errors` + `confidence_intervals`), and the goodness-of-fit suite from `prg.inference.diagnostics` (Ljung-Box on innovations whiteness, Jarque-Bera on normality, ACF / QQ / histogram plots). Demonstrates how the diagnostics pass on well-specified PMM data and reject on the AR(2) dataset. |
 | 11 | [`tutorial_11_real_dataset.ipynb`](notebooks/tutorial_11_real_dataset.ipynb) | **Real-world data** — applies the full estimation → diagnostics → forecasting pipeline to the public-domain Box-Jenkins *AirPassengers* monthly series (1949-1960, 144 obs). Y-only MLE with multi-start (`n_restarts=8`) on log-detrended-deseasonalised residuals ; AIC/BIC comparison vs HMM-constrained fit ; out-of-sample MSE on the held-out last 24 months. |
-| 12 | [`tutorial_12_external_benchmarks.ipynb`](notebooks/tutorial_12_external_benchmarks.ipynb) | **Comparison vs `statsmodels`** — positions the PMM filter against `SARIMAX` (ARMA(1,0)) and `UnobservedComponents` (local-level state-space) on the same AirPassengers test set. Optional dependency : install `pip install pmmforecast[bench]` to enable. Cells gracefully skip when statsmodels is not available. |
+| 12 | [`tutorial_12_external_benchmarks.ipynb`](notebooks/tutorial_12_external_benchmarks.ipynb) | **Comparison vs `statsmodels`** — positions the PMM filter against `SARIMAX` (ARMA(1,0)) and `UnobservedComponents` (local-level state-space) on the same AirPassengers test set. Optional dependency : install `pip install -e ".[bench]"` to enable. Cells gracefully skip when statsmodels is not available. |
 
 ---
 

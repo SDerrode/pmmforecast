@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **All PyPI publication material.** The project is not published on PyPI and
+  will not be. Deleted `.github/workflows/publish.yml`; the README no longer
+  shows the PyPI badge or the `pip install pmmforecast` instructions and
+  documents the install from a git clone (`pip install -e ".[extras]"`)
+  instead; the tutorial 12 hint and a `pyproject.toml` comment were updated
+  accordingly. Older CHANGELOG entries are left as-is (historical record).
+
 ---
 
 ## [0.22.1] - 2026-09-19

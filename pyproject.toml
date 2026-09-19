@@ -221,7 +221,7 @@ ignore = [
 packages = ["prg"]
 # End-user wheels don't need the test suite — tests stay in the sdist
 # (and the development install via ``pip install -e ".[dev]"``) but are
-# stripped from the binary distribution that PyPI consumers download.
+# stripped from the binary distribution.
 exclude = [
     "prg/tests/",
 ]
