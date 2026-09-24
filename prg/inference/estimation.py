@@ -14,10 +14,13 @@ Two complementary estimators are exposed:
 
 * :func:`estimate_pmm_mle_y_only` — same idea, but from observations
   ``Y`` alone (the realistic filtering scenario). Uses the
-  prediction-error decomposition / Kalman likelihood. The marginal
-  distribution of ``Y`` is invariant under the sign flip
-  ``(b, d, e) → -(b, d, e)`` ; we resolve the ambiguity by enforcing
-  ``b ≥ 0`` post-optimisation.
+  prediction-error decomposition / Kalman likelihood. The law of ``Y``
+  depends on the tuple only through ``(c, tr A, det A)`` (``A = Q₂ Q₁⁻¹``,
+  see :func:`estimate_pmm_mle_y_only`), so the tuple is **not identifiable**
+  from ``Y`` alone: a 2-dimensional set of tuples shares the same
+  likelihood. Only the forecasts of ``Y`` are interpretable. The
+  sign flip ``(b, d, e) → -(b, d, e)`` is one member of that set ; we
+  merely enforce ``b ≥ 0`` post-optimisation as a cosmetic convention.
 
 Both estimators standardise the input series to mean 0 / variance 1
 before matching, since the PMM is defined as zero-mean unit-variance.
@@ -267,17 +270,30 @@ def confidence_intervals(
 # ---------------------------------------------------------------------------
 
 
+def _require_finite(arr: np.ndarray, name: str) -> None:
+    """Raise a clear ``ValueError`` on NaN / inf: missing data are not supported."""
+    n_bad = int(arr.size - np.count_nonzero(np.isfinite(arr)))
+    if n_bad:
+        msg = (
+            f"{name} contains {n_bad} missing or non-finite value(s) (NaN/inf) out of {arr.size}; "
+            "pmmforecast does not handle missing data — impute or drop them first."
+        )
+        raise ValueError(msg)
+
+
 def standardise(arr: ArrayLike) -> np.ndarray:
     """Centre and rescale ``arr`` to mean 0 / variance 1 (population stddev).
 
     Raises
     ------
     ValueError
-        If the input has near-zero variance (``std < 1e-12``) — the
+        If the input contains NaN or infinite values (missing data are
+        not supported), or has near-zero variance (``std < 1e-12``) — the
         series is constant up to numerical noise and PMM estimation
         would be ill-defined.
     """
     a = np.asarray(arr, dtype=float)
+    _require_finite(a, "input series")
     centred = a - a.mean()
     std = centred.std(ddof=0)
     if std < 1e-12:
@@ -555,6 +571,7 @@ def neg_log_likelihood_y_only(
     except ParamPMMError:
         return np.inf
 
+    _require_finite(y_arr, "y_arr")
     n = y_arr.size
     flt = PMMFilter1D(simul_params=None, filter_params=params, n_samples=n)
     try:
@@ -653,11 +670,36 @@ def estimate_pmm_mle_y_only(
 
     Notes
     -----
-    Identifiability: the PMM is generally identifiable from ``Y`` alone
-    only up to a sign convention on ``(b, d, e)`` (the joint marginal
-    distribution of ``Y`` is invariant under ``(b, d, e) -> -(b, d, e)``
-    when ``X`` is not observed). We post-process the result to enforce
-    ``b >= 0``.
+    Identifiability: **weak**. With ``Q₁ = [[1, b], [b, 1]]``,
+    ``Q₂ = [[a, e], [d, c]]`` and ``A = Q₂ Q₁⁻¹``, the law of ``Y`` (a
+    Gaussian ARMA(2, 1)) depends on the tuple only through
+
+    * ``c``,
+    * ``tr A  = (a + c - b (d + e)) / (1 - b²)``,
+    * ``det A = (a c - d e) / (1 - b²)``,
+
+    since ``γ(k) = tr A · γ(k-1) - det A · γ(k-2)`` for ``k ≥ 2`` with
+    ``γ(0) = 1``, ``γ(1) = c``. A 2-dimensional set of tuples therefore
+    shares exactly the same likelihood ; it contains the sign flip
+    ``(b, d, e) -> -(b, d, e)`` and the swap ``d <-> e``, but is much
+    larger. The estimated tuple is **not interpretable** on its own ; only
+    the resulting forecasts of ``Y`` are. The post-processing ``b >= 0`` is
+    a cosmetic convention that selects one member of that set.
+
+    Starting points (M2): unless ``x0`` is given, the optimiser is also
+    started from an AR(1)-like tuple ``(0.5, 0.3, r, 0.3 r, 0.3 r)``, where
+    ``r`` is the lag-1 autocorrelation of the standardised series clipped
+    to ``[-0.999, 0.999]``, in addition to the default start and the
+    ``n_restarts - 1`` random ones. On persistent series (``r`` close to 1)
+    the default start otherwise converges to a spurious region whose
+    likelihood can be below that of the AR(1) sub-model. A warning is
+    logged if the returned fit is still worse than that sub-model.
+
+    Raises
+    ------
+    ValueError
+        If ``y`` is not 1-D, is too short, contains NaN / inf, or is
+        constant.
     """
     y_raw = np.asarray(y, dtype=float)
     if y_raw.ndim != 1:
@@ -674,6 +716,15 @@ def estimate_pmm_mle_y_only(
     primary_x0 = np.array([0.5, 0.3, 0.1, 0.4, 0.2]) if x0 is None else np.asarray(x0, dtype=float)
 
     starting_points: list[np.ndarray] = [primary_x0]
+    r = float(np.clip(np.mean(y_arr[1:] * y_arr[:-1]), -0.999, 0.999))
+    if x0 is None:
+        ar1_start = np.array([0.5, 0.3, r, 0.3 * r, 0.3 * r])
+        try:
+            ParamPMM(*ar1_start)
+        except ParamPMMError:
+            _LOGGER.debug("AR(1)-like starting point %s is not constructible; skipped", ar1_start)
+        else:
+            starting_points.append(ar1_start)
     if n_restarts > 1:
         rng = np.random.default_rng(seed)
         while len(starting_points) < n_restarts:
@@ -696,6 +747,15 @@ def estimate_pmm_mle_y_only(
             best_fun = float(result.fun)
 
     assert best_result is not None  # at least one restart by construction.
+    ar1_nll = neg_log_likelihood_y_only(np.array([0.0, 0.0, r, 0.0, 0.0]), y_arr)
+    if np.isfinite(ar1_nll) and best_fun > ar1_nll + 1e-6:
+        _LOGGER.warning(
+            "Y-only MLE (NLL=%.3f) is worse than the AR(1) sub-model (NLL=%.3f, c=%.4f): "
+            "the optimiser likely missed the maximum; try more restarts or another x0.",
+            best_fun,
+            ar1_nll,
+            r,
+        )
     a, b, c, d, e = best_result.x
     # Sign convention: b >= 0 (Y-only marginal is invariant under
     # (b, d, e) -> -(b, d, e)).

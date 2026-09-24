@@ -9,6 +9,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.22.2] - 2026-09-24
+
+Robustness and documentation fixes for the Y-only estimator, following an
+external forecasting study. **No change to the joint estimators, the filter,
+the predictor or the paper results.**
+
+### Fixed
+
+- **`estimate_pmm_mle_y_only` missed the maximum on persistent series.** The
+  default start `(0.5, 0.3, 0.1, 0.4, 0.2)` (and the random restarts) could
+  converge to a region whose likelihood is below that of the AR(1) sub-model
+  (e.g. NLL -1230.2 vs -1243.6 for the true tuple on a simulated AR(1) with
+  `c = 0.99`). Unless `x0` is given, the optimiser is now also started from
+  `(0.5, 0.3, r, 0.3 r, 0.3 r)` with `r` the lag-1 autocorrelation of the
+  standardised series (clipped to `[-0.999, 0.999]`) and the best likelihood is
+  kept, so the default call now runs one extra optimisation; an explicit
+  `x0` is used as-is. A warning is logged if the returned fit is still worse
+  than the AR(1) sub-model. The returned tuple can differ from 0.22.1's.
+- **Missing values now fail with a clear `ValueError`.** A single NaN used to
+  poison `standardise`, silently return `+inf` from every likelihood
+  evaluation, and end in a bare `AssertionError` after thousands of scipy
+  warnings. `standardise`, `neg_log_likelihood_y_only` and therefore every
+  estimator now raise `ValueError("... contains k missing or non-finite
+  value(s) ...")`. Missing-data support in the filter is not implemented.
+
+### Documentation
+
+- **Identifiability of the Y-only fit is weaker than stated.** The law of `Y`
+  depends on the tuple only through `(c, tr A, det A)` (`Y` is a Gaussian
+  ARMA(2, 1)), so a 2-dimensional set of tuples shares the same likelihood ;
+  the sign flip `(b, d, e) -> -(b, d, e)` and the swap `d <-> e` are just two
+  members. Corrected in the `estimate_pmm_mle_y_only` docstring, the module
+  docstring, tutorial 09 and the property-test docstrings. The estimated tuple
+  is not interpretable on its own ; only `Y` forecasts are.
+- **`TheoreticalMSE`.** `compute_th_mse_for_pmm()[0]` is the squared error of
+  **X** ; the theoretical MSE of the **Y** forecast is `[1][:, 1, 1]`. The
+  docstring now says so, and warns that the constructor builds a dense
+  `n x n` Toeplitz matrix (350 MB at `n = 6 570`, 3.7 GB at `n = 21 600`).
+
+### Added
+
+- Tests: NaN/inf rejection, persistent-series fit not worse than the AR(1)
+  sub-model, equivalence-class invariance of the Y-only NLL, and an exact
+  oracle: `Y` is an AR(1) iff `(d - b c)(e - b c) = 0`, in which case the
+  Y-only NLL equals the closed-form AR(1) likelihood (agreement to 1e-9).
+
 ### Removed
 
 - **All PyPI publication material.** The project is not published on PyPI and

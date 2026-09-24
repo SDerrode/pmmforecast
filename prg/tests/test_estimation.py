@@ -14,6 +14,7 @@ from prg.inference.estimation import (
     estimate_pmm_mle,
     estimate_pmm_mle_y_only,
     neg_log_likelihood_xy,
+    neg_log_likelihood_y_only,
     standardise,
 )
 from prg.models.param_pmm import ParamPMM
@@ -36,6 +37,13 @@ class TestStandardise:
     def test_constant_series_raises(self) -> None:
         with pytest.raises(ValueError, match="near-zero variance"):
             standardise(np.full(10, 4.2))
+
+    @pytest.mark.parametrize("bad", [np.nan, np.inf])
+    def test_non_finite_raises(self, bad: float) -> None:
+        arr = np.random.default_rng(0).normal(size=50)
+        arr[7] = bad
+        with pytest.raises(ValueError, match="missing or non-finite"):
+            standardise(arr)
 
 
 class TestEmpiricalMoments:
@@ -346,3 +354,108 @@ class TestConfidenceIntervals:
             f"only {n_covered}/5 parameters covered by 95% CI: "
             f"true={true_tup}, recovered={recov_tup}, ci_lo={ci[:, 0]}, ci_hi={ci[:, 1]}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Y-only MLE: missing data, starting points, identifiability, AR(1) oracle
+# ---------------------------------------------------------------------------
+
+
+def _y_series(params: ParamPMM, n: int, seed: int) -> np.ndarray:
+    return standardise(_simulate_xy(params, n=n, seed=seed)[1])
+
+
+def _ar1_nll(c: float, y: np.ndarray) -> float:
+    """Closed-form NLL of a standardised Gaussian AR(1) with coefficient ``c``."""
+    v = 1.0 - c * c
+    first = 0.5 * (y[0] ** 2 + np.log(2.0 * np.pi))
+    rest = 0.5 * ((y[1:] - c * y[:-1]) ** 2 / v + np.log(2.0 * np.pi * v))
+    return float(first + rest.sum())
+
+
+def _invariants(t: tuple[float, ...]) -> tuple[float, float, float]:
+    a, b, c, d, e = t
+    return c, (a + c - b * (d + e)) / (1 - b * b), (a * c - d * e) / (1 - b * b)
+
+
+class TestYOnlyMissingData:
+    def test_estimator_rejects_nan_with_clear_message(self) -> None:
+        y = np.random.default_rng(1).normal(size=100)
+        y[10] = np.nan
+        with pytest.raises(ValueError, match="1 missing or non-finite"):
+            estimate_pmm_mle_y_only(y)
+
+    def test_nll_rejects_nan(self) -> None:
+        y = np.random.default_rng(1).normal(size=100)
+        y[3] = np.nan
+        with pytest.raises(ValueError, match="missing or non-finite"):
+            neg_log_likelihood_y_only(np.array([0.0, 0.0, 0.5, 0.0, 0.0]), y)
+
+
+class TestYOnlyStartingPoints:
+    def test_persistent_series_not_worse_than_ar1_submodel(self) -> None:
+        """On a persistent series the fit must reach at least the AR(1) sub-model."""
+        truth = ParamPMM(0.0, 0.0, 0.99, 0.0, 0.0)
+        y = _y_series(truth, n=600, seed=7)
+        r = float(np.clip(np.mean(y[1:] * y[:-1]), -0.999, 0.999))
+        _params, result = estimate_pmm_mle_y_only(y)
+        assert result.fun <= neg_log_likelihood_y_only(np.array([0.0, 0.0, r, 0.0, 0.0]), y) + 1e-6
+
+    def test_explicit_x0_is_deterministic(self) -> None:
+        """With an explicit ``x0`` the fit is deterministic (no extra AR(1) start)."""
+        y = _y_series(ParamPMM(0.5, 0.3, 0.6, 0.2, 0.4), n=200, seed=2)
+        x0 = (0.5, 0.3, 0.1, 0.4, 0.2)
+        _, res_a = estimate_pmm_mle_y_only(y, x0=x0)
+        _, res_b = estimate_pmm_mle_y_only(y, x0=x0)
+        assert res_a.fun == res_b.fun
+
+
+class TestYOnlyEquivalenceClass:
+    """The law of Y depends on the tuple only through (c, tr A, det A)."""
+
+    @staticmethod
+    def _same_class(base: tuple[float, ...], b2: float, s: float) -> tuple[float, ...]:
+        c, tr_a, det_a = _invariants(base)
+        a = tr_a * (1 - b2 * b2) - c + b2 * s
+        p = a * c - det_a * (1 - b2 * b2)
+        root = np.sqrt(s * s - 4 * p)
+        return (a, b2, c, (s + root) / 2, (s - root) / 2)
+
+    @pytest.mark.parametrize(("b2", "s"), [(0.5, 0.3), (0.7, 0.6), (0.1, 0.6), (0.0, 0.6)])
+    def test_same_invariants_same_nll(self, b2: float, s: float) -> None:
+        base = (0.5, 0.3, 0.6, 0.2, 0.4)
+        other = self._same_class(base, b2, s)
+        assert np.allclose(_invariants(other), _invariants(base))
+        y = _y_series(ParamPMM(*base), n=300, seed=3)
+        ParamPMM(*other)  # must be constructible
+        nll_base = neg_log_likelihood_y_only(np.array(base), y)
+        nll_other = neg_log_likelihood_y_only(np.array(other), y)
+        assert abs(nll_base - nll_other) < 1e-8 * max(abs(nll_base), 1.0)
+
+    def test_swap_d_e_is_in_the_class(self) -> None:
+        base = (0.5, 0.3, 0.6, 0.2, 0.4)
+        y = _y_series(ParamPMM(*base), n=300, seed=3)
+        swapped = (0.5, 0.3, 0.6, 0.4, 0.2)
+        nll_a = neg_log_likelihood_y_only(np.array(base), y)
+        nll_b = neg_log_likelihood_y_only(np.array(swapped), y)
+        assert abs(nll_a - nll_b) < 1e-8 * max(abs(nll_a), 1.0)
+
+
+class TestYOnlyAR1Oracle:
+    """Y is AR(1) iff (d - b c)(e - b c) = 0 ; the Y-only NLL then equals the
+    closed-form AR(1) likelihood with coefficient c."""
+
+    @pytest.mark.parametrize(
+        "tup",
+        [
+            (0.8, 0.5, 0.7, 0.35, 0.6),  # d = b c
+            (0.8, 0.5, 0.7, 0.6, 0.35),  # e = b c
+            (0.0, 0.0, 0.7, 0.0, 0.0),  # b = 0, d = e = 0
+        ],
+    )
+    def test_nll_matches_closed_form_ar1(self, tup: tuple[float, ...]) -> None:
+        _a, b, c, d, e = tup
+        assert (d - b * c) * (e - b * c) == pytest.approx(0.0, abs=1e-12)
+        rng = np.random.default_rng(5)
+        y = standardise(rng.normal(size=400))
+        assert neg_log_likelihood_y_only(np.array(tup), y) == pytest.approx(_ar1_nll(c, y), abs=1e-9)

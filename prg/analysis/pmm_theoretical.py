@@ -54,6 +54,11 @@ class TheoreticalMSE:
 
     Computes the covariance table ``Gamma_{i,n}`` between filtered/predicted
     estimators, then the corresponding instantaneous MSE.
+
+    Memory: the constructor materialises a dense ``n_samples x n_samples``
+    Toeplitz matrix of ``E[Y_i Y_j]`` (``8 n_samples**2`` bytes: about 350 MB
+    for ``n_samples = 6 570`` and 3.7 GB for ``21 600``). Keep ``n_samples``
+    moderate for long series.
     """
 
     def __init__(self, pmm_params: ParamPMM, n_samples: int, start_predict_index: int) -> None:
@@ -175,7 +180,19 @@ class TheoreticalMSE:
         return diff_th
 
     def compute_th_mse_for_pmm(self) -> tuple[np.ndarray, np.ndarray]:
-        """Return ``(th_mse, th_mse_S)`` — instantaneous theoretical MSE."""
+        """Return ``(th_mse, th_mse_S)`` — instantaneous theoretical MSE.
+
+        * ``th_mse`` (shape ``(n,)``) is the squared error of the **X**
+          estimate only: ``Var[X_n | Y_1^n]`` up to the split (filtering),
+          then the k-step forecast variance of ``X`` after it.
+        * ``th_mse_S`` (shape ``(n, 2, 2)``) is the covariance of
+          ``Z = (X, Y)``: ``Var[Z_n | Y_1^{n-1}]`` in the filtering region
+          and ``Var[Z_{n+k} | Y_1^n]`` in the forecast region. Its ``(Y, Y)``
+          entry ``th_mse_S[:, 1, 1]`` is therefore the theoretical MSE of the
+          **Y** forecast. Before the split it is the one-step-ahead
+          predictive variance of ``Y_n``, not ``0`` as in the empirical
+          ``mse_y`` of :meth:`PMMPredictor1D.run` (where ``Y`` is observed).
+        """
         th_mse = np.zeros(shape=(self._n_samples,))
         th_mse_s = np.zeros(shape=(self._n_samples, 2, 2))
 

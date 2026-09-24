@@ -19,9 +19,9 @@ Properties verified
 - Filter recursion yields finite, non-negative variance for any
   constructible PMM.
 - Y-only NLL is invariant under the sign flip ``(b, d, e) → -(b, d, e)``
-  whenever both flipped and unflipped tuples are constructible — this
-  is the identifiability symmetry that motivates the ``b ≥ 0``
-  post-processing in :func:`estimate_pmm_mle_y_only`.
+  whenever both flipped and unflipped tuples are constructible — one
+  member of the wider equivalence class (same ``(c, tr A, det A)``) that
+  motivates the ``b ≥ 0`` post-processing in :func:`estimate_pmm_mle_y_only`.
 """
 
 from __future__ import annotations
@@ -238,8 +238,10 @@ class TestYOnlyIdentifiability:
         tup: tuple[float, ...],
     ) -> None:
         """``NLL_y(a, b, c, d, e) == NLL_y(a, -b, c, -d, -e)`` whenever both
-        tuples are constructible — the identifiability symmetry that motivates
-        the ``b >= 0`` convention in :func:`estimate_pmm_mle_y_only`."""
+        tuples are constructible — one member of the larger equivalence class
+        (same ``(c, tr A, det A)``, see ``TestYOnlyEquivalenceClass`` in
+        ``test_estimation.py``) that motivates the ``b >= 0`` convention in
+        :func:`estimate_pmm_mle_y_only`."""
         params = _try_construct(tup)
         assume(params is not None)
         assert params is not None
