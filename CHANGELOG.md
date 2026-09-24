@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.23.0] - 2026-09-24
+
+Missing-data support for `Y`. **No change in results on complete data.**
+
 ### Added
 
 - **Missing observations (`NaN`) in `Y`.** The filter treats a `NaN` as a
@@ -38,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [0.22.3] - 2026-09-25
+## [0.22.3] - 2026-09-24
 
 Performance release for the Y-only estimator. **No change in results.**
 
