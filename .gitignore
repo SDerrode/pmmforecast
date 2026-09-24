@@ -38,6 +38,9 @@ docs/poly_kalman.pdf
 # docs/related_work/ and ARE committed; the PDFs themselves are not.
 docs/escudier_*.pdf
 
+# Local copy of the MCSI 2023 slides PDF (kept locally, not versioned).
+docs/Slides/mcsi2023.pdf
+
 ######################### LATEX FILES
 ## Core latex/pdflatex auxiliary files:
 *.aux
