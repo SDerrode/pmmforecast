@@ -28,12 +28,17 @@ Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
 - 🎲 **Simulation** of state-observation trajectories `(X_n, Y_n)` from any
   PMM (`PMMSimulator1D`).
 - 🔧 **Bayesian filtering and forecasting** with closed-form recursions
-  (`PMMFilter1D`, `PMMPredictor1D`).
+  (`PMMFilter1D`, `PMMPredictor1D`), including **missing observations**
+  (`NaN` in $Y$ : prediction without update) and multi-step forecasts with
+  their uncertainty (`PMMFilter1D.filter_state`, `PMMFilter1D.forecast`).
 - 📐 **Closed-form theoretical MSE** : the per-instant prediction MSE
-  recursion of paper Eqs. (18)-(24) (`TheoreticalMSE`).
+  recursion of paper Eqs. (18)-(24) (`TheoreticalMSE`), and the excess MSE
+  of the mismatched HMM filter in $O(n)$
+  (`TheoreticalMSE.compute_instant_mse_diff_vs`).
 - 🧮 **Three estimators** with multi-start and uncertainty quantification :
   fast moment-matching, joint-MLE on $(X, Y)$, and Y-only MLE via the Kalman
-  likelihood (`prg.inference.estimation`).
+  likelihood, which accepts missing values (about 1 s for a complete
+  20 000-sample series, about 10 s with 15 % gaps) (`prg.inference.estimation`).
 - ✅ **Hypothesis testing** : likelihood-ratio test of HMM vs PMM (Wilks
   $\chi^2(3)$) with a parametric-bootstrap fallback for short series
   (`prg.inference.hypothesis_test`).
@@ -162,7 +167,7 @@ pmmforecast-gui
 | 06 | [`tutorial_06_algebraic_boundaries.ipynb`](notebooks/tutorial_06_algebraic_boundaries.ipynb) | Algebraic boundaries of the PMM-valid region: numerical $b$-sweep showing where $BB^\top$ becomes singular (and the constructor raises `ParamPMMError`), then a sympy factorisation of $\det \Lambda$ into three clean linear conditions, including the volume-preserving surface $\det A = 1$. Replaces the legacy Annexe 2 / Section 5 sympy scripts. |
 | 07 | [`tutorial_07_parameter_estimation.ipynb`](notebooks/tutorial_07_parameter_estimation.ipynb) | Recover the $(a,b,c,d,e)$ tuple from observed data using two estimators that ship in `prg.inference.estimation`: a fast moment-based estimator (matching empirical lag-0/lag-1 covariances to $\Gamma_{\mathrm{PMM}}$) and a maximum-likelihood estimator (`scipy.optimize.minimize` on the joint log-likelihood, *experimental*). Sanity-check on simulated PMM data, error-vs-sample-size scan, and a real-ish AR(2) example reusing Tutorial 05's dataset. |
 | 08 | [`tutorial_08_hypothesis_test.ipynb`](notebooks/tutorial_08_hypothesis_test.ipynb) | Likelihood-ratio test of HMM ($H_0$: $c=ab^2$, $d=e=ab$) vs PMM ($H_1$: free), exposed as `prg.inference.hypothesis_test.likelihood_ratio_test_hmm_vs_pmm`. Verifies Wilks' theorem on simulated data (the empirical null distribution matches $\chi^2(3)$ within Monte-Carlo noise), demonstrates the parametric-bootstrap alternative for short series, and applies the test to the AR(2) dataset of Tutorial 05. |
-| 09 | [`tutorial_09_y_only_estimation.ipynb`](notebooks/tutorial_09_y_only_estimation.ipynb) | **Y-only MLE** — recover $(a,b,c,d,e)$ from observations $Y$ alone (the realistic filtering scenario where $X$ is hidden), using the **Kalman likelihood** (prediction-error decomposition) implemented in `prg.inference.estimation.estimate_pmm_mle_y_only`. Shows that the tuple is only identifiable up to a 2-dimensional class (same $(c, \operatorname{tr}A, \det A)$, which includes the sign flip $(b,d,e) \mapsto -(b,d,e)$), quantifies the variance penalty vs the joint-MLE estimator (typically 2-5x wider error bars at $n=1000$), and applies the method to the AR(2) dataset. |
+| 09 | [`tutorial_09_y_only_estimation.ipynb`](notebooks/tutorial_09_y_only_estimation.ipynb) | **Y-only MLE** — recover $(a,b,c,d,e)$ from observations $Y$ alone (the realistic filtering scenario where $X$ is hidden), using the **Kalman likelihood** (prediction-error decomposition) implemented in `prg.inference.estimation.estimate_pmm_mle_y_only`. Shows that the tuple is only identifiable up to a 2-dimensional class (same $(c, \operatorname{tr}A, \det A)$, which includes the sign flip $(b,d,e) \mapsto -(b,d,e)$), quantifies the variance penalty vs the joint-MLE estimator (typically 2-5x wider error bars at $n=1000$), applies the method to the AR(2) dataset, and filters / forecasts through **missing observations** (10 % random gaps plus a 40-step outage) with `filter_state` and `forecast`. |
 | 10 | [`tutorial_10_diagnostics.ipynb`](notebooks/tutorial_10_diagnostics.ipynb) | Post-fit diagnostics : Hessian-based confidence intervals on every estimated parameter (`compute_standard_errors` + `confidence_intervals`), and the goodness-of-fit suite from `prg.inference.diagnostics` (Ljung-Box on innovations whiteness, Jarque-Bera on normality, ACF / QQ / histogram plots). Demonstrates how the diagnostics pass on well-specified PMM data and reject on the AR(2) dataset. |
 | 11 | [`tutorial_11_real_dataset.ipynb`](notebooks/tutorial_11_real_dataset.ipynb) | **Real-world data** — applies the full estimation → diagnostics → forecasting pipeline to the public-domain Box-Jenkins *AirPassengers* monthly series (1949-1960, 144 obs). Y-only MLE with multi-start (`n_restarts=8`) on log-detrended-deseasonalised residuals ; AIC/BIC comparison vs HMM-constrained fit ; out-of-sample MSE on the held-out last 24 months. |
 | 12 | [`tutorial_12_external_benchmarks.ipynb`](notebooks/tutorial_12_external_benchmarks.ipynb) | **Comparison vs `statsmodels`** — positions the PMM filter against `SARIMAX` (ARMA(1,0)) and `UnobservedComponents` (local-level state-space) on the same AirPassengers test set. Optional dependency : install `pip install -e ".[bench]"` to enable. Cells gracefully skip when statsmodels is not available. |
