@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tutorial 09, section 5 "Missing observations"** — refits a persistent PMM
+  with 10 % random gaps plus a 40-step outage, filters through the gaps with
+  `filter_state` (95 % intervals cover 96 % of the hidden values ; RMSE 0.34
+  vs 1.07 for the series mean) and forecasts with `forecast`.
 - **`TheoreticalMSE.compute_instant_mse_diff_vs(other_params)`** — excess MSE
   of the filter / predictor built on `other_params` (typically the HMM), in
   `O(n)` time and memory. It propagates the `4 x 4` covariance of
