@@ -6,4 +6,4 @@ Reference paper:
     DOI 10.1109/MCSI60294.2023.00009.
 """
 
-__version__ = "0.22.2"
+__version__ = "0.22.3"

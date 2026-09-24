@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.22.3] - 2026-09-25
+
+Performance release for the Y-only estimator. **No change in results.**
+
 ### Changed
 
 - **`neg_log_likelihood_y_only` is about 250x faster on long series** (0.26 s
