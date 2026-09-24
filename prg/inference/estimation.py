@@ -14,7 +14,8 @@ Two complementary estimators are exposed:
 
 * :func:`estimate_pmm_mle_y_only` — same idea, but from observations
   ``Y`` alone (the realistic filtering scenario). Uses the
-  prediction-error decomposition / Kalman likelihood. The law of ``Y``
+  prediction-error decomposition / Kalman likelihood ; ``NaN`` values
+  in ``Y`` are treated as missing. The law of ``Y``
   depends on the tuple only through ``(c, tr A, det A)`` (``A = Q₂ Q₁⁻¹``,
   see :func:`estimate_pmm_mle_y_only`), so the tuple is **not identifiable**
   from ``Y`` alone: a 2-dimensional set of tuples shares the same
@@ -51,6 +52,7 @@ import numpy as np
 import scipy.optimize as sp_opt
 import scipy.signal as sp_signal
 
+from prg.inference.pmm_filter import _kalman_pass
 from prg.models.param_pmm import ParamPMM
 from prg.utils.exceptions import NumericError, ParamPMMError
 from prg.utils.log import get_logger
@@ -271,31 +273,52 @@ def confidence_intervals(
 
 
 def _require_finite(arr: np.ndarray, name: str) -> None:
-    """Raise a clear ``ValueError`` on NaN / inf: missing data are not supported."""
+    """Raise a clear ``ValueError`` on NaN / inf (for estimators that need every value)."""
     n_bad = int(arr.size - np.count_nonzero(np.isfinite(arr)))
     if n_bad:
         msg = (
             f"{name} contains {n_bad} missing or non-finite value(s) (NaN/inf) out of {arr.size}; "
-            "pmmforecast does not handle missing data — impute or drop them first."
+            "this estimator needs complete data — impute or drop them first "
+            "(the Y-only estimator and the filter accept NaN as missing)."
         )
         raise ValueError(msg)
 
 
-def standardise(arr: ArrayLike) -> np.ndarray:
+def _require_no_inf(arr: np.ndarray, name: str) -> None:
+    """Raise a clear ``ValueError`` on ±inf ; NaN is allowed and means missing."""
+    n_inf = int(np.isinf(arr).sum())
+    if n_inf:
+        msg = f"{name} contains {n_inf} infinite value(s); use NaN to mark missing data."
+        raise ValueError(msg)
+    if np.isnan(arr).all():
+        msg = f"{name} contains no observed (non-NaN) value."
+        raise ValueError(msg)
+
+
+def standardise(arr: ArrayLike, *, allow_missing: bool = False) -> np.ndarray:
     """Centre and rescale ``arr`` to mean 0 / variance 1 (population stddev).
+
+    With ``allow_missing=True``, ``NaN`` entries are treated as missing :
+    the mean and standard deviation are computed on the observed values
+    and the ``NaN`` are kept in place.
 
     Raises
     ------
     ValueError
-        If the input contains NaN or infinite values (missing data are
-        not supported), or has near-zero variance (``std < 1e-12``) — the
-        series is constant up to numerical noise and PMM estimation
+        If the input contains infinite values, NaN values (unless
+        ``allow_missing``), or has near-zero variance (``std < 1e-12``) —
+        the series is constant up to numerical noise and PMM estimation
         would be ill-defined.
     """
     a = np.asarray(arr, dtype=float)
-    _require_finite(a, "input series")
-    centred = a - a.mean()
-    std = centred.std(ddof=0)
+    if allow_missing:
+        _require_no_inf(a, "input series")
+        centred = a - np.nanmean(a)
+        std = float(np.nanstd(centred, ddof=0))
+    else:
+        _require_finite(a, "input series")
+        centred = a - a.mean()
+        std = centred.std(ddof=0)
     if std < 1e-12:
         msg = f"input series has near-zero variance (std={std:.3e}); PMM estimation requires non-degenerate data."
         raise ValueError(msg)
@@ -570,6 +593,11 @@ def neg_log_likelihood_y_only(
     about ``1e-14`` (relative) and is roughly 250x faster at ``n = 21 600``
     (0.26 s down to 1 ms per evaluation).
 
+    ``NaN`` entries of ``y_arr`` are missing values : they contribute
+    nothing and the filter predicts through them (general Kalman pass of
+    :meth:`PMMFilter1D.filter_state`, about 25 ms at ``n = 21 600``, vs
+    about 1 ms for the complete-data fast path below).
+
     Returns ``+inf`` for tuples that fail the strict constructor or
     drive the filter to non-finite values, so the optimiser is repelled
     from the algebraic boundary.
@@ -579,7 +607,17 @@ def neg_log_likelihood_y_only(
     except ParamPMMError:
         return np.inf
 
-    _require_finite(y_arr, "y_arr")
+    _require_no_inf(y_arr, "y_arr")
+    observed = ~np.isnan(y_arr)
+    if not observed.all():
+        try:
+            nll_missing, min_s_yy, _ = _kalman_pass(params, y_arr, observed, record=False)
+        except _TUPLE_REJECTED_EXCEPTIONS:
+            return np.inf
+        if not (min_s_yy > 1e-15 and np.isfinite(nll_missing)):
+            return np.inf
+        return float(nll_missing)
+
     n = y_arr.size
     a1, a2, a3, a4 = (float(v) for v in params.get_alpha_1234())
     beta_1, beta_2, beta_3 = (float(v) for v in params.get_beta_123())
@@ -693,6 +731,8 @@ def estimate_pmm_mle_y_only(
     ----------
     y
         1-D observation series. Auto-standardised to mean 0 / variance 1.
+        ``NaN`` marks a missing value : it is skipped by the likelihood
+        (the filter predicts through it).
     x0
         Optional initial guess for the *first* restart. Defaults to a
         neutral well-conditioned PMM tuple (Tutorial 07's
@@ -747,25 +787,28 @@ def estimate_pmm_mle_y_only(
     Raises
     ------
     ValueError
-        If ``y`` is not 1-D, is too short, contains NaN / inf, or is
-        constant.
+        If ``y`` is not 1-D, has fewer than 5 observed values, contains
+        ``±inf``, or is constant.
     """
     y_raw = np.asarray(y, dtype=float)
     if y_raw.ndim != 1:
         msg = f"y must be 1-D, got shape {y_raw.shape}"
         raise ValueError(msg)
-    if y_raw.size < 5:
-        msg = f"need at least 5 samples for Y-only MLE, got {y_raw.size}"
+    _require_no_inf(y_raw, "y")
+    n_observed = int(np.count_nonzero(~np.isnan(y_raw)))
+    if n_observed < 5:
+        msg = f"need at least 5 observed samples for Y-only MLE, got {n_observed}"
         raise ValueError(msg)
     if n_restarts < 1:
         msg = f"n_restarts must be at least 1, got {n_restarts}"
         raise ValueError(msg)
-    y_arr = standardise(y_raw)
+    y_arr = standardise(y_raw, allow_missing=True)
 
     primary_x0 = np.array([0.5, 0.3, 0.1, 0.4, 0.2]) if x0 is None else np.asarray(x0, dtype=float)
 
     starting_points: list[np.ndarray] = [primary_x0]
-    r = float(np.clip(np.mean(y_arr[1:] * y_arr[:-1]), -0.999, 0.999))
+    lag1 = y_arr[1:] * y_arr[:-1]
+    r = float(np.clip(np.nanmean(lag1), -0.999, 0.999)) if np.isfinite(lag1).any() else 0.0
     if x0 is None:
         ar1_start = np.array([0.5, 0.3, r, 0.3 * r, 0.3 * r])
         try:

@@ -46,6 +46,20 @@ class TestStandardise:
         with pytest.raises(ValueError, match="missing or non-finite"):
             standardise(arr)
 
+    def test_allow_missing_keeps_nan_and_standardises_observed(self) -> None:
+        arr = np.random.default_rng(0).normal(loc=2.0, scale=3.0, size=200)
+        arr[[3, 50, 51, 199]] = np.nan
+        out = standardise(arr, allow_missing=True)
+        assert np.array_equal(np.isnan(out), np.isnan(arr))
+        assert abs(np.nanmean(out)) < 1e-12
+        assert abs(np.nanstd(out) - 1.0) < 1e-12
+
+    def test_allow_missing_still_rejects_inf(self) -> None:
+        arr = np.random.default_rng(0).normal(size=20)
+        arr[2] = np.inf
+        with pytest.raises(ValueError, match="infinite"):
+            standardise(arr, allow_missing=True)
+
 
 class TestEmpiricalMoments:
     def test_shape_mismatch_raises(self) -> None:
@@ -380,17 +394,63 @@ def _invariants(t: tuple[float, ...]) -> tuple[float, float, float]:
 
 
 class TestYOnlyMissingData:
-    def test_estimator_rejects_nan_with_clear_message(self) -> None:
+    """NaN marks a missing value for the Y-only likelihood and estimator."""
+
+    @staticmethod
+    def _with_gaps(y: np.ndarray, frac: float, seed: int) -> np.ndarray:
+        out = y.copy()
+        out[np.random.default_rng(seed).random(y.size) < frac] = np.nan
+        return out
+
+    def test_nll_with_nan_equals_filter_state_nll(self) -> None:
+        tup = (0.5, 0.3, 0.6, 0.2, 0.4)
+        y = self._with_gaps(_y_series(ParamPMM(*tup), n=400, seed=4), 0.2, 4)
+        expected = PMMFilter1D(None, ParamPMM(*tup), y.size).filter_state(y).nll
+        assert neg_log_likelihood_y_only(np.array(tup), y) == pytest.approx(expected, rel=1e-13)
+
+    def test_nll_rejects_inf(self) -> None:
         y = np.random.default_rng(1).normal(size=100)
-        y[10] = np.nan
-        with pytest.raises(ValueError, match="1 missing or non-finite"):
+        y[3] = np.inf
+        with pytest.raises(ValueError, match="infinite"):
+            neg_log_likelihood_y_only(np.array([0.0, 0.0, 0.5, 0.0, 0.0]), y)
+
+    def test_estimator_rejects_all_but_four_missing(self) -> None:
+        y = np.full(50, np.nan)
+        y[[1, 7, 20, 33]] = [0.1, -0.4, 0.3, 0.9]
+        with pytest.raises(ValueError, match="at least 5 observed"):
             estimate_pmm_mle_y_only(y)
 
-    def test_nll_rejects_nan(self) -> None:
+    def test_estimator_rejects_inf(self) -> None:
         y = np.random.default_rng(1).normal(size=100)
-        y[3] = np.nan
-        with pytest.raises(ValueError, match="missing or non-finite"):
-            neg_log_likelihood_y_only(np.array([0.0, 0.0, 0.5, 0.0, 0.0]), y)
+        y[10] = -np.inf
+        with pytest.raises(ValueError, match="infinite"):
+            estimate_pmm_mle_y_only(y)
+
+    def test_estimator_with_gaps_is_a_valid_mle(self) -> None:
+        """With 15 % missing values the fit must reach at least the likelihood of
+        the true tuple, and recover ``c`` (the lag-1 autocorrelation of Y)."""
+        truth = (0.5, 0.3, 0.6, 0.2, 0.4)
+        y_gaps = self._with_gaps(_simulate_xy(ParamPMM(*truth), n=3000, seed=11)[1], 0.15, 11)
+        params, result = estimate_pmm_mle_y_only(y_gaps)
+        y_std = standardise(y_gaps, allow_missing=True)
+        assert result.fun <= neg_log_likelihood_y_only(np.array(truth), y_std) + 1e-6
+        assert abs(params.get_c() - truth[2]) < 0.05
+
+    def test_joint_estimators_still_reject_nan(self) -> None:
+        x = np.random.default_rng(0).normal(size=100)
+        y = np.random.default_rng(1).normal(size=100)
+        y[5] = np.nan
+        with pytest.raises(ValueError, match="needs complete data"):
+            estimate_pmm_from_moments(x, y)
+
+    def test_diagnostics_reject_nan(self, well_conditioned_pmm: ParamPMM) -> None:
+        from prg.inference.diagnostics import compute_innovations
+
+        x = np.random.default_rng(0).normal(size=100)
+        y = np.random.default_rng(1).normal(size=100)
+        y[5] = np.nan
+        with pytest.raises(ValueError, match="need complete data"):
+            compute_innovations(x, y, well_conditioned_pmm)
 
 
 class TestYOnlyStartingPoints:

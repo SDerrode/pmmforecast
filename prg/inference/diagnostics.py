@@ -119,6 +119,13 @@ def compute_innovations(
     if x_arr.size < 2:
         msg = f"need at least 2 samples for innovations, got {x_arr.size}"
         raise ValueError(msg)
+    n_bad = int(np.count_nonzero(~np.isfinite(x_arr)) + np.count_nonzero(~np.isfinite(y_arr)))
+    if n_bad:
+        msg = (
+            f"x / y contain {n_bad} missing or non-finite value(s); the diagnostics need complete data "
+            "(the Y-only estimator and the filter accept NaN as missing)."
+        )
+        raise ValueError(msg)
 
     # Standardise to match the PMM's unit-variance convention.
     x_std = (x_arr - x_arr.mean()) / x_arr.std(ddof=0)

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from prg.inference.pmm_filter import PMMFilter1D, run_one_experiment
+from prg.models.param_pmm import ParamPMM
 from prg.utils.exceptions import NumericError
 
 
@@ -134,3 +135,108 @@ class TestPMMVsHMM:
             hmm_means.append(hmm_mse.mean())
 
         assert np.mean(pmm_means) < np.mean(hmm_means)
+
+
+# ---------------------------------------------------------------------------
+# Missing observations (NaN) — checked against exact Gaussian conditioning
+# ---------------------------------------------------------------------------
+
+
+def _joint_moments(params: ParamPMM, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Exact mean and covariance of the stacked ``(Z_0, ..., Z_{n-1})``."""
+    a = params.get_a_matrix()
+    var = [params.get_gamma_0()]
+    mu = [params.get_mu_0()]
+    for _ in range(1, n):
+        var.append(a @ var[-1] @ a.T + params.get_bbt())
+        mu.append(a @ mu[-1])
+    cov = np.zeros((2 * n, 2 * n))
+    for i in range(n):
+        for j in range(i + 1):
+            blk = np.linalg.matrix_power(a, i - j) @ var[j]
+            cov[2 * i : 2 * i + 2, 2 * j : 2 * j + 2] = blk
+            cov[2 * j : 2 * j + 2, 2 * i : 2 * i + 2] = blk.T
+    return np.concatenate(mu), cov
+
+
+def _condition(mu: np.ndarray, cov: np.ndarray, k: int, obs: list[int], y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``E[Z_k | Y_obs]`` and ``Var[Z_k | Y_obs]`` by direct Gaussian conditioning."""
+    tgt = [2 * k, 2 * k + 1]
+    if not obs:
+        return mu[tgt], cov[np.ix_(tgt, tgt)]
+    yi = [2 * j + 1 for j in obs]
+    gain = cov[np.ix_(tgt, yi)] @ np.linalg.inv(cov[np.ix_(yi, yi)])
+    return mu[tgt] + gain @ (y[obs] - mu[yi]), cov[np.ix_(tgt, tgt)] - gain @ cov[np.ix_(yi, tgt)]
+
+
+_MISSING_PATTERNS = {
+    "none": [],
+    "isolated": [3, 9, 15],
+    "run": list(range(6, 13)),
+    "start": [0, 1, 2],
+    "end": [21, 22, 23, 24],
+    "heavy": [0, 2, 3, 5, 7, 8, 10, 11, 13, 14, 16, 18, 19, 21, 23],
+}
+
+
+class TestMissingObservations:
+    @pytest.mark.parametrize("pattern", list(_MISSING_PATTERNS))
+    @pytest.mark.parametrize(
+        "tup", [(0.5, 0.3, 0.6, 0.2, 0.4), (0.8, 0.5, 0.7, 0.35, 0.6), (0.2, -0.4, -0.5, 0.3, -0.1)]
+    )
+    def test_filter_state_matches_exact_conditioning(self, tup: tuple[float, ...], pattern: str) -> None:
+        n = 25
+        params = ParamPMM(*tup)
+        y = np.random.default_rng(len(pattern)).normal(size=n)
+        y[_MISSING_PATTERNS[pattern]] = np.nan
+        obs = [j for j in range(n) if not np.isnan(y[j])]
+        state = PMMFilter1D(None, params, n).filter_state(y)
+        mu, cov = _joint_moments(params, n)
+        for k in range(n):
+            m, c = _condition(mu, cov, k, [j for j in obs if j <= k], y)
+            pm, pc = _condition(mu, cov, k, [j for j in obs if j < k], y)
+            np.testing.assert_allclose(state.mean[k], m, atol=1e-12)
+            np.testing.assert_allclose(state.cov[k], c, atol=1e-12)
+            np.testing.assert_allclose(state.pred_mean[k], pm, atol=1e-12)
+            np.testing.assert_allclose(state.pred_cov[k], pc, atol=1e-12)
+        yi = [2 * j + 1 for j in obs]
+        resid = y[obs] - mu[yi]
+        cov_y = cov[np.ix_(yi, yi)]
+        exact_nll = 0.5 * (
+            resid @ np.linalg.solve(cov_y, resid) + np.linalg.slogdet(cov_y)[1] + len(obs) * np.log(2 * np.pi)
+        )
+        assert state.nll == pytest.approx(exact_nll, rel=1e-12)
+        np.testing.assert_array_equal(state.observed, ~np.isnan(y))
+
+    @pytest.mark.parametrize("pattern", ["none", "end", "heavy"])
+    def test_forecast_matches_exact_conditioning(self, pattern: str) -> None:
+        n, horizon = 25, 4
+        params = ParamPMM(0.5, 0.3, 0.6, 0.2, 0.4)
+        y = np.random.default_rng(7).normal(size=n)
+        y[_MISSING_PATTERNS[pattern]] = np.nan
+        obs = [j for j in range(n) if not np.isnan(y[j])]
+        mean, cov = PMMFilter1D(None, params, n).forecast(y, horizon)
+        assert mean.shape == (horizon, 2)
+        assert cov.shape == (horizon, 2, 2)
+        mu, joint_cov = _joint_moments(params, n + horizon)
+        y_padded = np.concatenate([y, np.full(horizon, np.nan)])
+        for h in range(horizon):
+            m, c = _condition(mu, joint_cov, n + h, obs, y_padded)
+            np.testing.assert_allclose(mean[h], m, atol=1e-12)
+            np.testing.assert_allclose(cov[h], c, atol=1e-12)
+
+    def test_filter_observations_with_gaps_is_finite(self, pmm_params) -> None:
+        y = np.linspace(-1.0, 1.0, 30)
+        y[[0, 10, 11, 29]] = np.nan
+        e_filter, var_filter, s_arr = PMMFilter1D(None, pmm_params, 30).filter_observations(y)
+        assert np.all(np.isfinite(e_filter))
+        assert np.all(np.isfinite(var_filter))
+        assert np.all(np.isfinite(s_arr))
+
+    def test_all_missing_raises(self, pmm_params) -> None:
+        with pytest.raises(ValueError, match="no observed"):
+            PMMFilter1D(None, pmm_params, 5).filter_state(np.full(5, np.nan))
+
+    def test_forecast_rejects_non_positive_horizon(self, pmm_params) -> None:
+        with pytest.raises(ValueError, match="horizon"):
+            PMMFilter1D(None, pmm_params, 5).forecast(np.zeros(5), 0)

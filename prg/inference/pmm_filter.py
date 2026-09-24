@@ -7,7 +7,11 @@ Three usage paths share the same recursion:
   Construct with ``simul_params=None`` if this is the only thing you need.
 * :meth:`PMMFilter1D.filter_observations` — feeds an externally-supplied
   ``Y`` trajectory to the filter and returns ``(e_filter, var_filter, S)``
-  arrays. Useful for filtering real data (Tutorial 05).
+  arrays. Useful for filtering real data (Tutorial 05). ``NaN`` entries are
+  treated as missing observations.
+* :meth:`PMMFilter1D.filter_state` / :meth:`PMMFilter1D.forecast` — the same
+  filter exposing the full state ``Z_n = (X_n, Y_n)`` (needed once ``Y`` has
+  gaps) and the multi-step forecast from the end of the series.
 * :meth:`PMMFilter1D.filter_generator` — drives the filter from the
   internal simulator (``simul_params`` required); yields ``(x_n, y_n,
   e_filter, var_filter, S_n)`` step by step.
@@ -15,7 +19,9 @@ Three usage paths share the same recursion:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -34,6 +40,132 @@ _MSE_MONOTONICITY_TOL = 1e-9
 # 1.0 means the recursion is diverging.
 _MSE_MARGINAL_VARIANCE = 1.0
 _MSE_OVERSHOOT_TOL = 1e-6
+
+
+@dataclass(frozen=True)
+class FilterState:
+    """Filtering output for the state ``Z_n = (X_n, Y_n)``, given the
+    observed ``Y`` values (``NaN`` = missing).
+
+    Attributes
+    ----------
+    pred_mean, pred_cov
+        ``E[Z_n | observed Y_1^{n-1}]`` (shape ``(n, 2)``) and
+        ``Var[Z_n | observed Y_1^{n-1}]`` (shape ``(n, 2, 2)``). Row ``n``
+        of ``pred_mean[:, 1]`` is the one-step-ahead forecast of ``Y_n``.
+    mean, cov
+        ``E[Z_n | observed Y_1^n]`` and ``Var[Z_n | observed Y_1^n]``. At an
+        observed step ``mean[n] = (E[X_n | .], y_n)`` and only
+        ``cov[n, 0, 0]`` is non-zero ; at a missing step they equal the
+        prediction.
+    observed
+        Boolean mask, ``False`` where ``Y`` is missing.
+    nll
+        Negative log-likelihood of the observed values,
+        ``-log p(y_obs)`` (prediction-error decomposition ; missing steps
+        contribute nothing).
+    """
+
+    pred_mean: np.ndarray
+    pred_cov: np.ndarray
+    mean: np.ndarray
+    cov: np.ndarray
+    observed: np.ndarray
+    nll: float
+
+
+def _kalman_pass(
+    params: ParamPMM,
+    y: np.ndarray,
+    observed: np.ndarray,
+    *,
+    record: bool,
+) -> tuple[float, float, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None]:
+    """Kalman recursion on ``Z_n = (X_n, Y_n)`` observing ``Y_n`` exactly.
+
+    An observed step is the usual PMM update (``Y_n`` becomes known, only
+    ``X_n`` stays uncertain) ; a missing step keeps the prediction. Written
+    with Python scalars : per-step 2x2 numpy arithmetic is ~10x slower.
+
+    Returns ``(nll, min_s_yy, arrays)`` where ``min_s_yy`` is the smallest
+    predictive variance of ``Y`` at an observed step and ``arrays`` is
+    ``(pred_mean, pred_cov, mean, cov)`` if ``record`` else ``None``.
+    Raises :class:`NumericError` on non-finite or degenerate values.
+    """
+    n = y.size
+    a1, a2, a3, a4 = (float(v) for v in params.get_alpha_1234())
+    b1, b2, b3 = (float(v) for v in params.get_beta_123())
+    mu_0 = params.get_mu_0()
+    gamma_0 = params.get_gamma_0()
+    y_list = y.tolist()
+    observed_list = observed.tolist()
+    pred_rows: list[tuple[float, float, float, float, float]] = []
+    post_rows: list[tuple[float, float, float, float, float]] = []
+    log_2pi = math.log(2.0 * math.pi)
+    nll = 0.0
+    min_s_yy = math.inf
+    m0 = m1 = c00 = c01 = c11 = 0.0
+    for k in range(n):
+        if k == 0:
+            pm0, pm1 = float(mu_0[0]), float(mu_0[1])
+            p00, p01, p11 = float(gamma_0[0, 0]), float(gamma_0[0, 1]), float(gamma_0[1, 1])
+        else:
+            pm0 = a1 * m0 + a2 * m1
+            pm1 = a3 * m0 + a4 * m1
+            ac00 = a1 * c00 + a2 * c01
+            ac01 = a1 * c01 + a2 * c11
+            ac10 = a3 * c00 + a4 * c01
+            ac11 = a3 * c01 + a4 * c11
+            p00 = ac00 * a1 + ac01 * a2 + b1
+            p01 = ac00 * a3 + ac01 * a4 + b2
+            p11 = ac10 * a3 + ac11 * a4 + b3
+        if not (math.isfinite(pm0) and math.isfinite(pm1) and math.isfinite(p00) and math.isfinite(p01)):
+            raise NumericError(f"non-finite prediction at filter step {k}")
+        if not math.isfinite(p11) or abs(p11) < 1e-300:
+            raise NumericError(f"S_n[1,1] degenerate at filter step {k}: {p11!r}")
+        if record:
+            pred_rows.append((pm0, pm1, p00, p01, p11))
+        if observed_list[k]:
+            y_k = y_list[k]
+            resid = y_k - pm1
+            m0 = pm0 + p01 / p11 * resid
+            m1 = y_k
+            c00 = p00 - p01 * p01 / p11
+            c01 = c11 = 0.0
+            if not (math.isfinite(m0) and math.isfinite(c00)):
+                raise NumericError(f"non-finite E[X_n|Y] / Var[X_n|Y] at filter step {k}")
+            min_s_yy = min(min_s_yy, p11)
+            if p11 > 0.0:
+                nll += 0.5 * (resid * resid / p11 + math.log(p11) + log_2pi)
+            else:
+                nll = math.inf
+        else:
+            m0, m1, c00, c01, c11 = pm0, pm1, p00, p01, p11
+        if record:
+            post_rows.append((m0, m1, c00, c01, c11))
+    if not record:
+        return nll, min_s_yy, None
+    pred, post = np.array(pred_rows).reshape(n, 5), np.array(post_rows).reshape(n, 5)
+    return nll, min_s_yy, (pred[:, :2], _sym_2x2(pred[:, 2:]), post[:, :2], _sym_2x2(post[:, 2:]))
+
+
+def _sym_2x2(entries: np.ndarray) -> np.ndarray:
+    """``(n, 3)`` rows ``(s00, s01, s11)`` -> ``(n, 2, 2)`` symmetric matrices."""
+    out = np.empty((entries.shape[0], 2, 2))
+    out[:, 0, 0] = entries[:, 0]
+    out[:, 0, 1] = out[:, 1, 0] = entries[:, 1]
+    out[:, 1, 1] = entries[:, 2]
+    return out
+
+
+def _observed_mask(y: np.ndarray) -> np.ndarray:
+    """``~isnan(y)`` ; raise on ``±inf`` (corrupt data, not a missing value)."""
+    if np.isinf(y).any():
+        raise NumericError(f"y contains {int(np.isinf(y).sum())} infinite value(s); use NaN for missing data")
+    observed = ~np.isnan(y)
+    if not observed.any():
+        raise ValueError("y contains no observed (non-NaN) value")
+    return observed
 
 
 class PMMFilter1D:
@@ -162,21 +294,27 @@ class PMMFilter1D:
         y_array
             Iterable of length :attr:`n_samples` carrying the observations.
             Accepts a 1-D :class:`numpy.ndarray`, a list, or any iterable.
+            ``NaN`` marks a missing observation : the filter then predicts
+            without updating (see :meth:`filter_state`).
 
         Returns
         -------
         e_filter, var_filter, s_array
             All of length :attr:`n_samples`. ``e_filter[k] = E[X_k | Y_1^k]``,
-            ``var_filter[k] = Var[X_k | Y_1^k]``, ``s_array[k]`` is the
-            joint covariance ``S_k``.
+            ``var_filter[k] = Var[X_k | Y_1^k]`` (conditioning on the observed
+            values only), ``s_array[k]`` is the joint predictive covariance
+            ``S_k = Var[(X_k, Y_k) | Y_1^{k-1}]``. When ``Y`` has gaps, use
+            :meth:`filter_state` to also get the prediction of the missing
+            ``Y`` values.
 
         Raises
         ------
         ValueError
-            If ``y_array`` does not contain exactly ``n_samples`` elements.
+            If ``y_array`` does not contain exactly ``n_samples`` elements,
+            or contains no observed value.
         NumericError
-            If any step produces a NaN/Inf — see
-            :meth:`var_filter_generator` and :meth:`_apply_observation`.
+            If ``y_array`` contains ``±inf`` or any step produces a
+            non-finite / degenerate value.
 
         Notes
         -----
@@ -184,37 +322,49 @@ class PMMFilter1D:
         ``PMMFilter1D(None, params, n).filter_observations(y)`` call works
         as long as ``len(y) == n``.
         """
+        state = self.filter_state(y_array)
+        return state.mean[:, 0].copy(), state.cov[:, 0, 0].copy(), state.pred_cov
+
+    def filter_state(self, y_array: Iterable[float]) -> FilterState:
+        """Filter ``Y`` (``NaN`` = missing) and return the full state of ``Z = (X, Y)``.
+
+        At an observed step this is the usual PMM filter. At a missing step
+        ``Y_n`` is unknown too, so the filter only predicts :
+        ``E[Z_n | .] = A E[Z_{n-1} | .]`` and
+        ``Var[Z_n | .] = A Var[Z_{n-1} | .] A^T + B B^T``. The predicted
+        value of a missing ``Y_n`` is ``mean[n, 1]``.
+
+        Raises the same exceptions as :meth:`filter_observations`.
+        """
         y_arr = np.asarray(list(y_array), dtype=float)
         if y_arr.shape != (self.n_samples,):
             raise ValueError(f"y_array must be 1-D of length {self.n_samples}, got shape {y_arr.shape}")
-        a_row_xy = self.filter_params.get_a_row_xy()
-        a_row_uv = self.filter_params.get_a_row_uv()
-        var_gen = self.var_filter_generator()
+        observed = _observed_mask(y_arr)
+        nll, _, arrays = _kalman_pass(self.filter_params, y_arr, observed, record=True)
+        assert arrays is not None
+        pred_mean, pred_cov, mean, cov = arrays
+        return FilterState(pred_mean, pred_cov, mean, cov, observed, nll)
 
-        e_filter_arr = np.zeros(self.n_samples)
-        var_filter_arr = np.zeros(self.n_samples)
-        s_arr = np.zeros((self.n_samples, 2, 2))
+    def forecast(self, y_array: Iterable[float], horizon: int) -> tuple[np.ndarray, np.ndarray]:
+        """Forecast ``Z_{N+1}, ..., Z_{N+horizon}`` given the observed ``Y_1^N``.
 
-        e_prev = np.nan
-        y_prev = np.nan
-        for k in range(self.n_samples):
-            var_filter, s_n = next(var_gen)
-            y_n = float(y_arr[k])
-            e_filter = self._apply_observation(
-                k,
-                y_n,
-                e_prev,
-                y_prev,
-                s_n,
-                a_row_xy,
-                a_row_uv,
-            )
-            e_filter_arr[k] = e_filter
-            var_filter_arr[k] = var_filter
-            s_arr[k] = s_n
-            e_prev = e_filter
-            y_prev = y_n
-        return e_filter_arr, var_filter_arr, s_arr
+        ``y_array`` has length :attr:`n_samples` (``= N``) and may contain
+        ``NaN`` (missing values, including at the end). Returns
+        ``(mean, cov)`` of shapes ``(horizon, 2)`` and ``(horizon, 2, 2)`` ;
+        ``mean[k - 1, 1]`` is the k-step forecast of ``Y`` and
+        ``cov[k - 1, 1, 1]`` its variance.
+        """
+        if horizon < 1:
+            raise ValueError(f"horizon must be at least 1, got {horizon}")
+        y_arr = np.asarray(list(y_array), dtype=float)
+        if y_arr.shape != (self.n_samples,):
+            raise ValueError(f"y_array must be 1-D of length {self.n_samples}, got shape {y_arr.shape}")
+        padded = np.concatenate([y_arr, np.full(horizon, np.nan)])
+        observed = _observed_mask(padded)
+        _, _, arrays = _kalman_pass(self.filter_params, padded, observed, record=True)
+        assert arrays is not None
+        _, _, mean, cov = arrays
+        return mean[self.n_samples :], cov[self.n_samples :]
 
     def filter_generator(self) -> Iterator[tuple[float, float, float, float, np.ndarray]]:
         """Yield ``(x_n, y_n, E[X_n | Y_1^n], Var[X_n | Y_1^n], S_n)`` per step.

@@ -438,9 +438,11 @@ Run `./update_readme_structure.sh` to refresh the block above from
 
 ## Limitations
 
-- **Missing values are not supported.** A NaN or infinite value in `Y` makes
-  the estimators raise a `ValueError` and the filter stop with a
-  `NumericError` : impute or drop missing samples first.
+- **Missing values are supported for `Y` only.** Mark them with `NaN` : the
+  filter (`PMMFilter1D.filter_observations`, `filter_state`, `forecast`) and
+  the Y-only estimator (`estimate_pmm_mle_y_only`) predict through the gaps.
+  The joint $(X, Y)$ estimators, the HMM-vs-PMM test and the diagnostics
+  need complete data and raise a `ValueError` on `NaN`.
 - **The Y-only fit is not interpretable parameter by parameter.** The law of
   `Y` depends on $(a, b, c, d, e)$ only through $(c, \operatorname{tr}A, \det A)$,
   so a 2-dimensional set of tuples gives the same likelihood. Only the

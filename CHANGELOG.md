@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Missing observations (`NaN`) in `Y`.** The filter treats a `NaN` as a
+  missing value : it predicts without updating (`E[Z_n] = A E[Z_{n-1}]`,
+  `Var[Z_n] = A Var[Z_{n-1}] A^T + BB^T`) and resumes the usual update at the
+  next observation. Checked against exact Gaussian conditioning on the whole
+  trajectory (agreement to 1e-15) for gaps at the start, middle and end.
+  - `PMMFilter1D.filter_observations` accepts `NaN` (same outputs as before on
+    complete data).
+  - New `PMMFilter1D.filter_state(y)` returns a `FilterState` with the
+    predicted and filtered mean / covariance of `Z = (X, Y)` (so the value of
+    a missing `Y_n` is predicted too), the observed mask and the NLL.
+  - New `PMMFilter1D.forecast(y, horizon)` returns the mean / covariance of
+    `Z_{N+1..N+h}` given the observed values, including when the series ends
+    with a gap.
+  - `neg_log_likelihood_y_only` and `estimate_pmm_mle_y_only` accept `NaN`
+    (needs at least 5 observed values). About 25 ms per likelihood evaluation
+    at `n = 21 600` with gaps (1 ms without), about 11 s for a full fit.
+  - `standardise(..., allow_missing=True)` standardises the observed values and
+    keeps the `NaN` in place.
+
+### Changed
+
+- `NaN` in `Y` no longer raises in the filter and the Y-only estimator ; `±inf`
+  still does. The joint `(X, Y)` estimators, the LRT and the diagnostics still
+  reject `NaN` (error message now points to the Y-only path).
+
 ---
 
 ## [0.22.3] - 2026-09-25
