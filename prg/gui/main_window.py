@@ -185,9 +185,8 @@ class MonteCarloWorker(QObject):
 
             # Theoretical overlay.
             th_pmm_obj = TheoreticalMSE(self._pmm, self._n_samples, self._start)
-            th_hmm_obj = TheoreticalMSE(self._hmm, self._n_samples, self._start)
             th_pmm, _ = th_pmm_obj.compute_th_mse_for_pmm()
-            diff = th_pmm_obj.compute_instant_mse_diff(th_pmm_obj.compute_gamma() - th_hmm_obj.compute_gamma())
+            diff = th_pmm_obj.compute_instant_mse_diff_vs(self._hmm)
             th_hmm = th_pmm + diff
 
             self.finished.emit(
@@ -507,9 +506,8 @@ class MainWindow(QMainWindow):
         start = self.run_group.start_predict_index.value()
         try:
             th_pmm = TheoreticalMSE(pmm, n_samples, start)
-            th_hmm = TheoreticalMSE(hmm, n_samples, start)
             mse_pmm, _ = th_pmm.compute_th_mse_for_pmm()
-            diff = th_pmm.compute_instant_mse_diff(th_pmm.compute_gamma() - th_hmm.compute_gamma())
+            diff = th_pmm.compute_instant_mse_diff_vs(hmm)
             mse_hmm = mse_pmm + diff
         except Exception as exc:
             self.status.showMessage(f"theoretical computation failed: {exc}")

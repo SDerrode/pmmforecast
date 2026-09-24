@@ -55,10 +55,13 @@ class TheoreticalMSE:
     Computes the covariance table ``Gamma_{i,n}`` between filtered/predicted
     estimators, then the corresponding instantaneous MSE.
 
-    Memory: the constructor materialises a dense ``n_samples x n_samples``
-    Toeplitz matrix of ``E[Y_i Y_j]`` (``8 n_samples**2`` bytes: about 350 MB
-    for ``n_samples = 6 570`` and 3.7 GB for ``21 600``). Keep ``n_samples``
-    moderate for long series.
+    Cost: :meth:`compute_th_mse_for_pmm` and :meth:`compute_instant_mse_diff_vs`
+    run in ``O(n_samples)`` time and memory. The paper-faithful pair
+    :meth:`compute_gamma` + :meth:`compute_instant_mse_diff` (equations
+    (18)–(24)) builds a ``(start_predict_index + 1) x n_samples`` table and a
+    dense ``E[Y_i Y_j]`` Toeplitz matrix on first use (``8 n_samples**2``
+    bytes: 3.7 GB at ``n_samples = 21 600``) ; prefer
+    :meth:`compute_instant_mse_diff_vs` for long series.
     """
 
     def __init__(self, pmm_params: ParamPMM, n_samples: int, start_predict_index: int) -> None:
@@ -73,21 +76,27 @@ class TheoreticalMSE:
         self._beta_1, self._beta_2, self._beta_3 = pmm_params.get_beta_123()
         self._alpha_1, self._alpha_2, self._alpha_3, self._alpha_4 = pmm_params.get_alpha_1234()
 
-        # Pre-computed auxiliary tables shared by the Gamma recursion and the
-        # MSE-diff vectorisation. Both run in O(n_samples) at construction:
-        # `_a_powers[k]` holds A**k for k = 0 .. n_samples-1, and `_yy[i, j]`
-        # holds E[Y_i Y_j] = b * (A^|i-j|)[1, 0] + (A^|i-j|)[1, 1] for i != j
-        # (1 on the diagonal). The Toeplitz structure means we materialise it
-        # from a single first-row vector.
+        # `_a_powers[k]` holds A**k for k = 0 .. n_samples-1 (O(n_samples)).
         self._a_powers: list[np.ndarray] = [np.eye(2)]
         for _ in range(1, n_samples):
             self._a_powers.append(self._a_powers[-1].dot(self._a_matrix))
-        first_row = np.empty(n_samples)
-        first_row[0] = 1.0
-        for k in range(1, n_samples):
-            a_pow = self._a_powers[k]
-            first_row[k] = self._b * a_pow[1, 0] + a_pow[1, 1]
-        self._yy: np.ndarray = sp.linalg.toeplitz(first_row)
+        self._yy_cache: np.ndarray | None = None
+
+    @property
+    def _yy(self) -> np.ndarray:
+        """Dense ``E[Y_i Y_j]`` matrix, built on first use (``O(n_samples**2)`` memory).
+
+        ``E[Y_i Y_j] = b * (A^|i-j|)[1, 0] + (A^|i-j|)[1, 1]`` for ``i != j``
+        and 1 on the diagonal ; Toeplitz, so built from its first row.
+        """
+        if self._yy_cache is None:
+            first_row = np.empty(self._n_samples)
+            first_row[0] = 1.0
+            for k in range(1, self._n_samples):
+                a_pow = self._a_powers[k]
+                first_row[k] = self._b * a_pow[1, 0] + a_pow[1, 1]
+            self._yy_cache = sp.linalg.toeplitz(first_row)
+        return self._yy_cache
 
     # -------------------------------------------- closed-form Gamma recursion
 
@@ -152,8 +161,8 @@ class TheoreticalMSE:
     def compute_instant_mse_diff(self, diff_gamma: np.ndarray) -> np.ndarray:
         """MSE difference (HMM - PMM) per instant from the PMM/HMM Gamma diff.
 
-        Vectorised since v0.12.0: uses the pre-computed Toeplitz matrix
-        ``self._yy`` (built in :meth:`__init__`) so the cost is **O(n²)** per
+        Vectorised since v0.12.0: uses the Toeplitz matrix ``self._yy``
+        (built on first call, ``O(n²)`` memory) so the cost is **O(n²)** per
         column — a single ``d.T @ YY @ d`` quadratic form — instead of the
         original triple-loop with ``np.linalg.matrix_power`` calls inside,
         which was **O(n³ log n)**. The numerical result is mathematically
@@ -178,6 +187,67 @@ class TheoreticalMSE:
                 diff_th[col] = float(d.dot(yy_block).dot(d))
 
         return diff_th
+
+    def compute_instant_mse_diff_vs(self, other_params: ParamPMM) -> np.ndarray:
+        """Excess MSE, per instant, of the filter/predictor built on ``other_params``.
+
+        The data follow this instance's model. Returns ``MSE_other - MSE_self``
+        for the estimate of ``X`` (filtering up to ``start_predict_index``,
+        then forecasting), i.e. the same quantity as
+        ``self.compute_instant_mse_diff(self.compute_gamma() - other.compute_gamma())``
+        with ``other = TheoreticalMSE(other_params, ...)``, but in ``O(n)`` time
+        and memory.
+
+        Both filters are linear with deterministic gains, so
+        ``V_n = (X_n, Y_n, e_self_n, e_other_n)`` follows a linear recursion
+        whose ``4 x 4`` covariance is propagated step by step. Since the
+        estimate of ``self`` is the conditional expectation, the excess MSE is
+        ``Var[e_other_n - e_self_n]`` (orthogonality). In the forecast region
+        each estimate is the ``X`` row of its own ``A^k`` applied to
+        ``(e_split, y_split)``.
+        """
+        n = self._n_samples
+        n_filter = self._min_index
+        true_a = self._a_matrix
+        other_a = other_params.get_a_matrix()
+        gain_self = _filter_gains(self._params, n_filter)
+        gain_other = _filter_gains(other_params, n_filter)
+
+        diff = np.zeros(n)
+        mix = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, gain_self[0]], [0.0, gain_other[0]]])
+        cov = mix @ self._params.get_gamma_0() @ mix.T
+        diff[0] = cov[3, 3] + cov[2, 2] - 2.0 * cov[2, 3]
+        bbt = self._params.get_bbt()
+        for k in range(1, n_filter):
+            g_s, g_o = gain_self[k], gain_other[k]
+            trans = np.array(
+                [
+                    [true_a[0, 0], true_a[0, 1], 0.0, 0.0],
+                    [true_a[1, 0], true_a[1, 1], 0.0, 0.0],
+                    [
+                        g_s * true_a[1, 0],
+                        true_a[0, 1],  # (a2 - g a4) + g a4: same A for filter and data
+                        true_a[0, 0] - g_s * true_a[1, 0],
+                        0.0,
+                    ],
+                    [
+                        g_o * true_a[1, 0],
+                        other_a[0, 1] - g_o * other_a[1, 1] + g_o * true_a[1, 1],
+                        0.0,
+                        other_a[0, 0] - g_o * other_a[1, 0],
+                    ],
+                ]
+            )
+            noise = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, g_s], [0.0, g_o]])
+            cov = trans @ cov @ trans.T + noise @ bbt @ noise.T
+            diff[k] = cov[3, 3] + cov[2, 2] - 2.0 * cov[2, 3]
+
+        pow_self, pow_other = np.eye(2), np.eye(2)
+        for col in range(n_filter, n):
+            pow_self, pow_other = pow_self @ true_a, pow_other @ other_a
+            weights = np.array([0.0, pow_other[0, 1] - pow_self[0, 1], -pow_self[0, 0], pow_other[0, 0]])
+            diff[col] = float(weights @ cov @ weights)
+        return diff
 
     def compute_th_mse_for_pmm(self) -> tuple[np.ndarray, np.ndarray]:
         """Return ``(th_mse, th_mse_S)`` — instantaneous theoretical MSE.
@@ -221,6 +291,16 @@ class TheoreticalMSE:
                 th_mse[col] = th_mse_s[col, 0, 0]
 
         return th_mse, th_mse_s
+
+
+def _filter_gains(params: ParamPMM, n: int) -> np.ndarray:
+    """Deterministic filter gains ``S_n[0, 1] / S_n[1, 1]`` for ``n`` steps."""
+    gains = np.empty(n)
+    var_gen = PMMFilter1D(None, params, n).var_filter_generator()
+    for k in range(n):
+        _, s_n = next(var_gen)
+        gains[k] = s_n[0, 1] / s_n[1, 1]
+    return gains
 
 
 # ---------------------------------------------------------------------------
@@ -426,13 +506,10 @@ def run_one_experiment(
     """
     min_index = min(start_predict_index + 1, n_samples)
 
-    # Closed-form Gamma tables and per-instant theoretical MSE.
+    # Per-instant theoretical MSE and HMM excess MSE, both O(n_samples).
     pmm_th = TheoreticalMSE(pmm_params, n_samples, start_predict_index)
-    hmm_th = TheoreticalMSE(hmm_params, n_samples, start_predict_index)
-    tab_gamma_pmm = pmm_th.compute_gamma()
-    tab_gamma_hmm = hmm_th.compute_gamma()
     th_mse_pmm, th_mse_pmm_s = pmm_th.compute_th_mse_for_pmm()
-    diff_th = pmm_th.compute_instant_mse_diff(tab_gamma_pmm - tab_gamma_hmm)
+    diff_th = pmm_th.compute_instant_mse_diff_vs(hmm_params)
     th_mse_hmm = th_mse_pmm + diff_th
 
     # First index past the prediction-MSE threshold (relative to prediction start).

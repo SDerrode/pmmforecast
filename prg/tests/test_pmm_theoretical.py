@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
 
 from prg.analysis.pmm_theoretical import (
     FilterLimitQuadratic,
@@ -17,6 +18,7 @@ from prg.analysis.pmm_theoretical import (
     _sigma_equality_flags,
 )
 from prg.inference.pmm_filter import PMMFilter1D
+from prg.models.param_pmm import check_th_pmm_hmm
 
 
 class TestTheoreticalMSE:
@@ -154,3 +156,55 @@ class TestRunOneExperimentHelpers:
         flags = _sigma_equality_flags(varying)
         assert flags["sigma1_eq_sigma2"] is False
         assert flags["sigma_12345_equal"] is False
+
+
+class TestMseDiffLinearTime:
+    """``compute_instant_mse_diff_vs`` (O(n), augmented covariance) must equal the
+    paper-faithful ``compute_gamma`` + ``compute_instant_mse_diff`` path."""
+
+    @staticmethod
+    def _reference_diff(pmm, hmm, n: int, split: int) -> np.ndarray:
+        th_pmm = TheoreticalMSE(pmm, n, split)
+        th_hmm = TheoreticalMSE(hmm, n, split)
+        return th_pmm.compute_instant_mse_diff(th_pmm.compute_gamma() - th_hmm.compute_gamma())
+
+    @pytest.mark.parametrize(("n", "split"), [(1, 0), (10, 0), (10, 5), (30, 29), (10, 15), (40, 12)])
+    def test_matches_gamma_path_on_reference_models(self, reference_pmm, n: int, split: int) -> None:
+        _name, pmm, hmm = reference_pmm
+        fast = TheoreticalMSE(pmm, n, split).compute_instant_mse_diff_vs(hmm)
+        np.testing.assert_allclose(fast, self._reference_diff(pmm, hmm, n, split), rtol=1e-10, atol=1e-13)
+
+    def test_matches_gamma_path_on_random_models(self) -> None:
+        rng = np.random.default_rng(0)
+        checked = 0
+        while checked < 25:
+            pmm, hmm = check_th_pmm_hmm(*rng.uniform(-0.9, 0.9, 5))
+            if pmm is None or hmm is None:
+                continue
+            n = int(rng.integers(2, 35))
+            split = int(rng.integers(0, n + 2))
+            fast = TheoreticalMSE(pmm, n, split).compute_instant_mse_diff_vs(hmm)
+            np.testing.assert_allclose(fast, self._reference_diff(pmm, hmm, n, split), rtol=1e-10, atol=1e-13)
+            checked += 1
+
+    def test_excess_mse_is_non_negative(self, reference_pmm) -> None:
+        _name, pmm, hmm = reference_pmm
+        diff = TheoreticalMSE(pmm, 60, 30).compute_instant_mse_diff_vs(hmm)
+        assert np.all(diff >= -1e-12)
+
+    def test_same_model_gives_zero(self, reference_pmm) -> None:
+        _name, pmm, _hmm = reference_pmm
+        diff = TheoreticalMSE(pmm, 40, 20).compute_instant_mse_diff_vs(pmm)
+        np.testing.assert_allclose(diff, 0.0, atol=1e-13)
+
+    def test_long_series_stays_linear_in_memory(self) -> None:
+        """At n = 21 600 the dense E[Y_i Y_j] matrix (3.7 GB) must never be built."""
+        pmm, hmm = check_th_pmm_hmm(0.9, -0.2, 0.9 * 0.04, 0.9 * -0.2 - 0.2, 0.9 * -0.2 - 0.4)
+        assert pmm is not None and hmm is not None
+        th = TheoreticalMSE(pmm, 21_600, 10_000)
+        mse, mse_s = th.compute_th_mse_for_pmm()
+        diff = th.compute_instant_mse_diff_vs(hmm)
+        assert th._yy_cache is None
+        assert mse.shape == diff.shape == (21_600,)
+        assert mse_s.shape == (21_600, 2, 2)
+        assert np.all(np.isfinite(diff))

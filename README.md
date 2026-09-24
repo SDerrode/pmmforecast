@@ -448,10 +448,11 @@ Run `./update_readme_structure.sh` to refresh the block above from
   so a 2-dimensional set of tuples gives the same likelihood. Only the
   resulting forecasts of `Y` are meaningful ; see the docstring of
   `estimate_pmm_mle_y_only` and Tutorial 09.
-- **`TheoreticalMSE` is memory-hungry on long series.** It builds a dense
-  $n \times n$ matrix ($8 n^2$ bytes : about 3.7 GB for $n = 21\,600$). Its
-  first output is the MSE of `X` ; the MSE of the `Y` forecast is
-  `compute_th_mse_for_pmm()[1][:, 1, 1]`.
+- **`TheoreticalMSE` outputs and cost.** `compute_th_mse_for_pmm()[0]` is the
+  MSE of `X` ; the MSE of the `Y` forecast is `compute_th_mse_for_pmm()[1][:, 1, 1]`.
+  This method and `compute_instant_mse_diff_vs` (excess MSE of the HMM) run in
+  $O(n)$. Only the paper-faithful pair `compute_gamma` + `compute_instant_mse_diff`
+  (equations (18)–(24)) needs $O(n^2)$ memory, about 3.7 GB for $n = 21\,600$.
 
 ---
 

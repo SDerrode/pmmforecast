@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`TheoreticalMSE.compute_instant_mse_diff_vs(other_params)`** — excess MSE
+  of the filter / predictor built on `other_params` (typically the HMM), in
+  `O(n)` time and memory. It propagates the `4 x 4` covariance of
+  `(X_n, Y_n, e_PMM_n, e_HMM_n)` instead of building the `Gamma` table and the
+  dense `E[Y_i Y_j]` matrix. Equal to `compute_instant_mse_diff(compute_gamma()
+  - other.compute_gamma())` to 1e-15 ; 3.2 s -> 0.02 s at `n = 2 000`, 0.3 s at
+  `n = 21 600` (the old path needs several GB there). `run_one_experiment`
+  (`pmmforecast-theoretical`) and the GUI now use it ; tutorials 00 and 01 keep
+  the paper-faithful path.
+
+### Changed
+
+- **`TheoreticalMSE` no longer builds the dense `n x n` `E[Y_i Y_j]` matrix in
+  its constructor** (3.7 GB at `n = 21 600`) ; it is built on the first call to
+  `compute_instant_mse_diff` only. `compute_th_mse_for_pmm` is now usable on
+  long series.
+
 ---
 
 ## [0.23.0] - 2026-09-24
