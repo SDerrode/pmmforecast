@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.24.0] - 2026-09-24
+
+`O(n)` theoretical excess MSE of the HMM and a missing-data tutorial. **No change in
+results.**
+
 ### Added
 
 - **Tutorial 09, section 5 "Missing observations"** — refits a persistent PMM
@@ -19,9 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the filter / predictor built on `other_params` (typically the HMM), in
   `O(n)` time and memory. It propagates the `4 x 4` covariance of
   `(X_n, Y_n, e_PMM_n, e_HMM_n)` instead of building the `Gamma` table and the
-  dense `E[Y_i Y_j]` matrix. Equal to `compute_instant_mse_diff(compute_gamma()
-  - other.compute_gamma())` to 1e-15 ; 3.2 s -> 0.02 s at `n = 2 000`, 0.3 s at
-  `n = 21 600` (the old path needs several GB there). `run_one_experiment`
+  dense `E[Y_i Y_j]` matrix. Equal to the `compute_gamma` +
+  `compute_instant_mse_diff` path to 1e-15 ; 3.2 s -> 0.02 s at `n = 2 000`,
+  0.3 s at `n = 21 600` (the old path needs several GB there). `run_one_experiment`
   (`pmmforecast-theoretical`) and the GUI now use it ; tutorials 00 and 01 keep
   the paper-faithful path.
 
