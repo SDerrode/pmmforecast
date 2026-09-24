@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`neg_log_likelihood_y_only` is about 250x faster on long series** (0.26 s
+  down to 1 ms per evaluation at `n = 21 600`), with identical results (relative
+  difference below 1e-14 against the step-by-step `PMMFilter1D` computation, on
+  the same `+inf` conventions). The data-independent variance recursion now runs
+  in scalars up to its fixed point, the mean recursion becomes a linear filter
+  (`scipy.signal.lfilter`) on the converged tail, and the likelihood terms are
+  summed in one vectorised pass. A full `estimate_pmm_mle_y_only` fit on a
+  21 600-sample series takes about 1 s (two fits took 18-29 min each in the
+  external study that reported it). No API change ; the analytic gradient and
+  the 3-parameter `(c, tr A, det A)` parametrisation remain open ideas.
+
 ---
 
 ## [0.22.2] - 2026-09-24

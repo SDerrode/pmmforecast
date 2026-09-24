@@ -17,6 +17,7 @@ from prg.inference.estimation import (
     neg_log_likelihood_y_only,
     standardise,
 )
+from prg.inference.pmm_filter import PMMFilter1D
 from prg.models.param_pmm import ParamPMM
 from prg.tests.conftest import simulate_xy as _simulate_xy
 from prg.utils.exceptions import ParamPMMError
@@ -459,3 +460,51 @@ class TestYOnlyAR1Oracle:
         rng = np.random.default_rng(5)
         y = standardise(rng.normal(size=400))
         assert neg_log_likelihood_y_only(np.array(tup), y) == pytest.approx(_ar1_nll(c, y), abs=1e-9)
+
+
+class TestYOnlyNllMatchesStepwiseFilter:
+    """The vectorised Y-only NLL must equal the step-by-step ``PMMFilter1D`` one."""
+
+    @staticmethod
+    def _reference_nll(tup: tuple[float, ...], y: np.ndarray) -> float:
+        params = ParamPMM(*tup)
+        e_filter, _, s_arr = PMMFilter1D(None, params, y.size).filter_observations(y)
+        a3, a4 = params.get_alpha_3(), params.get_alpha_4()
+        nll = 0.5 * (float(y[0]) ** 2 + np.log(2.0 * np.pi))
+        for k in range(1, y.size):
+            s_yy = float(s_arr[k][1, 1])
+            resid = float(y[k] - (a3 * e_filter[k - 1] + a4 * y[k - 1]))
+            nll += 0.5 * (resid * resid / s_yy + np.log(2.0 * np.pi * s_yy))
+        return float(nll)
+
+    @pytest.mark.parametrize("n", [5, 30, 400, 3000])
+    @pytest.mark.parametrize(
+        "tup",
+        [
+            (0.5, 0.3, 0.6, 0.2, 0.4),
+            (0.8, 0.5, 0.7, 0.35, 0.6),
+            (0.0, 0.0, 0.99, 0.0, 0.0),  # persistent: slow variance convergence
+            (0.5, 0.3, -0.9, -0.27, -0.27),
+        ],
+    )
+    def test_matches_reference(self, tup: tuple[float, ...], n: int) -> None:
+        y = standardise(np.random.default_rng(n).normal(size=n))
+        fast = neg_log_likelihood_y_only(np.array(tup), y)
+        ref = self._reference_nll(tup, y)
+        assert abs(fast - ref) < 1e-10 * max(abs(ref), 1.0)
+
+    def test_non_constructible_tuple_is_infinite(self) -> None:
+        y = standardise(np.random.default_rng(0).normal(size=50))
+        assert neg_log_likelihood_y_only(np.array([2.0, 2.0, 2.0, 2.0, 2.0]), y) == np.inf
+
+    def test_long_series_is_fast(self) -> None:
+        """Guards against a regression to the per-step Python loop (0.26 s at n = 21 600)."""
+        import time
+
+        y = standardise(np.random.default_rng(1).normal(size=21_600))
+        tup = np.array([0.5, 0.3, 0.6, 0.2, 0.4])
+        neg_log_likelihood_y_only(tup, y)  # warm-up
+        start = time.perf_counter()
+        for _ in range(5):
+            neg_log_likelihood_y_only(tup, y)
+        assert (time.perf_counter() - start) / 5 < 0.05
