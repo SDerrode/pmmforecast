@@ -1,0 +1,48 @@
+{
+  "upload_type": "software",
+  "title": "pmmforecast: Bayesian forecasting with Pairwise Gaussian Markov Models",
+  "creators": [
+    {
+      "name": "Derrode, Stéphane",
+      "affiliation": "École Centrale de Lyon, LIRIS (CNRS UMR 5205)",
+      "orcid": "0000-0002-2865-2057"
+    }
+  ],
+  "description": "<p>Python library for stationary 1-D Pairwise Gaussian Markov Models (PMM), a strict generalisation of the hidden Markov model in which the hidden state X and the observation Y co-evolve: simulation; Bayesian filtering and multi-step forecasting with closed-form recursions, including missing observations; closed-form theoretical filtering and prediction MSE and the excess MSE of the mismatched HMM filter; moment-matching, joint and Y-only maximum-likelihood estimation; a likelihood-ratio test of HMM against PMM with a parametric-bootstrap fallback; goodness-of-fit diagnostics; asymptotic analysis; an optional PyQt6 interface and 13 tutorial notebooks.</p><p>API reference: <a href=\"https://sderrode.github.io/pmmforecast/\">https://sderrode.github.io/pmmforecast/</a>. Package: <a href=\"https://pypi.org/project/pmmforecast/\">https://pypi.org/project/pmmforecast/</a>.</p><p>If you use pmmforecast in published work, please cite the paper it implements (Escudier, Abdelkefi, Fernandes &amp; Pieczynski, IEEE CMCSI 2023) and this software record.</p>",
+  "access_right": "open",
+  "license": "AGPL-3.0-or-later",
+  "language": "eng",
+  "keywords": [
+    "pairwise Markov model",
+    "hidden Markov model",
+    "Markov chain",
+    "state-space model",
+    "Kalman filter",
+    "Bayesian filtering",
+    "forecasting",
+    "time series",
+    "missing data",
+    "maximum likelihood",
+    "hypothesis testing",
+    "statistics",
+    "signal processing",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1109/MCSI60294.2023.00009",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-conferencepaper",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://sderrode.github.io/pmmforecast/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation",
+      "scheme": "url"
+    }
+  ],
+  "references": [
+    "Escudier, M., Abdelkefi, I., Fernandes, C., Pieczynski, W. (2023). Forecasting with Pairwise Gaussian Markov Models. 8th IEEE International Conference on Mathematics and Computers in Sciences and Industry (CMCSI 23), Athens. https://doi.org/10.1109/MCSI60294.2023.00009"
+  ]
+}

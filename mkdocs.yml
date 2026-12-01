@@ -1,33 +1,83 @@
-# Pour recompiler la doc après des changements:
-# >> mkdocs build
+site_name: pmmforecast
+site_url: https://sderrode.github.io/pmmforecast/
+site_description: >-
+  Bayesian forecasting with Pairwise Gaussian Markov Models (PMM) — API
+  reference.
+repo_url: https://github.com/SDerrode/pmmforecast
+repo_name: SDerrode/pmmforecast
+edit_uri: ""
+docs_dir: apidoc   # not docs/: that folder holds the LaTeX companion report
+site_dir: site
 
-# test
-site_name: Stéphane Derrode 
-copyright: 'Copyright ©2024- Stéphane Derrode'
-site_url: http://perso.ec-lyon.fr/derrode.stephane/
+# Published at site_url by .github/workflows/pages.yml on every published
+# GitHub Release (a Pages artifact; no `gh-deploy`, no gh-pages branch).
+# Locally: `mkdocs build --strict` / `mkdocs serve`.
 
 theme:
-    name: readthedocs
-    language: fr
-    nav_style: dark
-    hljs_languages:
-        - bash
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - content.code.copy
 
 nav:
-    - Home: 'README.md'
+  - Overview: index.md
+  - Installation: installation.md
+  - API reference:
+      - Models and simulation: api/models.md
+      - Filtering and forecasting: api/filtering.md
+      - Parameter estimation: api/estimation.md
+      - Tests and diagnostics: api/tests.md
+      - Theoretical MSE: api/theoretical.md
+      - Exceptions: api/exceptions.md
+  - Notation: notation.md
+  - Changelog: changelog.md
 
 markdown_extensions:
-    - smarty
-    - toc:
-        permalink: True
-    - sane_lists
-    - toc
+  - admonition
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - toc:
+      permalink: true
 
 extra_javascript:
-  - javascripts/config.js
-  - https://polyfill.io/v3/polyfill.min.js?features=es6
+  - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
-  
+
 plugins:
-    - search:
-        lang: fr
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: ["."]
+          options:
+            docstring_style: numpy
+            docstring_section_style: table
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            merge_init_into_class: true
+            separate_signature: true
+            show_signature_annotations: true
+            members_order: source
+            filters: ["!^_"]
+
+# Strict mode (`mkdocs build --strict`, used by the `docs` CI job) turns
+# every warning — a broken internal link, a missing mkdocstrings
+# identifier, an unresolved cross-reference — into a build failure.

@@ -38,8 +38,8 @@ trap 'rm -f "$TMP_TREE" "$TMP_README"' EXIT
 # Generate directory tree from tracked files
 # Excludes: hidden dirs (.claude, .github), data/, lzma/, caches, binaries
 # ---------------------------------------------------------------------------
-git ls-files | tree --fromfile -F -a -L 4 --dirsfirst \
-    -I "data|lzma|venv|*.csv|*.pkl|*.png|__pycache__|*.code-workspace|*.ipynb|.vscode|.gitkeep|.DS_Store|.github|.claude" \
+git ls-files | tree --fromfile -F -a -L 4 --dirsfirst --charset=UTF-8 \
+    -I "data|lzma|venv|*.csv|*.pkl|*.png|__pycache__|*.code-workspace|.vscode|.gitkeep|.DS_Store|.github|.claude|javascripts" \
     | grep -Ev "^[0-9]+ director" \
     > "$TMP_TREE"
 

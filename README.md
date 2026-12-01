@@ -1,10 +1,12 @@
 # pmmforecast
 
-[![Python versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg?logo=python&logoColor=white)](pyproject.toml)
+[![PyPI version](https://img.shields.io/pypi/v/pmmforecast.svg?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/pmmforecast/)
+[![Python versions](https://img.shields.io/pypi/pyversions/pmmforecast.svg?logo=python&logoColor=white)](https://pypi.org/project/pmmforecast/)
 [![CI status](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml/badge.svg)](https://github.com/SDerrode/pmmforecast/actions/workflows/ci.yml)
-[![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](LICENSE)
-[![DOI](https://img.shields.io/badge/DOI-10.1109%2FMCSI60294.2023.00009-blue.svg)](https://doi.org/10.1109/MCSI60294.2023.00009)
+[![License: AGPL v3+](https://img.shields.io/badge/license-AGPL%20v3%2B-blue.svg)](https://github.com/SDerrode/pmmforecast/blob/main/LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
+[![Docs](https://img.shields.io/badge/docs-API%20reference-blue.svg)](https://sderrode.github.io/pmmforecast/)
+[![Paper DOI](https://img.shields.io/badge/paper%20DOI-10.1109%2FMCSI60294.2023.00009-blue.svg)](https://doi.org/10.1109/MCSI60294.2023.00009)
 
 Bayesian forecasting with **Pairwise Gaussian Markov Models (PMM)** — a strict
 generalisation of the classical Hidden Markov Model that lets the hidden
@@ -74,12 +76,10 @@ Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
 
 ## Installation
 
-### From source
+### From PyPI (recommended)
 
 ```bash
-git clone https://github.com/SDerrode/pmmforecast.git
-cd pmmforecast
-pip install -e .
+pip install pmmforecast
 ```
 
 Optional extras :
@@ -90,12 +90,19 @@ Optional extras :
 | `[bench]` | `statsmodels`, used by Tutorial 12 to benchmark vs SARIMAX       |
 | `[dev]`   | pytest, ruff, mypy, hypothesis, nbval, ipykernel — everything    |
 |           | needed to run the test suite and the notebooks                   |
-| `[all]`   | the union of the four above                                      |
+| `[docs]`  | MkDocs, Material and mkdocstrings, to build the API reference    |
+| `[all]`   | `dev`, `bench` and `gui` together                                |
 
 ```bash
-pip install -e ".[gui]"
-pip install -e ".[bench]"
-pip install -e ".[dev]"
+pip install "pmmforecast[gui]"
+pip install "pmmforecast[all]"
+```
+
+### From source
+
+```bash
+git clone https://github.com/SDerrode/pmmforecast.git
+cd pmmforecast
 pip install -e ".[all]"
 ```
 
@@ -145,32 +152,32 @@ pip install -e ".[gui]"
 pmmforecast-gui
 ```
 
-![pmmforecast-gui: parameter sliders, run controls, trajectory and MSE plots](docs/images/gui.png)
+![pmmforecast-gui: parameter sliders, run controls, trajectory and MSE plots](https://raw.githubusercontent.com/SDerrode/pmmforecast/main/docs/images/gui.png)
 
 ---
 
 ## Tutorials
 
-> Before diving in, the [Notation Glossary](docs/notation.md) maps the LaTeX
+> Before diving in, the [Notation Glossary](https://github.com/SDerrode/pmmforecast/blob/main/docs/notation.md) maps the LaTeX
 > symbols of the paper and the LaTeX companion report to the corresponding
 > Python identifiers (which equation lives in which method, what
 > `tab_gamma[i, n]` corresponds to, …).
 
 | # | Notebook | Description |
 |---|----------|-------------|
-| 00 | [`tutorial_00_reproduce_paper.ipynb`](notebooks/tutorial_00_reproduce_paper.ipynb) | Reproduce Table 1 of the paper: with the second model $a=0.9, b=-0.2, c=ab^2, d=ab-0.2, e=ab-0.4$, $N=80$ samples, prediction starting at $n=40$, the empirical prediction MSE on 1 000 experiments lands within ±0.01 of the paper's 100 000-experiment headline values (HMM 0.817, PMM 0.575). The CLI command for the full 100 000 reproduction is included. |
-| 01 | [`tutorial_01_pmm_vs_hmm.ipynb`](notebooks/tutorial_01_pmm_vs_hmm.ipynb) | End-to-end walkthrough: simulate a PMM, filter under PMM and HMM hypotheses, forecast, and overlay the closed-form theoretical MSE on the empirical estimate. |
-| 02 | [`tutorial_02_filter_asymptote.ipynb`](notebooks/tutorial_02_filter_asymptote.ipynb) | Paper Section 5.1 — closed-form filter MSE asymptote: extract $(O, P, Q)$, solve the quadratic for $\ell_1, \ell_2$, and compare with the deterministic and Monte-Carlo recursions for both PMM and HMM. |
-| 03 | [`tutorial_03_prediction_asymptote.ipynb`](notebooks/tutorial_03_prediction_asymptote.ipynb) | Paper Section 6 — prediction-covariance Lyapunov equation: build the $\Lambda$ matrix from the $\alpha_i$'s, solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, and verify the deterministic recursion converges at rate $\rho(A)^{2k}$. |
-| 04 | [`tutorial_04_grid_scan.ipynb`](notebooks/tutorial_04_grid_scan.ipynb) | Sweep a $3^5$ grid of $(a,b,c,d,e)$ in-memory, feed the results to `GridAnalysis`, and surface the structurally interesting cohorts (det $BB^\top = 0$, det $A = 0$, constant filter MSE, etc.). Mirrors what `pmmforecast-therror --grid-samples …` does on disk. |
-| 05 | [`tutorial_05_real_data.ipynb`](notebooks/tutorial_05_real_data.ipynb) | Filter data that is *not* generated by a PMM — an AR(2) state with a delayed observation $Y_n = (1-\theta)X_n + \theta X_{n-1} + \eta_n$. Match the five-tuple to empirical covariances, run the closed-form filter on the empirical $Y$, and compare against the HMM-constrained filter and the marginal baseline. |
-| 06 | [`tutorial_06_algebraic_boundaries.ipynb`](notebooks/tutorial_06_algebraic_boundaries.ipynb) | Algebraic boundaries of the PMM-valid region: numerical $b$-sweep showing where $BB^\top$ becomes singular (and the constructor raises `ParamPMMError`), then a sympy factorisation of $\det \Lambda$ into three clean linear conditions, including the volume-preserving surface $\det A = 1$. Replaces the legacy Annexe 2 / Section 5 sympy scripts. |
-| 07 | [`tutorial_07_parameter_estimation.ipynb`](notebooks/tutorial_07_parameter_estimation.ipynb) | Recover the $(a,b,c,d,e)$ tuple from observed data using two estimators that ship in `pmmforecast.inference.estimation`: a fast moment-based estimator (matching empirical lag-0/lag-1 covariances to $\Gamma_{\mathrm{PMM}}$) and a maximum-likelihood estimator (`scipy.optimize.minimize` on the joint log-likelihood, *experimental*). Sanity-check on simulated PMM data, error-vs-sample-size scan, and a real-ish AR(2) example reusing Tutorial 05's dataset. |
-| 08 | [`tutorial_08_hypothesis_test.ipynb`](notebooks/tutorial_08_hypothesis_test.ipynb) | Likelihood-ratio test of HMM ($H_0$: $c=ab^2$, $d=e=ab$) vs PMM ($H_1$: free), exposed as `pmmforecast.inference.hypothesis_test.likelihood_ratio_test_hmm_vs_pmm`. Verifies Wilks' theorem on simulated data (the empirical null distribution matches $\chi^2(3)$ within Monte-Carlo noise), demonstrates the parametric-bootstrap alternative for short series, and applies the test to the AR(2) dataset of Tutorial 05. |
-| 09 | [`tutorial_09_y_only_estimation.ipynb`](notebooks/tutorial_09_y_only_estimation.ipynb) | **Y-only MLE** — recover $(a,b,c,d,e)$ from observations $Y$ alone (the realistic filtering scenario where $X$ is hidden), using the **Kalman likelihood** (prediction-error decomposition) implemented in `pmmforecast.inference.estimation.estimate_pmm_mle_y_only`. Shows that the tuple is only identifiable up to a 2-dimensional class (same $(c, \operatorname{tr}A, \det A)$, which includes the sign flip $(b,d,e) \mapsto -(b,d,e)$), quantifies the variance penalty vs the joint-MLE estimator (typically 2-5x wider error bars at $n=1000$), applies the method to the AR(2) dataset, and filters / forecasts through **missing observations** (10 % random gaps plus a 40-step outage) with `filter_state` and `forecast`. |
-| 10 | [`tutorial_10_diagnostics.ipynb`](notebooks/tutorial_10_diagnostics.ipynb) | Post-fit diagnostics : Hessian-based confidence intervals on every estimated parameter (`compute_standard_errors` + `confidence_intervals`), and the goodness-of-fit suite from `pmmforecast.inference.diagnostics` (Ljung-Box on innovations whiteness, Jarque-Bera on normality, ACF / QQ / histogram plots). Demonstrates how the diagnostics pass on well-specified PMM data and reject on the AR(2) dataset. |
-| 11 | [`tutorial_11_real_dataset.ipynb`](notebooks/tutorial_11_real_dataset.ipynb) | **Real-world data** — applies the full estimation → diagnostics → forecasting pipeline to the public-domain Box-Jenkins *AirPassengers* monthly series (1949-1960, 144 obs). Y-only MLE with multi-start (`n_restarts=8`) on log-detrended-deseasonalised residuals ; AIC/BIC comparison vs HMM-constrained fit ; out-of-sample MSE on the held-out last 24 months. |
-| 12 | [`tutorial_12_external_benchmarks.ipynb`](notebooks/tutorial_12_external_benchmarks.ipynb) | **Comparison vs `statsmodels`** — positions the PMM filter against `SARIMAX` (ARMA(1,0)) and `UnobservedComponents` (local-level state-space) on the same AirPassengers test set. Optional dependency : install `pip install -e ".[bench]"` to enable. Cells gracefully skip when statsmodels is not available. |
+| 00 | [`tutorial_00_reproduce_paper.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_00_reproduce_paper.ipynb) | Reproduce Table 1 of the paper: with the second model $a=0.9, b=-0.2, c=ab^2, d=ab-0.2, e=ab-0.4$, $N=80$ samples, prediction starting at $n=40$, the empirical prediction MSE on 1 000 experiments lands within ±0.01 of the paper's 100 000-experiment headline values (HMM 0.817, PMM 0.575). The CLI command for the full 100 000 reproduction is included. |
+| 01 | [`tutorial_01_pmm_vs_hmm.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_01_pmm_vs_hmm.ipynb) | End-to-end walkthrough: simulate a PMM, filter under PMM and HMM hypotheses, forecast, and overlay the closed-form theoretical MSE on the empirical estimate. |
+| 02 | [`tutorial_02_filter_asymptote.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_02_filter_asymptote.ipynb) | Paper Section 5.1 — closed-form filter MSE asymptote: extract $(O, P, Q)$, solve the quadratic for $\ell_1, \ell_2$, and compare with the deterministic and Monte-Carlo recursions for both PMM and HMM. |
+| 03 | [`tutorial_03_prediction_asymptote.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_03_prediction_asymptote.ipynb) | Paper Section 6 — prediction-covariance Lyapunov equation: build the $\Lambda$ matrix from the $\alpha_i$'s, solve $\Lambda\,\Sigma_\infty = \beta$ in closed form, and verify the deterministic recursion converges at rate $\rho(A)^{2k}$. |
+| 04 | [`tutorial_04_grid_scan.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_04_grid_scan.ipynb) | Sweep a $3^5$ grid of $(a,b,c,d,e)$ in-memory, feed the results to `GridAnalysis`, and surface the structurally interesting cohorts (det $BB^\top = 0$, det $A = 0$, constant filter MSE, etc.). Mirrors what `pmmforecast-therror --grid-samples …` does on disk. |
+| 05 | [`tutorial_05_real_data.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_05_real_data.ipynb) | Filter data that is *not* generated by a PMM — an AR(2) state with a delayed observation $Y_n = (1-\theta)X_n + \theta X_{n-1} + \eta_n$. Match the five-tuple to empirical covariances, run the closed-form filter on the empirical $Y$, and compare against the HMM-constrained filter and the marginal baseline. |
+| 06 | [`tutorial_06_algebraic_boundaries.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_06_algebraic_boundaries.ipynb) | Algebraic boundaries of the PMM-valid region: numerical $b$-sweep showing where $BB^\top$ becomes singular (and the constructor raises `ParamPMMError`), then a sympy factorisation of $\det \Lambda$ into three clean linear conditions, including the volume-preserving surface $\det A = 1$. Replaces the legacy Annexe 2 / Section 5 sympy scripts. |
+| 07 | [`tutorial_07_parameter_estimation.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_07_parameter_estimation.ipynb) | Recover the $(a,b,c,d,e)$ tuple from observed data using two estimators that ship in `pmmforecast.inference.estimation`: a fast moment-based estimator (matching empirical lag-0/lag-1 covariances to $\Gamma_{\mathrm{PMM}}$) and a maximum-likelihood estimator (`scipy.optimize.minimize` on the joint log-likelihood, *experimental*). Sanity-check on simulated PMM data, error-vs-sample-size scan, and a real-ish AR(2) example reusing Tutorial 05's dataset. |
+| 08 | [`tutorial_08_hypothesis_test.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_08_hypothesis_test.ipynb) | Likelihood-ratio test of HMM ($H_0$: $c=ab^2$, $d=e=ab$) vs PMM ($H_1$: free), exposed as `pmmforecast.inference.hypothesis_test.likelihood_ratio_test_hmm_vs_pmm`. Verifies Wilks' theorem on simulated data (the empirical null distribution matches $\chi^2(3)$ within Monte-Carlo noise), demonstrates the parametric-bootstrap alternative for short series, and applies the test to the AR(2) dataset of Tutorial 05. |
+| 09 | [`tutorial_09_y_only_estimation.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_09_y_only_estimation.ipynb) | **Y-only MLE** — recover $(a,b,c,d,e)$ from observations $Y$ alone (the realistic filtering scenario where $X$ is hidden), using the **Kalman likelihood** (prediction-error decomposition) implemented in `pmmforecast.inference.estimation.estimate_pmm_mle_y_only`. Shows that the tuple is only identifiable up to a 2-dimensional class (same $(c, \operatorname{tr}A, \det A)$, which includes the sign flip $(b,d,e) \mapsto -(b,d,e)$), quantifies the variance penalty vs the joint-MLE estimator (typically 2-5x wider error bars at $n=1000$), applies the method to the AR(2) dataset, and filters / forecasts through **missing observations** (10 % random gaps plus a 40-step outage) with `filter_state` and `forecast`. |
+| 10 | [`tutorial_10_diagnostics.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_10_diagnostics.ipynb) | Post-fit diagnostics : Hessian-based confidence intervals on every estimated parameter (`compute_standard_errors` + `confidence_intervals`), and the goodness-of-fit suite from `pmmforecast.inference.diagnostics` (Ljung-Box on innovations whiteness, Jarque-Bera on normality, ACF / QQ / histogram plots). Demonstrates how the diagnostics pass on well-specified PMM data and reject on the AR(2) dataset. |
+| 11 | [`tutorial_11_real_dataset.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_11_real_dataset.ipynb) | **Real-world data** — applies the full estimation → diagnostics → forecasting pipeline to the public-domain Box-Jenkins *AirPassengers* monthly series (1949-1960, 144 obs). Y-only MLE with multi-start (`n_restarts=8`) on log-detrended-deseasonalised residuals ; AIC/BIC comparison vs HMM-constrained fit ; out-of-sample MSE on the held-out last 24 months. |
+| 12 | [`tutorial_12_external_benchmarks.ipynb`](https://github.com/SDerrode/pmmforecast/blob/main/notebooks/tutorial_12_external_benchmarks.ipynb) | **Comparison vs `statsmodels`** — positions the PMM filter against `SARIMAX` (ARMA(1,0)) and `UnobservedComponents` (local-level state-space) on the same AirPassengers test set. Optional dependency : install `pip install -e ".[bench]"` to enable. Cells gracefully skip when statsmodels is not available. |
 
 ---
 
@@ -313,7 +320,7 @@ under `<repobase>/Numpy/`, LZMA-compressed grid results under
 `<repobase>/lzma/` (default `<repobase>` is `./data`).
 
 > A LaTeX companion report with detailed derivations of the paper's equations
-> is provided in [`docs/PMCParametersAnalysis/`](docs/PMCParametersAnalysis/).
+> is provided in [`docs/PMCParametersAnalysis/`](https://github.com/SDerrode/pmmforecast/tree/main/docs/PMCParametersAnalysis/).
 
 ---
 
@@ -324,18 +331,23 @@ pip install -e ".[dev]"
 pytest pmmforecast/tests/ -v
 ```
 
-The 44 test cases cover the `ParamPMM` validity rules, the simulator's seed
-reproducibility, both filter and predictor MSE invariants, the `TheoreticalMSE`
-recursion (matched against a Monte-Carlo estimator within statistical bounds),
-and a subprocess smoke test on every CLI entry point.
+The 332 tests cover the `ParamPMM` validity rules, the simulator's seed
+reproducibility, the filter (checked against exact Gaussian conditioning,
+including with missing observations), the predictor, the three estimators,
+the HMM-vs-PMM test and the diagnostics, the `TheoreticalMSE` recursions
+(matched against a Monte-Carlo estimator and against the paper-faithful
+equations), property-based invariants (Hypothesis), a subprocess smoke test on
+every CLI entry point, and the reproduction of the paper's Table 1 (marked
+`slow`).
 
-CI on every push and PR runs ruff lint + **mypy type check** + pytest matrix
-on Python 3.10 / 3.11 / 3.12 (with a **`pytest --nbval-lax --current-env
-notebooks/`** step that executes the 33 cells of the 6 tutorials end-to-end)
-+ a `python -m build` wheel/sdist build (see
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Type checking uses
-the *balanced* mypy preset (annotated signatures everywhere, ``Any`` allowed
-on external scipy/matplotlib surfaces).
+CI on every push and PR runs ruff lint + **mypy type check** + the pytest
+matrix on Python 3.10 / 3.11 / 3.12 (with a **`pytest --nbval-lax
+--current-env notebooks/`** step that executes the 74 cells of the 13
+tutorials end-to-end) + a strict build of the API documentation site + a
+`python -m build` wheel/sdist build (see
+[`.github/workflows/ci.yml`](https://github.com/SDerrode/pmmforecast/blob/main/.github/workflows/ci.yml)).
+Type checking uses the *balanced* mypy preset (annotated signatures
+everywhere, ``Any`` allowed on external scipy/matplotlib/PyQt6 surfaces).
 
 ---
 
@@ -344,67 +356,123 @@ on external scipy/matplotlib surfaces).
 <!-- PROJECT_STRUCTURE_START -->
 ```text
 ./
+├── apidoc/
+│   ├── api/
+│   │   ├── estimation.md
+│   │   ├── exceptions.md
+│   │   ├── filtering.md
+│   │   ├── models.md
+│   │   ├── tests.md
+│   │   └── theoretical.md
+│   ├── changelog.md
+│   ├── index.md
+│   ├── installation.md
+│   └── notation.md
 ├── docs/
-│   ├── PMCParametersAnalysis/
-│   │   ├── Macros.tex
-│   │   ├── Macros1.tex
-│   │   ├── PMCParametersAnalysis.bib
-│   │   ├── PMCParametersAnalysis.pdf
-│   │   └── PMCParametersAnalysis.tex
-│   └── README.md
+│   ├── PMCParametersAnalysis/
+│   │   ├── Figures/
+│   │   ├── Sections/
+│   │   │   ├── Annexe1.tex
+│   │   │   ├── Annexe2.tex
+│   │   │   ├── Introduction.tex
+│   │   │   ├── Section1.tex
+│   │   │   ├── Section2.tex
+│   │   │   ├── Section3.tex
+│   │   │   ├── Section4.tex
+│   │   │   └── Section5.tex
+│   │   ├── Macros.tex
+│   │   ├── Macros1.tex
+│   │   ├── PMCParametersAnalysis.bib
+│   │   ├── PMCParametersAnalysis.pdf
+│   │   └── PMCParametersAnalysis.tex
+│   ├── images/
+│   ├── README.md
+│   └── notation.md
 ├── notebooks/
-│   ├── tutorial_01_pmm_vs_hmm.ipynb
-│   ├── tutorial_02_filter_asymptote.ipynb
-│   ├── tutorial_03_prediction_asymptote.ipynb
-│   ├── tutorial_04_grid_scan.ipynb
-│   ├── tutorial_05_real_data.ipynb
-│   └── tutorial_06_algebraic_boundaries.ipynb
+│   ├── tutorial_00_reproduce_paper.ipynb
+│   ├── tutorial_01_pmm_vs_hmm.ipynb
+│   ├── tutorial_02_filter_asymptote.ipynb
+│   ├── tutorial_03_prediction_asymptote.ipynb
+│   ├── tutorial_04_grid_scan.ipynb
+│   ├── tutorial_05_real_data.ipynb
+│   ├── tutorial_06_algebraic_boundaries.ipynb
+│   ├── tutorial_07_parameter_estimation.ipynb
+│   ├── tutorial_08_hypothesis_test.ipynb
+│   ├── tutorial_09_y_only_estimation.ipynb
+│   ├── tutorial_10_diagnostics.ipynb
+│   ├── tutorial_11_real_dataset.ipynb
+│   └── tutorial_12_external_benchmarks.ipynb
 ├── pmmforecast/
-│   ├── classes/
-│   │   ├── __init__.py
-│   │   ├── grid_analysis.py
-│   │   ├── param_pmm.py
-│   │   ├── pmm_filter.py
-│   │   ├── pmm_predictor.py
-│   │   ├── pmm_simulator.py
-│   │   └── pmm_theoretical.py
-│   ├── gui/
-│   │   ├── __init__.py
-│   │   ├── __main__.py
-│   │   └── main_window.py
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   ├── conftest.py
-│   │   ├── test_cli.py
-│   │   ├── test_config.py
-│   │   ├── test_exceptions.py
-│   │   ├── test_grid_analysis.py
-│   │   ├── test_gui.py
-│   │   ├── test_param_pmm.py
-│   │   ├── test_plot.py
-│   │   ├── test_pmm_filter.py
-│   │   ├── test_pmm_predictor.py
-│   │   ├── test_pmm_simulator.py
-│   │   └── test_pmm_theoretical.py
-│   ├── utils/
-│   │   ├── __init__.py
-│   │   ├── cli.py
-│   │   ├── config.py
-│   │   ├── exceptions.py
-│   │   ├── io.py
-│   │   ├── log.py
-│   │   ├── parser.py
-│   │   ├── plot.py
-│   │   └── plot_settings.py
-│   ├── __init__.py
-│   ├── run_filter.py
-│   ├── run_grid_analysis.py
-│   ├── run_predictor.py
-│   ├── run_simulator.py
-│   └── run_theoretical_error.py
-├── .github/
-│   └── workflows/
-│       └── ci.yml
+│   ├── analysis/
+│   │   ├── __init__.py
+│   │   ├── grid_analysis.py
+│   │   └── pmm_theoretical.py
+│   ├── classes/
+│   │   ├── __init__.py
+│   │   ├── estimation.py
+│   │   ├── grid_analysis.py
+│   │   ├── hypothesis_test.py
+│   │   ├── param_pmm.py
+│   │   ├── pmm_filter.py
+│   │   ├── pmm_predictor.py
+│   │   ├── pmm_simulator.py
+│   │   ├── pmm_theoretical.py
+│   │   └── reference_models.py
+│   ├── gui/
+│   │   ├── __init__.py
+│   │   ├── __main__.py
+│   │   └── main_window.py
+│   ├── inference/
+│   │   ├── __init__.py
+│   │   ├── diagnostics.py
+│   │   ├── estimation.py
+│   │   ├── hypothesis_test.py
+│   │   ├── pmm_filter.py
+│   │   └── pmm_predictor.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── param_pmm.py
+│   │   ├── pmm_simulator.py
+│   │   └── reference_models.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── conftest.py
+│   │   ├── test_cli.py
+│   │   ├── test_cli_log.py
+│   │   ├── test_config.py
+│   │   ├── test_diagnostics.py
+│   │   ├── test_estimation.py
+│   │   ├── test_exceptions.py
+│   │   ├── test_grid_analysis.py
+│   │   ├── test_gui.py
+│   │   ├── test_hypothesis_test.py
+│   │   ├── test_paper_reproduction.py
+│   │   ├── test_param_pmm.py
+│   │   ├── test_plot.py
+│   │   ├── test_pmm_filter.py
+│   │   ├── test_pmm_predictor.py
+│   │   ├── test_pmm_simulator.py
+│   │   ├── test_pmm_theoretical.py
+│   │   ├── test_property_invariants.py
+│   │   ├── test_reference_models.py
+│   │   ├── test_run_helpers.py
+│   │   └── test_section3_decomposition.py
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── cli.py
+│   │   ├── config.py
+│   │   ├── exceptions.py
+│   │   ├── io.py
+│   │   ├── log.py
+│   │   ├── parser.py
+│   │   ├── plot.py
+│   │   └── plot_settings.py
+│   ├── __init__.py
+│   ├── run_filter.py
+│   ├── run_grid_analysis.py
+│   ├── run_predictor.py
+│   ├── run_simulator.py
+│   └── run_theoretical_error.py
 ├── .gitignore
 ├── CHANGELOG.md
 ├── CITATION.cff
@@ -414,6 +482,7 @@ on external scipy/matplotlib surfaces).
 ├── pyproject.toml
 ├── requirements.txt
 └── update_readme_structure.sh
+
 ```
 <!-- PROJECT_STRUCTURE_END -->
 
@@ -466,4 +535,4 @@ repository" widget.
 ## License
 
 Distributed under the **GNU Affero General Public License v3.0 or later**
-(AGPL-3.0-or-later) — see [`LICENSE`](LICENSE).
+(AGPL-3.0-or-later) — see [`LICENSE`](https://github.com/SDerrode/pmmforecast/blob/main/LICENSE).

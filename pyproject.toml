@@ -76,6 +76,15 @@ bench = [
     # Optional because they are heavyweight and only needed for that tutorial.
     "statsmodels>=0.14",
 ]
+docs = [
+    # The API documentation site: MkDocs + Material + mkdocstrings, built with
+    # `mkdocs build --strict` (CI `docs` job) and deployed to GitHub Pages at
+    # each published release (.github/workflows/pages.yml).
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+    "mkdocstrings>=0.26",
+    "mkdocstrings-python>=1.10",
+]
 all = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
@@ -100,7 +109,7 @@ pmmforecast-gui      = "pmmforecast.gui.__main__:main"
 
 [project.urls]
 Homepage      = "https://github.com/SDerrode/pmmforecast"
-Documentation = "https://github.com/SDerrode/pmmforecast/tree/main/docs"
+Documentation = "https://sderrode.github.io/pmmforecast/"
 Repository    = "https://github.com/SDerrode/pmmforecast.git"
 Issues        = "https://github.com/SDerrode/pmmforecast/issues"
 Changelog     = "https://github.com/SDerrode/pmmforecast/blob/main/CHANGELOG.md"

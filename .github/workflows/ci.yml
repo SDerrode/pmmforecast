@@ -11,8 +11,8 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install ruff
@@ -24,8 +24,8 @@ jobs:
     name: Type check (mypy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install package, dev and gui dependencies
@@ -43,8 +43,8 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen   # GUI tests run headless
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install Qt runtime libs (PyQt6 needs them on Linux)
@@ -56,23 +56,41 @@ jobs:
         run: pip install -e ".[all]"
       - name: Run tests with coverage
         run: pytest pmmforecast/tests/ -v --tb=short --cov=pmmforecast --cov-report=term-missing --cov-report=xml
-      - name: Run notebook tests (executes all 6 tutorials end-to-end)
+      - name: Run notebook tests (executes all 13 tutorials end-to-end)
         env:
           MPLBACKEND: Agg
         run: pytest --nbval-lax --current-env notebooks/
       - name: Upload coverage artifact
         if: matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage.xml
+
+  docs:
+    name: docs (mkdocs build --strict)
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the package with the docs extra
+        run: |
+          python -V
+          pip install --upgrade pip
+          pip install -e ".[docs]"
+      - name: Build the site (strict — warnings fail the build)
+        run: mkdocs build --strict
 
   build:
     name: Build wheel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install build
@@ -80,7 +98,7 @@ jobs:
       - name: Build wheel and sdist
         run: python -m build
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/

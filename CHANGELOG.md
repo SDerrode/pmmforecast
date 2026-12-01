@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **PyPI publication** (`.github/workflows/publish.yml`), aligned on the other
+  awesome* repositories : a published GitHub Release uploads to PyPI with
+  Trusted Publishing (no stored token) after checking that the tag is
+  `v` + `pmmforecast.__version__` ; a manual run uploads to TestPyPI. The README
+  shows the PyPI badges and `pip install pmmforecast`.
+- **API documentation site** — MkDocs + Material + mkdocstrings, built from
+  `apidoc/` (`mkdocs.yml` rewritten for the project), checked by a new `docs` CI
+  job in strict mode and deployed to <https://sderrode.github.io/pmmforecast/>
+  by `.github/workflows/pages.yml` on every published release. New `[docs]`
+  extra.
+- `.zenodo.json` (software DOI on each release once Zenodo is enabled),
+  `CONTRIBUTING.md`, `.github/dependabot.yml` (weekly pip and Actions updates).
+
+### Changed
+
+- README : absolute links (they render on PyPI too), updated test and notebook
+  counts, regenerated folder tree (`update_readme_structure.sh` now lists the
+  notebooks and always draws Unicode branches). CI actions bumped to the
+  versions used by the other repositories.
+
 ### Removed
 
 - **Third-party documents, internal notes and slides, from the files and from
