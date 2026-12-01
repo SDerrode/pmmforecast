@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Math in the README and tutorial 09 now renders on GitHub, which rejects the
+  `\operatorname` macro : `\mathrm{tr}\,A` and `\mathrm{Var}` instead.
+
+### Removed
+
+- The README's "Folders Structure" section and `update_readme_structure.sh`,
+  which only regenerated it.
+
 ### Added
 
 - Zenodo software DOI (concept DOI
