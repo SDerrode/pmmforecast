@@ -9,11 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.25.0] - 2026-12-01
+
+**First public release**, aligned on the other awesome* repositories : the
+repository is public, the package is published on PyPI and an API reference
+site is online. **Breaking change: the import package is renamed `prg` →
+`pmmforecast`.** No change in numerical results, except the corrected
+`paper_section1` reference model below.
+
 ### Added
 
-- **PyPI publication** (`.github/workflows/publish.yml`), aligned on the other
-  awesome* repositories : a published GitHub Release uploads to PyPI with
-  Trusted Publishing (no stored token) after checking that the tag is
+- **PyPI publication** (`.github/workflows/publish.yml`) : a published GitHub
+  Release uploads to PyPI with Trusted Publishing (no stored token, approval
+  required in the `pypi` environment) after checking that the tag is
   `v` + `pmmforecast.__version__` ; a manual run uploads to TestPyPI. The README
   shows the PyPI badges and `pip install pmmforecast`.
 - **API documentation site** — MkDocs + Material + mkdocstrings, built from
@@ -21,49 +31,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   job in strict mode and deployed to <https://sderrode.github.io/pmmforecast/>
   by `.github/workflows/pages.yml` on every published release. New `[docs]`
   extra.
-- `.zenodo.json` (software DOI on each release once Zenodo is enabled),
-  `CONTRIBUTING.md`, `.github/dependabot.yml` (weekly pip and Actions updates).
+- `.zenodo.json` (software DOI on each release), `CONTRIBUTING.md`,
+  `.github/dependabot.yml` (weekly pip and Actions updates).
 
 ### Changed
 
+- **The import package is now `pmmforecast`**, like the distribution
+  (`import pmmforecast`, `from pmmforecast.inference import PMMFilter1D`, …).
+  The previous name `prg` clashed with the `prg` package of `awesomepkf`: the
+  two libraries could not be installed in the same environment (needed by the
+  `markov-mcp` agent). Console scripts (`pmmforecast-*`) are unchanged.
+  `get_logger` no longer remaps `prg.*` logger names.
+- `CITATION.cff`: the software author is S. Derrode (with ORCID) ; the paper
+  authors stay in `preferred-citation`, without e-mail addresses. Fixed the
+  repository URL.
 - README : absolute links (they render on PyPI too), updated test and notebook
   counts, regenerated folder tree (`update_readme_structure.sh` now lists the
-  notebooks and always draws Unicode branches). CI actions bumped to the
-  versions used by the other repositories.
+  notebooks and always draws Unicode branches).
+- CI and Pages actions bumped (`deploy-pages` and `upload-pages-artifact` v5) ;
+  `tomli >= 2.5.0` on Python < 3.11.
+
+### Fixed
+
+- **`paper_section1` reference model** : `d` was stored as `ab = -0.18`,
+  contradicting the model's own rationale, tutorial 00 and the Table 1
+  reproduction, which all use `d = ab - 0.2 = -0.38`. `d` and `e` are now
+  written as `ab - 0.2` and `ab - 0.4`. Results obtained with
+  `get_reference_model("paper_section1")` change accordingly.
 
 ### Removed
 
 - **Third-party documents, internal notes and slides, from the files and from
-  the whole git history** (history rewritten before the repository goes
+  the whole git history** (history rewritten before the repository went
   public): `docs/Stochastic_process.pdf` (a course formula sheet),
   `docs/matrixcookbook.pdf` (Petersen & Pedersen), `docs/mcsi2023.pdf` (the
   IEEE-published paper ; the README links to its DOI, HAL and arXiv versions),
   `docs/related_work/` (internal research notes), `docs/Slides/` and
-  `save/archive/` (retired scripts, superseded by tutorial 06). They are now
-  git-ignored so local copies stay on the maintainer's machine.
-
-### Changed
-
-- `CITATION.cff`: the software author is S. Derrode (with ORCID) ; the paper
-  authors stay in `preferred-citation`, without e-mail addresses. Fixed the
-  repository URL.
-
----
-
-## [0.25.0] - 2026-12-01
-
-**Breaking change: the import package is renamed `prg` → `pmmforecast`.** No change in results.
-
-### Changed
-- The import package is now `pmmforecast`, like the distribution (`import pmmforecast`,
-  `from pmmforecast.inference import PMMFilter1D`, …). The previous name `prg` clashed with
-  the `prg` package of `awesomepkf`: the two libraries could not be installed in the same
-  environment (needed by the `markov-mcp` agent). Console scripts (`pmmforecast-*`) are
-  unchanged.
-- `get_logger` no longer remaps `prg.*` logger names.
+  `save/archive/` (retired scripts, superseded by tutorial 06).
 
 ### Migration
-- Replace `prg` by `pmmforecast` in imports, e.g. `sed -i 's/\bprg\b/pmmforecast/g' your_files.py`.
+
+- Replace `prg` by `pmmforecast` in imports, e.g.
+  `sed -i 's/\bprg\b/pmmforecast/g' your_files.py`.
 
 ---
 
