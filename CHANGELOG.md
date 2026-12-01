@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Zenodo software DOI (concept DOI
+  [10.5281/zenodo.24728232](https://doi.org/10.5281/zenodo.24728232), all
+  versions ; 0.25.0 is 10.5281/zenodo.24728233) : README badge,
+  `CITATION.cff` (`doi`, `identifiers`, `repository-artifact`) and the docs
+  home page.
+
 ---
 
 ## [0.25.0] - 2026-12-01

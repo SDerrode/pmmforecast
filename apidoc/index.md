@@ -1,5 +1,7 @@
 # pmmforecast
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24728232.svg)](https://doi.org/10.5281/zenodo.24728232)
+
 `pmmforecast` implements Bayesian filtering, forecasting and parameter
 estimation for stationary 1-D **Pairwise Gaussian Markov Models** (PMM) — a
 strict generalisation of the hidden Markov model in which the hidden state

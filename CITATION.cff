@@ -8,7 +8,15 @@ authors:
     given-names: Stéphane
     affiliation: "École Centrale de Lyon, LIRIS (CNRS UMR 5205)"
     orcid: "https://orcid.org/0000-0002-2865-2057"
+doi: 10.5281/zenodo.24728232
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24728232
+    description: >-
+      Zenodo concept DOI: every version of pmmforecast (resolves to the
+      latest); each release also has its own version DOI.
 repository-code: "https://github.com/SDerrode/pmmforecast"
+repository-artifact: "https://pypi.org/project/pmmforecast/"
 license: AGPL-3.0-or-later
 version: "0.25.0"
 date-released: "2026-12-01"

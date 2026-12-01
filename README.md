@@ -7,6 +7,7 @@
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 [![Docs](https://img.shields.io/badge/docs-API%20reference-blue.svg)](https://sderrode.github.io/pmmforecast/)
 [![Paper DOI](https://img.shields.io/badge/paper%20DOI-10.1109%2FMCSI60294.2023.00009-blue.svg)](https://doi.org/10.1109/MCSI60294.2023.00009)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24728232.svg)](https://doi.org/10.5281/zenodo.24728232)
 
 Bayesian forecasting with **Pairwise Gaussian Markov Models (PMM)** — a strict
 generalisation of the classical Hidden Markov Model that lets the hidden
