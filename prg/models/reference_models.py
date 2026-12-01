@@ -71,7 +71,7 @@ _SHOWCASE: Final = ReferenceModel(
 
 _PAPER_SECTION1: Final = ReferenceModel(
     name="paper_section1",
-    tuple=(0.9, -0.2, 0.04 * 0.9, -0.18, -0.58),
+    tuple=(0.9, -0.2, 0.04 * 0.9, 0.9 * -0.2 - 0.2, 0.9 * -0.2 - 0.4),
     rationale=(
         "Second model of paper Section 1: a=0.9, b=-0.2, c=ab^2, d=ab-0.2, "
         "e=ab-0.4. Reproduced as the headline of tutorial_00."

@@ -63,7 +63,7 @@ def _mse_under_pmm(g1: float, g2: float, params_pmm: ParamPMM) -> float:
 @pytest.mark.parametrize(
     "tuple_name, abcde",
     [
-        ("paper_section1", (0.9, -0.2, 0.04 * 0.9, -0.18, -0.58)),
+        ("paper_section1", (0.9, -0.2, 0.04 * 0.9, -0.38, -0.58)),
         ("moderate_pmm", (0.5, 0.3, 0.1, 0.4, 0.2)),
         ("negative_b", (0.3, -0.4, 0.05, 0.2, 0.1)),
         ("strict_hmm", (0.7, 0.3, 0.7 * 0.09, 0.21, 0.21)),
