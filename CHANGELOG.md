@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Third-party documents, internal notes and slides, from the files and from
+  the whole git history** (history rewritten before the repository goes
+  public): `docs/Stochastic_process.pdf` (a course formula sheet),
+  `docs/matrixcookbook.pdf` (Petersen & Pedersen), `docs/mcsi2023.pdf` (the
+  IEEE-published paper ; the README links to its DOI, HAL and arXiv versions),
+  `docs/related_work/` (internal research notes), `docs/Slides/` and
+  `save/archive/` (retired scripts, superseded by tutorial 06). They are now
+  git-ignored so local copies stay on the maintainer's machine.
+
+### Changed
+
+- `CITATION.cff`: the software author is S. Derrode (with ORCID) ; the paper
+  authors stay in `preferred-citation`, without e-mail addresses. Fixed the
+  repository URL.
+
 ---
 
 ## [0.25.0] - 2026-12-01

@@ -4,26 +4,11 @@ message: >-
   If you use this software, please cite the conference paper below.
 type: software
 authors:
-  - family-names: Escudier
-    given-names: Marc
-    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
-    email: marc.escudier@telecom-sudparis.eu
-  - family-names: Abdelkefi
-    given-names: Ikram
-    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
-    email: ikram.abdelkefi@telecom-sudparis.eu
-  - family-names: Fernandes
-    given-names: Clément
-    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
-    email: clement.fernandes@telecom-sudparis.eu
-  - family-names: Pieczynski
-    given-names: Wojciech
-    affiliation: SAMOVAR, Télécom SudParis, Institut Polytechnique de Paris
-    email: wojciech.pieczynski@telecom-sudparis.eu
   - family-names: Derrode
     given-names: Stéphane
-    affiliation: École Centrale de Lyon, LIRIS UMR CNRS 5205
-repository-code: "https://github.com/sderrode/PMMforecast"
+    affiliation: "École Centrale de Lyon, LIRIS (CNRS UMR 5205)"
+    orcid: "https://orcid.org/0000-0002-2865-2057"
+repository-code: "https://github.com/SDerrode/pmmforecast"
 license: AGPL-3.0-or-later
 version: "0.25.0"
 date-released: "2026-12-01"

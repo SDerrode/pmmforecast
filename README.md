@@ -344,15 +344,6 @@ on external scipy/matplotlib surfaces).
 <!-- PROJECT_STRUCTURE_START -->
 ```text
 ./
-├── save/archive/
-│   └── legacy_scripts/
-│       ├── README.md
-│       ├── commandes.sh
-│       ├── test.py
-│       ├── testSymb_Section_5.py
-│       ├── test_Annexe_2.py
-│       ├── test_Section_42.py
-│       └── test_Sections_5_6.py
 ├── docs/
 │   ├── PMCParametersAnalysis/
 │   │   ├── Macros.tex
@@ -360,17 +351,7 @@ on external scipy/matplotlib surfaces).
 │   │   ├── PMCParametersAnalysis.bib
 │   │   ├── PMCParametersAnalysis.pdf
 │   │   └── PMCParametersAnalysis.tex
-│   ├── Slides/
-│   │   ├── Prediction_PMM_V3.pdf
-│   │   ├── Prediction_PMM_V3.pptx
-│   │   ├── Prediction_vs_Filtrage_V1.pptx
-│   │   ├── Prediction_vs_Filtrage_V2.pptx
-│   │   ├── Prédiction_PMM_V1.pptx
-│   │   └── Prédiction_PMM_V2.pptx
-│   ├── README.md
-│   ├── Stochastic_process.pdf
-│   ├── matrixcookbook.pdf
-│   └── mcsi2023.pdf
+│   └── README.md
 ├── notebooks/
 │   ├── tutorial_01_pmm_vs_hmm.ipynb
 │   ├── tutorial_02_filter_asymptote.ipynb

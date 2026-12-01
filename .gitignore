@@ -18,11 +18,8 @@ data/*
 # longer exists.
 *.lzma
 
-# Personal historical backups under save/. The save/ directory itself
-# is tracked (via save/archive/legacy_scripts/), but ad-hoc ``.zip``
-# snapshots dropped there by the maintainer (e.g. quarterly source
-# archives) stay private to that machine.
-save/*.zip
+# Personal backups and archived scripts, kept on the maintainer's machine only.
+save/
 
 # In-pmmforecast generated artefacts
 pmmforecast/*.png
@@ -33,13 +30,14 @@ pmmforecast/tests/*.png
 docs/PMCParametersAnalysis/Figures/*.png
 docs/poly_kalman.pdf
 
-# Third-party manuscripts kept locally for research notes (not redistributable
-# even when on HAL — typical thesis licence is CC-BY-NC-ND). Analyses live in
-# docs/related_work/ and ARE committed; the PDFs themselves are not.
+# Kept locally, never published: third-party documents (not redistributable),
+# internal research notes and talk slides.
 docs/escudier_*.pdf
-
-# Local copy of the MCSI 2023 slides PDF (kept locally, not versioned).
-docs/Slides/mcsi2023.pdf
+docs/mcsi2023.pdf
+docs/matrixcookbook.pdf
+docs/Stochastic_process.pdf
+docs/related_work/
+docs/Slides/
 
 ######################### LATEX FILES
 ## Core latex/pdflatex auxiliary files:

@@ -223,7 +223,6 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "pmmforecast/run_*.py" = ["PLR0915"]      # CLI scripts have intentionally long mains
-"save/archive/**/*.py" = ["B011"]      # archived French analysis scripts (frozen)
 
 [tool.hatch.build.targets.wheel]
 packages = ["pmmforecast"]
@@ -254,8 +253,6 @@ include = [
 ]
 exclude = [
     "data/",
-    "save/archive/",
     ".claude/",
-    "docs/Slides/",
     "docs/PMCParametersAnalysis/",
 ]
