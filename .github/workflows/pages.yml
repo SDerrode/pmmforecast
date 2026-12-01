@@ -42,7 +42,7 @@ jobs:
           pip install -e ".[docs]"
       - name: Build the site (strict — warnings fail the build)
         run: mkdocs build --strict --site-dir site
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
