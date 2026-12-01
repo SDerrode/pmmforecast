@@ -6,7 +6,7 @@ Cette annexe regroupe les calculs permettant de déterminer les contraintes sur 
 
 Nous cherchons à caractériser les modèles \PMM pour lesquels l'une des 2 valeurs propres de $\BBt$ est nulle. Dans ce cas, la matrice est singulière et son déterminant est nul: $\beta_2^2 = \beta_1 \; \beta_3$. Il ne m'a pas été possible d'aller plus loin dans les calculs.
 
-Le programme {\scriptsize {\texttt python prg/tests/test\_Annexe\_2.py}} permet de vérifier les calculs : dans le modèle \PMM spécifié partiellement par $a=0.3636$, $c=0.6363$, $d=0.1818$ et $e=0.9090$, l'une des 2 valeurs de $b$ telles que $\beta_2^2 = \beta_1 \; \beta_3$ est bien $\hat{b_0}=0.2727$ (l'autre solution est approximativement $\hat{b_1}=0.72$), \cf figure~\ref{fig:DetNul}.
+Le programme {\scriptsize {\texttt python pmmforecast/tests/test\_Annexe\_2.py}} permet de vérifier les calculs : dans le modèle \PMM spécifié partiellement par $a=0.3636$, $c=0.6363$, $d=0.1818$ et $e=0.9090$, l'une des 2 valeurs de $b$ telles que $\beta_2^2 = \beta_1 \; \beta_3$ est bien $\hat{b_0}=0.2727$ (l'autre solution est approximativement $\hat{b_1}=0.72$), \cf figure~\ref{fig:DetNul}.
 
 \begin{figure}[tbhp] 
     \center  

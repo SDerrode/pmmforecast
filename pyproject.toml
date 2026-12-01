@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pmmforecast"
-version = "0.24.0"
+version = "0.25.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -91,12 +91,12 @@ all = [
 ]
 
 [project.scripts]
-pmmforecast-simulate = "prg.run_simulator:main"
-pmmforecast-filter   = "prg.run_filter:main"
-pmmforecast-predict  = "prg.run_predictor:main"
-pmmforecast-therror  = "prg.run_theoretical_error:main"
-pmmforecast-grid     = "prg.run_grid_analysis:main"
-pmmforecast-gui      = "prg.gui.__main__:main"
+pmmforecast-simulate = "pmmforecast.run_simulator:main"
+pmmforecast-filter   = "pmmforecast.run_filter:main"
+pmmforecast-predict  = "pmmforecast.run_predictor:main"
+pmmforecast-therror  = "pmmforecast.run_theoretical_error:main"
+pmmforecast-grid     = "pmmforecast.run_grid_analysis:main"
+pmmforecast-gui      = "pmmforecast.gui.__main__:main"
 
 [project.urls]
 Homepage      = "https://github.com/SDerrode/pmmforecast"
@@ -108,7 +108,7 @@ Paper         = "https://doi.org/10.1109/MCSI60294.2023.00009"
 
 [tool.mypy]
 python_version = "3.10"
-files = ["prg"]
+files = ["pmmforecast"]
 # "Balanced" preset: enforce annotations on function signatures, check the
 # bodies of even untyped functions, refuse implicit Optional, surface dead
 # `# type: ignore` comments. Stop short of full --strict (no
@@ -142,26 +142,26 @@ follow_imports_for_stubs = true
 # Tests stay annotated only at the public-API surface; mypy sees pytest
 # fixtures as Any-returning and that's fine.
 [[tool.mypy.overrides]]
-module = ["prg.tests.*"]
+module = ["pmmforecast.tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 
 [tool.pytest.ini_options]
-testpaths = ["prg/tests"]
+testpaths = ["pmmforecast/tests"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"' or run with '-m slow')",
 ]
 
 [tool.coverage.run]
-source = ["prg"]
+source = ["pmmforecast"]
 # Exclude the test suite itself from coverage measurement: tests are the
 # *measurement instrument*, not the code under measurement. This keeps the
 # coverage number meaningful even when slow tests are deselected.
 omit = [
-    "prg/tests/*",
+    "pmmforecast/tests/*",
 ]
 # Aggregate per-process .coverage.* files so subprocess invocations from
-# ``test_cli.py`` (``python -m prg.run_*``) get measured. Combined via
+# ``test_cli.py`` (``python -m pmmforecast.run_*``) get measured. Combined via
 # ``coverage combine`` at end-of-run; pytest-cov calls this automatically.
 parallel = true
 # Catch coverage on processes that exit via SIGTERM (e.g. CI cancellation
@@ -169,11 +169,11 @@ parallel = true
 sigterm = true
 
 [tool.coverage.paths]
-# Map subprocess working directories back to the repo's ``prg/`` so combine
+# Map subprocess working directories back to the repo's ``pmmforecast/`` so combine
 # unifies the coverage data files. The list is "first-match wins".
 source = [
-    "prg/",
-    "*/prg/",
+    "pmmforecast/",
+    "*/pmmforecast/",
 ]
 
 [tool.coverage.report]
@@ -222,21 +222,21 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"prg/run_*.py" = ["PLR0915"]      # CLI scripts have intentionally long mains
+"pmmforecast/run_*.py" = ["PLR0915"]      # CLI scripts have intentionally long mains
 "save/archive/**/*.py" = ["B011"]      # archived French analysis scripts (frozen)
 
 [tool.hatch.build.targets.wheel]
-packages = ["prg"]
+packages = ["pmmforecast"]
 # End-user wheels don't need the test suite — tests stay in the sdist
 # (and the development install via ``pip install -e ".[dev]"``) but are
 # stripped from the binary distribution.
 exclude = [
-    "prg/tests/",
+    "pmmforecast/tests/",
 ]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "prg/",
+    "pmmforecast/",
     "notebooks/*.ipynb",
     "docs/notation.md",
     "docs/README.md",

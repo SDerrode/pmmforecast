@@ -67,7 +67,7 @@ avec $\Delta = P^2-4\;O\;Q$.
     \end{itemize}
 \end{itemize}
 
-\vspace*{0.5cm} \noindent Lorsqu'il y a plusieurs racines, nous ne considérons que celle(s) comprise(s) entre 0 et 1. Le programme \emph{\texttt python prg/tests/test\_Sections\_5\_6.py} nous donne une approximation des 2 racines de l'équation en fonction du modèle \PMM sélectionné. En choisissant le même modèle \PMM que celui définit dans la section précédente $(0.6, 0.2, 0.0, 0.8, 0.8)$, nous obtenons la figure~\ref{fig:PicHMM}. Celle-ci montre une convergence de la \MSE de filtrage vers $0.7x$. Le programme nous donne la racine $0.7285 \in [0, 1]$ comme solution, en cohérence avec le résultat attendu.
+\vspace*{0.5cm} \noindent Lorsqu'il y a plusieurs racines, nous ne considérons que celle(s) comprise(s) entre 0 et 1. Le programme \emph{\texttt python pmmforecast/tests/test\_Sections\_5\_6.py} nous donne une approximation des 2 racines de l'équation en fonction du modèle \PMM sélectionné. En choisissant le même modèle \PMM que celui définit dans la section précédente $(0.6, 0.2, 0.0, 0.8, 0.8)$, nous obtenons la figure~\ref{fig:PicHMM}. Celle-ci montre une convergence de la \MSE de filtrage vers $0.7x$. Le programme nous donne la racine $0.7285 \in [0, 1]$ comme solution, en cohérence avec le résultat attendu.
 
 \begin{comment}
 \vspace*{0.5cm}\noindent \textbf{Remarque} Il faut noter que le même programme permet de trouver automatiquement la limite pour un \HMM (un \HMM étant un \PMM particulier). Par contre, il ne permet pas de trouver la limite d'un \HMM quand les données ont été simulées par un \PMM. D'après la figure, la valeur se trouverait vers $0.87$.

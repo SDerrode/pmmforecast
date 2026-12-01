@@ -171,10 +171,10 @@ When det Λ ≠ 0 the closed-form solution simplifies to **(S, T, V) = (1, b, 1)
 
 | Topic | Paper § | LaTeX § | Code module |
 |-------|---------|---------|-------------|
-| Model definition | §1, §2 | Intro | `prg.models.param_pmm` |
-| Filter recursion | §3 | Annexe 1 | `prg.inference.pmm_filter` |
-| Predictor recursion | §4 | §1 | `prg.inference.pmm_predictor` |
-| Theoretical MSE (γ table) | §5 | §2 | `prg.analysis.pmm_theoretical.TheoreticalMSE` |
+| Model definition | §1, §2 | Intro | `pmmforecast.models.param_pmm` |
+| Filter recursion | §3 | Annexe 1 | `pmmforecast.inference.pmm_filter` |
+| Predictor recursion | §4 | §1 | `pmmforecast.inference.pmm_predictor` |
+| Theoretical MSE (γ table) | §5 | §2 | `pmmforecast.analysis.pmm_theoretical.TheoreticalMSE` |
 | Filter asymptote | §5.1 | §4 | `_compute_filter_quadratic` |
 | Prediction asymptote | §6 | §5 | `_compute_smoothing_lambda` |
 | Algebraic boundaries (det BBᵀ = 0, det Λ = 0) | – | Annexe 2, §5.2 | `tutorial_06_algebraic_boundaries.ipynb` |

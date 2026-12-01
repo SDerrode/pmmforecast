@@ -24,10 +24,10 @@ data/*
 # archives) stay private to that machine.
 save/*.zip
 
-# In-prg generated artefacts
-prg/*.png
-prg/*.txt
-prg/tests/*.png
+# In-pmmforecast generated artefacts
+pmmforecast/*.png
+pmmforecast/*.txt
+pmmforecast/tests/*.png
 
 # Internal LaTeX figures
 docs/PMCParametersAnalysis/Figures/*.png

@@ -20,7 +20,7 @@ characterisation of the PMM-valid region.
 ## Notation glossary
 
 [`notation.md`](./notation.md) maps the LaTeX symbols (α, β, γ, Λ, …) to
-the corresponding Python identifiers in `prg.classes.*`.
+the corresponding Python identifiers in `pmmforecast.classes.*`.
 
 ## Slides
 

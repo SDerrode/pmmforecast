@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.25.0] - 2026-12-01
+
+**Breaking change: the import package is renamed `prg` → `pmmforecast`.** No change in results.
+
+### Changed
+- The import package is now `pmmforecast`, like the distribution (`import pmmforecast`,
+  `from pmmforecast.inference import PMMFilter1D`, …). The previous name `prg` clashed with
+  the `prg` package of `awesomepkf`: the two libraries could not be installed in the same
+  environment (needed by the `markov-mcp` agent). Console scripts (`pmmforecast-*`) are
+  unchanged.
+- `get_logger` no longer remaps `prg.*` logger names.
+
+### Migration
+- Replace `prg` by `pmmforecast` in imports, e.g. `sed -i 's/\bprg\b/pmmforecast/g' your_files.py`.
+
+---
+
 ## [0.24.0] - 2026-09-24
 
 `O(n)` theoretical excess MSE of the HMM and a missing-data tutorial. **No change in
