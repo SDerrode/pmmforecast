@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.25.1] - 2026-12-02
 
 ### Changed
 
@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   metadata listed the four authors of the companion CMCSI 2023 paper, which remains the preferred citation).
 - PyPI metadata: development status "5 - Production/Stable" (was "4 - Beta"), Python 3.13 and 3.14 declared,
   license given as the SPDX expression `AGPL-3.0-or-later` (PEP 639, hatchling ≥ 1.27) instead of the full
-  license text.
+  license text. The CI test matrix covers the declared versions, Python 3.10 to 3.14.
 
 ### Added
 
