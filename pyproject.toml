@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]   # PEP 639 license expression
 build-backend = "hatchling.build"
 
 [project]
@@ -7,16 +7,17 @@ name = "pmmforecast"
 version = "0.25.0"
 description = "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
+# Author of the software, as in CITATION.cff and codemeta.json. The method and the original study are those of
+# the companion paper (M. Escudier, I. Abdelkefi, C. Fernandes, W. Pieczynski, IEEE CMCSI 2023), cited in the
+# README and as the preferred citation of CITATION.cff.
 authors = [
-    { name = "Marc Escudier",     email = "marc.escudier@telecom-sudparis.eu" },
-    { name = "Ikram Abdelkefi",   email = "ikram.abdelkefi@telecom-sudparis.eu" },
-    { name = "Clément Fernandes", email = "clement.fernandes@telecom-sudparis.eu" },
-    { name = "Wojciech Pieczynski", email = "wojciech.pieczynski@telecom-sudparis.eu" },
+    { name = "Stéphane Derrode", email = "stephane.derrode@ec-lyon.fr" },
 ]
 maintainers = [
-    { name = "Stéphane Derrode" },
+    { name = "Stéphane Derrode", email = "stephane.derrode@ec-lyon.fr" },
 ]
 keywords = [
     "forecasting",
@@ -28,15 +29,16 @@ keywords = [
     "state-space models",
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Education",
-    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Mathematics",

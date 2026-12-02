@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Software author in the package metadata: Stéphane Derrode, as in `CITATION.cff` and `codemeta.json` (the
+  metadata listed the four authors of the companion CMCSI 2023 paper, which remains the preferred citation).
+- PyPI metadata: development status "5 - Production/Stable" (was "4 - Beta"), Python 3.13 and 3.14 declared,
+  license given as the SPDX expression `AGPL-3.0-or-later` (PEP 639, hatchling ≥ 1.27) instead of the full
+  license text.
+
+### Added
+
+- `codemeta.json` (CodeMeta 3.0), so that HAL can pre-fill software deposits.
+
 ### Fixed
 
 - Math in the README and tutorial 09 now renders on GitHub, which rejects the
