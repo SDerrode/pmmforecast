@@ -1,0 +1,64 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "pmmforecast",
+  "description": "Bayesian forecasting with Pairwise Gaussian Markov Models (PMM vs HMM, 1D)",
+  "version": "0.25.0",
+  "softwareVersion": "0.25.0",
+  "dateCreated": "2024-03-19",
+  "dateModified": "2026-12-01",
+  "datePublished": "2026-12-01",
+  "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
+  "codeRepository": "https://github.com/SDerrode/pmmforecast",
+  "issueTracker": "https://github.com/SDerrode/pmmforecast/issues",
+  "identifier": "https://doi.org/10.5281/zenodo.24728232",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python >= 3.10",
+  "operatingSystem": [
+    "Linux",
+    "macOS",
+    "Windows"
+  ],
+  "developmentStatus": "active",
+  "softwareRequirements": [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "pandas>=2.0",
+    "tqdm>=4.65",
+    "rich>=13.0",
+    "tomli-w>=1.0",
+    "tomli>=2.0;python_version<'3.11'"
+  ],
+  "keywords": [
+    "forecasting",
+    "hidden Markov models",
+    "pairwise Markov models",
+    "Gaussian models",
+    "Bayesian filtering",
+    "Bayesian prediction"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0000-0002-2865-2057",
+      "givenName": "Stéphane",
+      "familyName": "Derrode",
+      "affiliation": {
+        "@type": "Organization",
+        "name": "École Centrale de Lyon, LIRIS (CNRS UMR 5205)"
+      }
+    }
+  ],
+  "maintainer": {
+    "@type": "Person",
+    "@id": "https://orcid.org/0000-0002-2865-2057",
+    "givenName": "Stéphane",
+    "familyName": "Derrode"
+  },
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "name": "Forecasting with Pairwise Gaussian Markov Models",
+    "@id": "https://doi.org/10.1109/MCSI60294.2023.00009"
+  }
+}
