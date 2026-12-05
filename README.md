@@ -69,6 +69,7 @@ Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
 - [Logging](#logging)
 - [Tests](#tests)
 - [Limitations](#limitations)
+- [Use with an AI agent](#use-with-an-ai-agent)
 - [Citation](#citation)
 - [License](#license)
 
@@ -322,6 +323,9 @@ under `<repobase>/Numpy/`, LZMA-compressed grid results under
 > A LaTeX companion report with detailed derivations of the paper's equations
 > is provided in [`docs/PMCParametersAnalysis/`](https://github.com/SDerrode/pmmforecast/tree/main/docs/PMCParametersAnalysis/).
 
+Table 1 can also be reproduced from an AI agent through [markov-ts](https://github.com/SDerrode/markov-ts)
+(`pmm_reproduce_table1`, closed form or Monte Carlo).
+
 ---
 
 ## Tests
@@ -368,6 +372,32 @@ everywhere, ``Any`` allowed on external scipy/matplotlib/PyQt6 surfaces).
   This method and `compute_instant_mse_diff_vs` (excess MSE of the HMM) run in
   $O(n)$. Only the paper-faithful pair `compute_gamma` + `compute_instant_mse_diff`
   (equations (18)–(24)) needs $O(n^2)$ memory, about 3.7 GB for $n = 21\,600$.
+
+---
+
+## Use with an AI agent
+
+[markov-ts](https://github.com/SDerrode/markov-ts) is an MCP server that lets an AI agent (Claude, or any MCP
+client) drive pmmforecast in natural language: test whether a pairwise model is needed rather than an HMM, fit
+a PMM (with or without the hidden state observed), filter, forecast with intervals, compute the exact
+theoretical MSE, and reproduce Table 1 of the CMCSI 2023 paper, with figures.
+
+```bash
+pip install "markov-ts[pmm]"
+claude mcp add markov-ts -- markov-ts
+```
+
+With Claude Code, also copy [`CLAUDE.md`](https://github.com/SDerrode/markov-ts/blob/main/examples/CLAUDE.md)
+into the folder you work from, so that questions on the papers go to markov-ts rather than to local files or
+the web.
+
+Example questions:
+
+- *"Is a classical HMM enough for data.csv (columns x and y), or do I need a pairwise Markov model?"*
+- *"Forecast the next 12 values of my series (column y, with missing values) with a 95% interval."*
+- *"Reproduce Table 1 of the CMCSI 2023 paper in closed form and compare with the published values."*
+
+See the [markov-ts README](https://github.com/SDerrode/markov-ts#readme) for the full list of capabilities.
 
 ---
 
