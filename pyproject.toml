@@ -68,6 +68,9 @@ dev = [
     "nbval>=0.10",
     "ipykernel>=6.0",
     "hypothesis>=6.0",
+    # Independent pairwise Kalman filter, used only by the cross-check test
+    # pmmforecast/tests/test_cross_awesomepkf.py (skipped when absent).
+    "awesomepkf>=2.18",
 ]
 gui = [
     "PyQt6>=6.6",
@@ -97,6 +100,7 @@ all = [
     "nbval>=0.10",
     "ipykernel>=6.0",
     "hypothesis>=6.0",
+    "awesomepkf>=2.18",
     "statsmodels>=0.14",
     "PyQt6>=6.6",
 ]

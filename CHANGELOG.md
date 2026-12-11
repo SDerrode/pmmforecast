@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Cross-check against awesomePKF** (`pmmforecast/tests/test_cross_awesomepkf.py`) :
+  the PMM filter must give the same filtered and predicted means as the
+  independent `Linear_PKF` of awesomePKF (the 1-D PMM is its special case),
+  on four models, with complete data, scattered gaps, a 40-step outage and a
+  gap at the end. Agreement measured below 1e-15 (tolerance 1e-12). It also
+  checks that awesomePKF reads the tuple `(a, b, c, d, e)` with the same
+  convention as `ParamPMM` (with `d` and `e` swapped the filters differ by
+  1.04). `awesomepkf>=2.18` joins the `[dev]` and `[all]` extras ; the test is
+  skipped when it is not installed.
+
+---
+
 ## [0.25.1] - 2026-12-02
 
 ### Changed

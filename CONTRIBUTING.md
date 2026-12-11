@@ -53,7 +53,9 @@ expected to follow the same discipline as the existing tests:
   exact Gaussian conditioning on the whole trajectory, the Y-only likelihood
   against the closed-form AR(1) likelihood when $(d - bc)(e - bc) = 0$, the
   `O(n)` excess MSE against the paper-faithful equations (18)–(24), the
-  theoretical MSE against Monte-Carlo estimates.
+  theoretical MSE against Monte-Carlo estimates, and the filter against the
+  independent pairwise Kalman filter of
+  [awesomePKF](https://github.com/SDerrode/awesomepkf).
 - **Every tolerance is justified by a measured error**, never picked to make
   a test pass. The test's docstring or a comment records what was measured
   and against what.
