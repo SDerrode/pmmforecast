@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.25.2] - 2026-12-11
+
+Tests and documentation only : **no change in the code or in numerical results.**
+
 ### Added
 
 - **Cross-check against awesomePKF** (`pmmforecast/tests/test_cross_awesomepkf.py`) :

@@ -18,8 +18,8 @@ identifiers:
 repository-code: "https://github.com/SDerrode/pmmforecast"
 repository-artifact: "https://pypi.org/project/pmmforecast/"
 license: AGPL-3.0-or-later
-version: "0.25.1"
-date-released: "2026-12-02"
+version: "0.25.2"
+date-released: "2026-12-11"
 keywords:
   - forecasting
   - hidden Markov models
