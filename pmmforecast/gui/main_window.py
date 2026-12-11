@@ -7,18 +7,18 @@ Organisation
   ``(a, b, c, d, e)``, plus a status label that turns red on invalid tuples.
 * ``RunGroup`` — group box with the run-time knobs (``n_samples``,
   ``start_predict_index``, ``n_exp``) and the action buttons; also hosts
-  the :class:`QProgressBar` and the *Cancel* button used by long-running
+  the `QProgressBar` and the *Cancel* button used by long-running
   Monte-Carlo jobs.
 * ``PlotPanel`` — embedded matplotlib canvas with three stacked axes
   (X trajectory, filter+predict MSE, theoretical MSE overlay).
-* ``MonteCarloWorker`` (added in v0.8.0) — :class:`QObject` that runs the
-  Monte-Carlo loop in a :class:`QThread`, emitting per-step ``progress``
-  and a final ``finished`` carrying a :class:`NumericalResult`. The worker
+* ``MonteCarloWorker`` (added in v0.8.0) — `QObject` that runs the
+  Monte-Carlo loop in a `QThread`, emitting per-step ``progress``
+  and a final ``finished`` carrying a `NumericalResult`. The worker
   reads a single ``_cancelled`` flag set by the *Cancel* button to exit
   cleanly.
 * ``MainWindow`` — wires the three groups together, owns the worker
   thread, toggles the UI's enabled/visible state on
-  :meth:`MainWindow._set_running`.
+  `MainWindow._set_running`.
 
 The window only depends on ``PyQt6`` and ``matplotlib``; the math itself
 is delegated to the core ``pmmforecast.classes`` package.
@@ -74,7 +74,7 @@ _LOGGER = get_logger(__name__)
 
 @dataclass
 class NumericalResult:
-    """Payload emitted by :class:`MonteCarloWorker` on successful completion."""
+    """Payload emitted by `MonteCarloWorker` on successful completion."""
 
     n_exp: int
     pmm_mean_mse: np.ndarray
@@ -89,13 +89,13 @@ class NumericalResult:
 
 
 class MonteCarloWorker(QObject):
-    """Run the Monte-Carlo loop in a :class:`QThread`.
+    """Run the Monte-Carlo loop in a `QThread`.
 
     Signals
     -------
     progress(int)
         Emitted after each completed experiment with the count
-        ``1 .. n_exp``. Receivers wire it to a :class:`QProgressBar`.
+        ``1 .. n_exp``. Receivers wire it to a `QProgressBar`.
     finished(NumericalResult)
         Emitted exactly once when the run completes. After this the worker
         and its thread should be torn down by the caller.
@@ -106,7 +106,7 @@ class MonteCarloWorker(QObject):
 
     Cancellation
     ------------
-    Calling :meth:`cancel` flips a flag the worker checks at the top of
+    Calling `cancel` flips a flag the worker checks at the top of
     every iteration; the next iteration emits ``error("cancelled by
     user")`` and returns. Threads are not killed mid-iteration: the
     granularity is one experiment.
@@ -255,7 +255,7 @@ class ParamGroup(QGroupBox):
 class RunGroup(QGroupBox):
     """``n_samples`` / ``start_predict_index`` / ``n_exp`` + action buttons.
 
-    v0.8.0 adds a :class:`QProgressBar` and a *Cancel* button used by the
+    v0.8.0 adds a `QProgressBar` and a *Cancel* button used by the
     Monte-Carlo worker. Both are hidden when no job is running.
     """
 
@@ -392,7 +392,7 @@ class PlotPanel(QWidget):
         self.canvas.draw_idle()
 
     def render_numerical(self, result: NumericalResult) -> None:
-        """Render a :class:`NumericalResult` produced by :class:`MonteCarloWorker`."""
+        """Render a `NumericalResult` produced by `MonteCarloWorker`."""
         # Numerical run draws into all three axes — clear all.
         self._reset_axes()
         self.ax_x.plot(result.x_traj, label=r"$X_n$ (sim)", color="C2")
@@ -618,7 +618,7 @@ class MainWindow(QMainWindow):
 def configure_matplotlib_backend() -> None:
     """Force matplotlib to use ``QtAgg``.
 
-    Idempotent: called from :mod:`pmmforecast.gui.__main__` before ``QApplication``
+    Idempotent: called from `pmmforecast.gui.__main__` before ``QApplication``
     is created. Safe to call from a notebook too.
     """
     import matplotlib as mpl

@@ -4,16 +4,16 @@ The PMM is well-specified iff the **innovations**
 ``w_n = z_n - A z_{n-1}`` are i.i.d. ``N(0, BBᵀ)``. This module
 exposes three classical tests on those innovations:
 
-* :func:`compute_innovations` — extract the standardised innovation
+* `compute_innovations` — extract the standardised innovation
   series from observed ``(X, Y)`` under a fitted ``ParamPMM``.
-* :func:`ljung_box_test` — autocorrelation test (Ljung 1978). H0:
+* `ljung_box_test` — autocorrelation test (Ljung 1978). H0:
   innovations are white. Small p-value ⇒ residual autocorrelation,
   i.e. the PMM is mis-specified.
-* :func:`jarque_bera_test` — normality test on the marginal innovations.
+* `jarque_bera_test` — normality test on the marginal innovations.
   H0: innovations are Gaussian. Small p-value ⇒ heavy tails or skew,
   i.e. the Gaussian assumption is violated.
-* :func:`pmm_goodness_of_fit` — convenience wrapper that runs both
-  tests and packages everything into a :class:`GoodnessOfFitResult`.
+* `pmm_goodness_of_fit` — convenience wrapper that runs both
+  tests and packages everything into a `GoodnessOfFitResult`.
 
 The diagnostics are most informative when applied to **simulated PMM
 data** (where they should pass) and to **real / mis-specified data**
@@ -100,7 +100,7 @@ def compute_innovations(
     x, y
         Observed state and observation trajectories, equal length.
     params
-        Fitted :class:`ParamPMM`.
+        Fitted `ParamPMM`.
 
     Returns
     -------
@@ -204,9 +204,9 @@ def pmm_goodness_of_fit(
 ) -> GoodnessOfFitResult:
     """Run the full goodness-of-fit suite for a fitted PMM.
 
-    Combines :func:`compute_innovations` with the Ljung-Box and
+    Combines `compute_innovations` with the Ljung-Box and
     Jarque-Bera tests on each of the two innovation components.
-    The :meth:`GoodnessOfFitResult.is_well_specified` shortcut returns
+    The `GoodnessOfFitResult.is_well_specified` shortcut returns
     True when all four p-values exceed ``alpha`` (default 0.05).
 
     Parameters
@@ -214,7 +214,7 @@ def pmm_goodness_of_fit(
     x, y
         Observed trajectory.
     params
-        Fitted :class:`ParamPMM`.
+        Fitted `ParamPMM`.
     n_lags
         Lag count for the Ljung-Box test (default 10).
     """

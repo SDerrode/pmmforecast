@@ -1,9 +1,9 @@
 """CLI entry point: post-hoc analysis of a grid scan of theoretical results.
 
 Loads ``<root>/lzma/listResultsTh_<grid>_<n_samples>_<start_predict_index>.lzma``
-(produced by :mod:`pmmforecast.run_theoretical_error` with ``--grid-samples > 0``)
+(produced by `pmmforecast.run_theoretical_error` with ``--grid-samples > 0``)
 and prints summary tables of the cohort matched by each
-:class:`~pmmforecast.analysis.grid_analysis.GridAnalysis` filter.
+`GridAnalysis` filter.
 
 The default behaviour is to print every available filter; ``--filter <name>``
 narrows to one. Available filter names match the ``GridAnalysis`` method

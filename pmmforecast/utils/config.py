@@ -114,7 +114,7 @@ _SECTION_TO_DC: dict[str, type] = {
 def _coerce_section(name: str, payload: dict[str, Any], dc_type: type) -> Any:
     """Build a dataclass instance from a TOML section dict.
 
-    Unknown keys raise :class:`ConfigError`; missing keys fall back to the
+    Unknown keys raise `ConfigError`; missing keys fall back to the
     dataclass defaults.
     """
     valid_names = {f.name for f in fields(dc_type)}
@@ -129,7 +129,7 @@ def _coerce_section(name: str, payload: dict[str, Any], dc_type: type) -> Any:
 def load_session(path: str | Path) -> SessionConfig:
     """Load a session config from a TOML file.
 
-    Raises :class:`ConfigError` on parse errors, missing files, or unknown
+    Raises `ConfigError` on parse errors, missing files, or unknown
     sections / keys.
     """
     file_path = Path(path)
@@ -197,8 +197,8 @@ def apply_cli_overrides(session: SessionConfig, **overrides: Any) -> None:
 
 
 def merge_cli_overrides(session: SessionConfig, **overrides: Any) -> SessionConfig:
-    """Deprecated alias for :func:`apply_cli_overrides` that also returns
+    """Deprecated alias for `apply_cli_overrides` that also returns
     the (mutated) session. Kept for backwards compatibility through the
-    v0.11.x cycle; new code should call :func:`apply_cli_overrides`."""
+    v0.11.x cycle; new code should call `apply_cli_overrides`."""
     apply_cli_overrides(session, **overrides)
     return session

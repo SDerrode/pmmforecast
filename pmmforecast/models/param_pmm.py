@@ -12,8 +12,8 @@ The Hidden Markov Model (HMM) corresponds to the special case
     c = a*b**2,  d = a*b,  e = a*b.
 
 Construction is *strict*: a degenerate or non-positive-definite tuple raises
-:class:`~pmmforecast.utils.exceptions.ParamPMMError`. Use
-:func:`check_th_pmm_hmm` (or wrap a constructor call in ``try/except``) when
+`ParamPMMError`. Use
+`check_th_pmm_hmm` (or wrap a constructor call in ``try/except``) when
 sweeping parameters and you need to *skip* invalid points instead of aborting.
 """
 
@@ -47,8 +47,8 @@ _SPECTRAL_RADIUS_WARN_ABOVE = 0.99
 def check_cov_matrix(matrix: np.ndarray) -> bool:
     """Return True if ``matrix`` is a valid (real, positive-definite) covariance matrix.
 
-    Uses :func:`numpy.linalg.eigvalsh` rather than the generic
-    :func:`scipy.linalg.eig`: a covariance matrix is symmetric by
+    Uses `numpy.linalg.eigvalsh` rather than the generic
+    `scipy.linalg.eig`: a covariance matrix is symmetric by
     definition, so ``eigvalsh`` is both numerically more accurate (it
     exploits symmetry) and faster (~2x) and the eigenvalues are
     guaranteed real, removing the need for a real/complex check.
@@ -98,7 +98,7 @@ class ParamPMM:
     docstring for the matrix layout. The full set of derived quantities
     (transition matrix ``A``, noise covariance ``BBt``, ``B`` factor, initial
     law) is computed at construction time. **A degenerate or non-PD tuple
-    raises** :class:`~pmmforecast.utils.exceptions.ParamPMMError`.
+    raises** `ParamPMMError`.
     """
 
     def __init__(self, a: float, b: float, c: float, d: float, e: float) -> None:
@@ -214,7 +214,7 @@ class ParamPMM:
 
         Kept for backwards compatibility with callers that still ask before
         using the model. Since v0.4.0 the constructor raises
-        :class:`~pmmforecast.utils.exceptions.ParamPMMError` on invalid tuples, so a
+        `ParamPMMError` on invalid tuples, so a
         successful ``ParamPMM(...)`` already guarantees validity.
         """
         return True
@@ -389,8 +389,8 @@ def _load_pickle_with_warning(path: str | Path) -> Any:
     """Open ``path`` for ``pickle.load`` after emitting a UserWarning.
 
     Centralises the security warning text used by
-    :class:`ParamPMMGenerator` and (in spirit) by
-    :meth:`pmmforecast.analysis.grid_analysis.GridAnalysis.from_lzma`.
+    `ParamPMMGenerator` and (in spirit) by
+    `pmmforecast.analysis.grid_analysis.GridAnalysis.from_lzma`.
     """
     warnings.warn(
         _PARAM_PICKLE_WARNING.format(path=path),
@@ -416,7 +416,7 @@ class ParamPMMGenerator:
         The ``filename=`` path deserialises a pickle. Pickle files can
         execute arbitrary code on load — **only open files you produced
         yourself** or that you obtained from a trusted source. The class
-        issues a :class:`UserWarning` whenever it falls back to that
+        issues a `UserWarning` whenever it falls back to that
         path, with the file's location.
     """
 

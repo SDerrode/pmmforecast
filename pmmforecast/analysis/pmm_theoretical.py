@@ -55,13 +55,13 @@ class TheoreticalMSE:
     Computes the covariance table ``Gamma_{i,n}`` between filtered/predicted
     estimators, then the corresponding instantaneous MSE.
 
-    Cost: :meth:`compute_th_mse_for_pmm` and :meth:`compute_instant_mse_diff_vs`
+    Cost: `compute_th_mse_for_pmm` and `compute_instant_mse_diff_vs`
     run in ``O(n_samples)`` time and memory. The paper-faithful pair
-    :meth:`compute_gamma` + :meth:`compute_instant_mse_diff` (equations
+    `compute_gamma` + `compute_instant_mse_diff` (equations
     (18)–(24)) builds a ``(start_predict_index + 1) x n_samples`` table and a
     dense ``E[Y_i Y_j]`` Toeplitz matrix on first use (``8 n_samples**2``
     bytes: 3.7 GB at ``n_samples = 21 600``) ; prefer
-    :meth:`compute_instant_mse_diff_vs` for long series.
+    `compute_instant_mse_diff_vs` for long series.
     """
 
     def __init__(self, pmm_params: ParamPMM, n_samples: int, start_predict_index: int) -> None:
@@ -261,7 +261,7 @@ class TheoreticalMSE:
           entry ``th_mse_S[:, 1, 1]`` is therefore the theoretical MSE of the
           **Y** forecast. Before the split it is the one-step-ahead
           predictive variance of ``Y_n``, not ``0`` as in the empirical
-          ``mse_y`` of :meth:`PMMPredictor1D.run` (where ``Y`` is observed).
+          ``mse_y`` of `PMMPredictor1D.run` (where ``Y`` is observed).
         """
         th_mse = np.zeros(shape=(self._n_samples,))
         th_mse_s = np.zeros(shape=(self._n_samples, 2, 2))

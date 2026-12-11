@@ -27,9 +27,9 @@ _LOGGER = get_logger(__name__)
 
 
 def _run(session: SessionConfig) -> Path:
-    """Drive the theoretical-MSE computation from a :class:`SessionConfig`.
+    """Drive the theoretical-MSE computation from a `SessionConfig`.
 
-    Splits :func:`main` so the body is callable without going through
+    Splits `main` so the body is callable without going through
     argparse — the test suite uses this to exercise the CLI directly.
 
     Returns

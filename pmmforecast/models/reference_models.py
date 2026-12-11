@@ -14,13 +14,13 @@ PMM in the ``b < 0`` quadrant.
 
 Tuples on the algebraic boundary (``det(BBt) = 0`` or
 ``det(Gamma) = 0``) cannot be added here because the strict
-:class:`~pmmforecast.models.param_pmm.ParamPMM` constructor rejects them.
+`ParamPMM` constructor rejects them.
 They are exercised through ``tutorial_06_algebraic_boundaries``
 instead.
 
 To add a new reference model:
 
-1. Append a :class:`ReferenceModel` instance to the bottom of this
+1. Append a `ReferenceModel` instance to the bottom of this
    module's ``REFERENCE_MODELS`` dict.
 2. Make sure ``ParamPMM(*model.tuple)`` constructs without raising.
 3. Set the ``rationale`` field clearly — it is shown to the user as
@@ -45,7 +45,7 @@ class ReferenceModel:
         Short identifier, used as the pytest parameter id.
     tuple
         The five-parameter tuple. Must be constructible by
-        :class:`ParamPMM` without raising.
+        `ParamPMM` without raising.
     rationale
         One-line explanation of why this tuple is interesting,
         typically referencing the paper or the LaTeX companion.
@@ -56,7 +56,7 @@ class ReferenceModel:
     rationale: str
 
     def to_param_pmm(self) -> ParamPMM:
-        """Materialise the tuple into a :class:`ParamPMM` instance."""
+        """Materialise the tuple into a `ParamPMM` instance."""
         return ParamPMM(*self.tuple)
 
 

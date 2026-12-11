@@ -2,13 +2,13 @@
 
 The package follows a *hybrid* error policy:
 
-* **Validators raise.** Constructing a :class:`~pmmforecast.models.param_pmm.ParamPMM`
+* **Validators raise.** Constructing a `ParamPMM`
   with a degenerate or non-positive-definite tuple raises
-  :class:`ParamPMMError`. Loading a malformed TOML config raises
-  :class:`ConfigError`.
+  `ParamPMMError`. Loading a malformed TOML config raises
+  `ConfigError`.
 
 * **Computation logs and degrades.** Numerical helpers
-  (:func:`~pmmforecast.models.param_pmm.check_th_pmm_hmm`, the grid scan, the
+  (`check_th_pmm_hmm`, the grid scan, the
   Monte-Carlo loops in ``run_*.py``) catch the typed exception, log it at
   ``WARNING`` level via the package logger and continue with the next item.
 
@@ -25,7 +25,7 @@ class PMMError(Exception):
 class ParamPMMError(PMMError, ValueError):
     """The five-tuple ``(a, b, c, d, e)`` does not define a valid PMM.
 
-    Raised by :class:`~pmmforecast.models.param_pmm.ParamPMM` when:
+    Raised by `ParamPMM` when:
 
     * ``b == ±1`` (the recursion divides by ``1 - b**2``);
     * ``c == ±1`` (would force ``alpha_3 = beta_3 = 0``);

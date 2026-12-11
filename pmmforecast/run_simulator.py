@@ -26,9 +26,9 @@ def _run_one(simul_params: ParamPMM, n_samples: int) -> np.ndarray:
 
 
 def _run(session: SessionConfig) -> tuple[float, float]:
-    """Drive the simulator from a :class:`SessionConfig`.
+    """Drive the simulator from a `SessionConfig`.
 
-    Splits :func:`main` so the body is callable without going through
+    Splits `main` so the body is callable without going through
     argparse — the test suite uses this to exercise the CLI directly.
 
     Returns

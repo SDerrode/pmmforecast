@@ -27,8 +27,8 @@ def check_num_pmm_hmm(
     """Numerical sanity-check: make sure the model can be filtered+predicted.
 
     Returns ``True`` when one short experiment runs to completion. Returns
-    ``False`` and logs a ``WARNING`` if a :class:`NumericError`,
-    :class:`ParamPMMError`, or any other ``Exception`` interrupts the run.
+    ``False`` and logs a ``WARNING`` if a `NumericError`,
+    `ParamPMMError`, or any other ``Exception`` interrupts the run.
     Used by the grid scan to skip degenerate tuples without aborting the
     whole sweep.
     """
@@ -78,7 +78,7 @@ class PMMPredictor1D:
     def var_predict_generator(self, n: int, s_start: np.ndarray) -> Iterator[np.ndarray]:
         """Yield n successive prediction covariance matrices.
 
-        Raises :class:`NumericError` if any step produces a NaN/Inf.
+        Raises `NumericError` if any step produces a NaN/Inf.
         """
         a_matrix = self.predict_params.get_a_matrix()
         bbt = self.predict_params.get_bbt()

@@ -1,4 +1,4 @@
-"""Helpers shared by every CLI in :mod:`pmmforecast.run_*`.
+"""Helpers shared by every CLI in `pmmforecast.run_*`.
 
 Five CLIs (`run_simulator`, `run_filter`, `run_predictor`,
 `run_theoretical_error`, `run_grid_analysis`) all need to:
@@ -39,10 +39,10 @@ def add_cli_common_flags(parser: argparse.ArgumentParser) -> None:
 def prepare_session(args: argparse.Namespace, overrides: dict[str, Any]) -> SessionConfig:
     """Materialise the ``SessionConfig`` for a CLI run.
 
-    1. Wires :func:`pmmforecast.utils.log.setup_logging` to ``args.verbose`` and
+    1. Wires `pmmforecast.utils.log.setup_logging` to ``args.verbose`` and
        ``args.log_file``.
     2. Loads ``args.config`` if given, otherwise creates a default
-       :class:`~pmmforecast.utils.config.SessionConfig`.
+       `SessionConfig`.
     3. Applies the ``overrides`` mapping (typically a dict of
        ``"section.key": getattr(args, ...)`` pairs) on top.
     4. Returns the merged session.
@@ -50,14 +50,14 @@ def prepare_session(args: argparse.Namespace, overrides: dict[str, Any]) -> Sess
     Parameters
     ----------
     args
-        The :class:`argparse.Namespace` produced by ``parser.parse_args()``.
+        The `argparse.Namespace` produced by ``parser.parse_args()``.
         Must carry ``verbose``, ``config`` and ``log_file`` attributes —
         i.e. the parser was set up with
-        :func:`pmmforecast.utils.parser.add_args_to_parser` and
-        :func:`add_cli_common_flags`.
+        `pmmforecast.utils.parser.add_args_to_parser` and
+        `add_cli_common_flags`.
     overrides
         Dotted-path → value mapping forwarded to
-        :func:`pmmforecast.utils.config.merge_cli_overrides`. Values of ``None``
+        `pmmforecast.utils.config.merge_cli_overrides`. Values of ``None``
         are skipped (so the session keeps its defaults).
     """
     setup_logging(args.verbose, log_file=args.log_file)

@@ -60,7 +60,7 @@ def hmm_params(valid_pmm_tuple) -> ParamPMM:
 # Reference-tuples fixture
 # ---------------------------------------------------------------------------
 #
-# Sources :class:`ReferenceModel` instances from the production module
+# Sources `ReferenceModel` instances from the production module
 # ``pmmforecast.models.reference_models`` so the canonical zoo of test models has
 # a single point of truth. Each model ships with a ``rationale`` field
 # that explains the regime it exercises (showcase, paper §1, strict HMM,

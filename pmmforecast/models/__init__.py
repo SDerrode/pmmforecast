@@ -2,12 +2,12 @@
 
 This subpackage groups three complementary modules:
 
-* :mod:`~pmmforecast.models.param_pmm` — the :class:`ParamPMM` data class (the
+* `param_pmm` — the `ParamPMM` data class (the
   five-tuple ``(a, b, c, d, e)`` with all derived quantities ``A``, ``BBᵀ``,
-  ``B``, ``Q₁``, ``Q₂``, ``Γ``, …) plus :class:`ParamPMMGenerator`.
-* :mod:`~pmmforecast.models.pmm_simulator` — :class:`PMMSimulator1D`, the AR-style
+  ``B``, ``Q₁``, ``Q₂``, ``Γ``, …) plus `ParamPMMGenerator`.
+* `pmm_simulator` — `PMMSimulator1D`, the AR-style
   trajectory generator used by tutorials and tests.
-* :mod:`~pmmforecast.models.reference_models` — a public registry of canonical
+* `reference_models` — a public registry of canonical
   ``(a, b, c, d, e)`` tuples (showcase, paper §1, strict HMM, moderate,
   negative b) used by the test suite and tutorials.
 """

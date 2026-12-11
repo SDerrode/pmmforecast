@@ -9,7 +9,7 @@ without missing observations (awesomePKF forbids a missing first observation).
 
 awesomePKF also accepts the PMM tuple itself, ``(sxx, syy, a, b, c, d, e)``:
 the test checks that it reads ``(a, b, c, d, e)`` with the same convention as
-:class:`ParamPMM` (``d`` and ``e`` are easy to swap).
+`ParamPMM` (``d`` and ``e`` are easy to swap).
 
 Measured agreement on these models: below 1e-15; the tolerance leaves margin
 for other BLAS / platforms.

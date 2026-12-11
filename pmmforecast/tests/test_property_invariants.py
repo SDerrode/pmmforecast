@@ -3,7 +3,7 @@
 These tests draw random ``(a, b, c, d, e)`` tuples in ``[-0.95, 0.95]^5``
 and verify mathematical invariants that must hold for *every*
 constructible PMM. Many tuples in that box fall outside the PD region
-of Γ_PMM and are filtered out via :func:`hypothesis.assume` — the
+of Γ_PMM and are filtered out via `hypothesis.assume` — the
 remaining 30-50 % give us a much wider coverage of the parameter
 space than the five hand-picked reference tuples.
 
@@ -21,7 +21,7 @@ Properties verified
 - Y-only NLL is invariant under the sign flip ``(b, d, e) → -(b, d, e)``
   whenever both flipped and unflipped tuples are constructible — one
   member of the wider equivalence class (same ``(c, tr A, det A)``) that
-  motivates the ``b ≥ 0`` post-processing in :func:`estimate_pmm_mle_y_only`.
+  motivates the ``b ≥ 0`` post-processing in `estimate_pmm_mle_y_only`.
 """
 
 from __future__ import annotations
@@ -241,7 +241,7 @@ class TestYOnlyIdentifiability:
         tuples are constructible — one member of the larger equivalence class
         (same ``(c, tr A, det A)``, see ``TestYOnlyEquivalenceClass`` in
         ``test_estimation.py``) that motivates the ``b >= 0`` convention in
-        :func:`estimate_pmm_mle_y_only`."""
+        `estimate_pmm_mle_y_only`."""
         params = _try_construct(tup)
         assume(params is not None)
         assert params is not None

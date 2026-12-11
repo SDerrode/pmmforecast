@@ -1,8 +1,8 @@
 """Centralised logging configuration for pmmforecast.
 
-A single :class:`rich.logging.RichHandler` is attached to the root
-``pmmforecast`` logger; every module gets its child via :func:`get_logger`.
-The CLIs call :func:`setup_logging` once at startup, mapping their
+A single `rich.logging.RichHandler` is attached to the root
+``pmmforecast`` logger; every module gets its child via `get_logger`.
+The CLIs call `setup_logging` once at startup, mapping their
 ``--verbose`` integer to a log level.
 
 Pure-library use cases (notebooks, third-party scripts) can stay completely

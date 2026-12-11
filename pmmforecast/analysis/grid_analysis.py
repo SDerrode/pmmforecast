@@ -1,19 +1,19 @@
 """Read and analyse grid-scan results saved by the theoretical-error sweep.
 
 The natural source is the LZMA-compressed pickle produced by
-:mod:`pmmforecast.run_theoretical_error` (when invoked with ``--grid-samples > 0``)
-— use :meth:`GridAnalysis.from_lzma` to load it.
+`pmmforecast.run_theoretical_error` (when invoked with ``--grid-samples > 0``)
+— use `GridAnalysis.from_lzma` to load it.
 
 For interactive use (notebooks, ad-hoc scans built from
-:func:`~pmmforecast.analysis.pmm_theoretical.run_one_experiment`) the constructor
+`run_one_experiment`) the constructor
 also accepts a plain in-memory ``results`` dict.
 
 .. warning::
 
-    :meth:`GridAnalysis.from_lzma` deserialises a pickle. Pickle files
+    `GridAnalysis.from_lzma` deserialises a pickle. Pickle files
     can execute arbitrary code on load — **only open files you produced
     yourself** or that you obtained from a trusted source. The method
-    issues a :class:`UserWarning` at every call to make that visible.
+    issues a `UserWarning` at every call to make that visible.
 """
 
 from __future__ import annotations
@@ -45,8 +45,8 @@ class GridAnalysis:
     ----------
     results
         Mapping ``exp_id -> result_dict`` as produced by
-        :func:`~pmmforecast.analysis.pmm_theoretical.run_one_experiment`. Use
-        :meth:`from_lzma` to load such a mapping from disk.
+        `run_one_experiment`. Use
+        `from_lzma` to load such a mapping from disk.
     """
 
     def __init__(self, results: dict[Any, dict[str, Any]]) -> None:
@@ -67,7 +67,7 @@ class GridAnalysis:
 
             Reads a pickle file. **Only call this on files you produced
             yourself or fully trust** — pickle can execute arbitrary
-            Python on load. The method emits a :class:`UserWarning`
+            Python on load. The method emits a `UserWarning`
             stating the path so the call is auditable.
         """
         lzma_dir = (Path(root) / "lzma").resolve()
@@ -130,7 +130,7 @@ class GridAnalysis:
         quadratic roots is approximately zero.
 
         ``filter_limit_pmm`` was a 6-tuple before v0.7.0; it is now a
-        :class:`~pmmforecast.analysis.pmm_theoretical.FilterLimitQuadratic` dataclass
+        `FilterLimitQuadratic` dataclass
         and the access pattern is ``limit.l1, limit.l2``. The legacy 6-tuple
         layout is still recognised for older lzma artefacts.
         """

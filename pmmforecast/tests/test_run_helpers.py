@@ -2,7 +2,7 @@
 
 The corresponding ``main()`` entry points are subprocess-tested in
 ``test_cli.py`` (slow, exercises argparse + entry point). The helpers here
-take a ready-made :class:`~pmmforecast.utils.config.SessionConfig` and return —
+take a ready-made `SessionConfig` and return —
 no subprocess, no argparse — so they're cheap and let coverage see the
 business logic.
 """

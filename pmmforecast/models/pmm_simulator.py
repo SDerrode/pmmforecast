@@ -80,7 +80,7 @@ class PMMSimulator1D:
     def simulate_generator(self) -> Iterator[np.ndarray]:
         """Yield ``n_samples`` consecutive 2-vectors ``(x_n, y_n)``.
 
-        Raises :class:`NumericError` if the AR-style recursion produces a
+        Raises `NumericError` if the AR-style recursion produces a
         NaN/Inf — diagnostic for severely ill-conditioned models.
         """
         self._ensure_rng()

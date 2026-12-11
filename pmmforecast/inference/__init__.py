@@ -2,13 +2,13 @@
 
 This subpackage groups the runtime inference machinery:
 
-* :mod:`~pmmforecast.inference.pmm_filter` — :class:`PMMFilter1D`, the Bayesian
+* `pmm_filter` — `PMMFilter1D`, the Bayesian
   filter computing ``E[X_n | Y_1^n]`` and ``Var[X_n | Y_1^n]``.
-* :mod:`~pmmforecast.inference.pmm_predictor` — :class:`PMMPredictor1D`, the
+* `pmm_predictor` — `PMMPredictor1D`, the
   forecaster that filters until ``start_predict_index`` then forecasts.
-* :mod:`~pmmforecast.inference.estimation` — moment-based and maximum-likelihood
+* `estimation` — moment-based and maximum-likelihood
   estimators (with both joint X+Y and Y-only flavours).
-* :mod:`~pmmforecast.inference.hypothesis_test` — likelihood-ratio test of HMM
+* `hypothesis_test` — likelihood-ratio test of HMM
   (``H₀``) vs PMM (``H₁``), with asymptotic χ² and parametric-bootstrap
   p-values.
 """

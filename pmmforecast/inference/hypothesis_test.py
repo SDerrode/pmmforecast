@@ -70,8 +70,8 @@ class LRTResult:
         is True by construction.
     n_obs
         Number of joint observations ``(X_n, Y_n)`` used to compute the
-        likelihoods. Stored so the :attr:`aic_pmm`, :attr:`bic_pmm`,
-        :attr:`aic_hmm`, :attr:`bic_hmm` properties can produce
+        likelihoods. Stored so the `aic_pmm`, `bic_pmm`,
+        `aic_hmm`, `bic_hmm` properties can produce
         information-criterion values without re-passing ``N``.
     df
         Degrees of freedom of the chi-squared null distribution.
@@ -125,7 +125,7 @@ def _neg_log_likelihood_hmm(
 ) -> float:
     """Negative log-likelihood under the HMM constraint ``c=ab^2, d=e=ab``.
 
-    Forwards to :func:`pmmforecast.inference.estimation.neg_log_likelihood_xy` with
+    Forwards to `pmmforecast.inference.estimation.neg_log_likelihood_xy` with
     the constrained 5-tuple ``(a, b, a*b**2, a*b, a*b)`` so the two
     estimators share the same Gaussian-likelihood code path.
     """
@@ -225,7 +225,7 @@ def likelihood_ratio_test_hmm_vs_pmm(
 
     Returns
     -------
-    :class:`LRTResult`
+    `LRTResult`
         The statistic, the p-value, both fitted models and their
         log-likelihoods.
 
@@ -234,7 +234,7 @@ def likelihood_ratio_test_hmm_vs_pmm(
     The asymptotic chi-squared approximation requires the data to be
     long enough for the MLE to be close to its asymptotic Gaussian
     distribution. For short series (``n < 200``) prefer the bootstrap
-    alternative — see :func:`bootstrap_lrt_p_value` and Tutorial 08.
+    alternative — see `bootstrap_lrt_p_value` and Tutorial 08.
     """
     x_arr = standardise(np.asarray(x, dtype=float))
     y_arr = standardise(np.asarray(y, dtype=float))
@@ -281,7 +281,7 @@ def _bootstrap_iteration(
     return the LRT statistic on the synthetic trajectory.
 
     Module-level (not a closure) so it can be pickled and dispatched
-    to a :class:`ProcessPoolExecutor` worker. Returns ``np.nan`` on a
+    to a `ProcessPoolExecutor` worker. Returns ``np.nan`` on a
     failed iteration so the caller can drop it from the average.
     """
     null_params, n, sim_seed, method, max_iter = args
@@ -315,7 +315,7 @@ def bootstrap_lrt_p_value(
     Algorithm:
 
     1. Compute the observed LRT statistic ``T_obs`` via
-       :func:`likelihood_ratio_test_hmm_vs_pmm`.
+       `likelihood_ratio_test_hmm_vs_pmm`.
     2. Fit the HMM-constrained model to the data; call it
        ``hmm_null``.
     3. Simulate ``n_bootstrap`` synthetic trajectories from
@@ -337,7 +337,7 @@ def bootstrap_lrt_p_value(
         embarrassingly parallel — a 4-core box gets a ~3.5× speedup
         on the default ``n_bootstrap=200``.
     method, max_iter
-        Forwarded to :func:`scipy.optimize.minimize`.
+        Forwarded to `scipy.optimize.minimize`.
 
     Returns
     -------

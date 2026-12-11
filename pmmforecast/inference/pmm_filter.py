@@ -2,17 +2,17 @@
 
 Three usage paths share the same recursion:
 
-* :meth:`PMMFilter1D.var_filter_generator` — pure deterministic, only needs
+* `PMMFilter1D.var_filter_generator` — pure deterministic, only needs
   ``filter_params``. Yields ``(Var[X_n|Y_1^n], S_n)`` step by step.
   Construct with ``simul_params=None`` if this is the only thing you need.
-* :meth:`PMMFilter1D.filter_observations` — feeds an externally-supplied
+* `PMMFilter1D.filter_observations` — feeds an externally-supplied
   ``Y`` trajectory to the filter and returns ``(e_filter, var_filter, S)``
   arrays. Useful for filtering real data (Tutorial 05). ``NaN`` entries are
   treated as missing observations.
-* :meth:`PMMFilter1D.filter_state` / :meth:`PMMFilter1D.forecast` — the same
+* `PMMFilter1D.filter_state` / `PMMFilter1D.forecast` — the same
   filter exposing the full state ``Z_n = (X_n, Y_n)`` (needed once ``Y`` has
   gaps) and the multi-step forecast from the end of the series.
-* :meth:`PMMFilter1D.filter_generator` — drives the filter from the
+* `PMMFilter1D.filter_generator` — drives the filter from the
   internal simulator (``simul_params`` required); yields ``(x_n, y_n,
   e_filter, var_filter, S_n)`` step by step.
 """
@@ -90,7 +90,7 @@ def _kalman_pass(
     Returns ``(nll, min_s_yy, arrays)`` where ``min_s_yy`` is the smallest
     predictive variance of ``Y`` at an observed step and ``arrays`` is
     ``(pred_mean, pred_cov, mean, cov)`` if ``record`` else ``None``.
-    Raises :class:`NumericError` on non-finite or degenerate values.
+    Raises `NumericError` on non-finite or degenerate values.
     """
     n = y.size
     a1, a2, a3, a4 = (float(v) for v in params.get_alpha_1234())
@@ -175,8 +175,8 @@ class PMMFilter1D:
     ----------
     simul_params
         Model used to simulate the trajectory. Pass ``None`` if you only
-        intend to use :meth:`var_filter_generator` or
-        :meth:`filter_observations` on externally-supplied ``Y``.
+        intend to use `var_filter_generator` or
+        `filter_observations` on externally-supplied ``Y``.
     filter_params
         Model used by the filter (typically equal to ``simul_params`` for
         a *matched* filter, or the constrained HMM analogue for the
@@ -202,7 +202,7 @@ class PMMFilter1D:
         """Return the simulator, raising if it was not provided.
 
         ``simul_params=None`` is only valid when the deterministic
-        :meth:`var_filter_generator` or :meth:`filter_observations` is the
+        `var_filter_generator` or `filter_observations` is the
         only thing the caller intends to run. Any path that draws random
         samples internally goes through this helper so we get a clear
         error rather than an obscure ``AttributeError``.
@@ -226,7 +226,7 @@ class PMMFilter1D:
 
         Pure deterministic — no observations are consumed, only the
         model's ``A`` and ``BBt`` drive the recursion. Raises
-        :class:`NumericError` if any step produces a NaN/Inf.
+        `NumericError` if any step produces a NaN/Inf.
         """
         alpha_1 = self.filter_params.get_alpha_1()
         alpha_3 = self.filter_params.get_alpha_3()
@@ -266,9 +266,9 @@ class PMMFilter1D:
         """Apply one observation update: predict the conditional mean and
         condition on ``y_n`` to produce ``e_filter = E[X_n | Y_1^n]``.
 
-        Shared between :meth:`filter_generator` and
-        :meth:`filter_observations`. Pure function of its inputs except
-        for ``self.filter_params`` (the model). Raises :class:`NumericError`
+        Shared between `filter_generator` and
+        `filter_observations`. Pure function of its inputs except
+        for ``self.filter_params`` (the model). Raises `NumericError`
         if the result is non-finite.
         """
         if n == 0:
@@ -292,19 +292,19 @@ class PMMFilter1D:
         Parameters
         ----------
         y_array
-            Iterable of length :attr:`n_samples` carrying the observations.
-            Accepts a 1-D :class:`numpy.ndarray`, a list, or any iterable.
+            Iterable of length `n_samples` carrying the observations.
+            Accepts a 1-D `numpy.ndarray`, a list, or any iterable.
             ``NaN`` marks a missing observation : the filter then predicts
-            without updating (see :meth:`filter_state`).
+            without updating (see `filter_state`).
 
         Returns
         -------
         e_filter, var_filter, s_array
-            All of length :attr:`n_samples`. ``e_filter[k] = E[X_k | Y_1^k]``,
+            All of length `n_samples`. ``e_filter[k] = E[X_k | Y_1^k]``,
             ``var_filter[k] = Var[X_k | Y_1^k]`` (conditioning on the observed
             values only), ``s_array[k]`` is the joint predictive covariance
             ``S_k = Var[(X_k, Y_k) | Y_1^{k-1}]``. When ``Y`` has gaps, use
-            :meth:`filter_state` to also get the prediction of the missing
+            `filter_state` to also get the prediction of the missing
             ``Y`` values.
 
         Raises
@@ -334,7 +334,7 @@ class PMMFilter1D:
         ``Var[Z_n | .] = A Var[Z_{n-1} | .] A^T + B B^T``. The predicted
         value of a missing ``Y_n`` is ``mean[n, 1]``.
 
-        Raises the same exceptions as :meth:`filter_observations`.
+        Raises the same exceptions as `filter_observations`.
         """
         y_arr = np.asarray(list(y_array), dtype=float)
         if y_arr.shape != (self.n_samples,):
@@ -348,7 +348,7 @@ class PMMFilter1D:
     def forecast(self, y_array: Iterable[float], horizon: int) -> tuple[np.ndarray, np.ndarray]:
         """Forecast ``Z_{N+1}, ..., Z_{N+horizon}`` given the observed ``Y_1^N``.
 
-        ``y_array`` has length :attr:`n_samples` (``= N``) and may contain
+        ``y_array`` has length `n_samples` (``= N``) and may contain
         ``NaN`` (missing values, including at the end). Returns
         ``(mean, cov)`` of shapes ``(horizon, 2)`` and ``(horizon, 2, 2)`` ;
         ``mean[k - 1, 1]`` is the k-step forecast of ``Y`` and
@@ -371,7 +371,7 @@ class PMMFilter1D:
 
         Drives the filter from the internal simulator. Requires
         ``simul_params`` to have been passed at construction. Raises
-        :class:`NumericError` if any step produces a NaN/Inf.
+        `NumericError` if any step produces a NaN/Inf.
         """
         a_row_xy = self.filter_params.get_a_row_xy()
         a_row_uv = self.filter_params.get_a_row_uv()

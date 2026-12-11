@@ -12,7 +12,7 @@ EPS: float = 1e-15
 
 @dataclass(frozen=True)
 class CliOption:
-    """One row of the CLI-option registry consumed by :func:`add_args_to_parser`.
+    """One row of the CLI-option registry consumed by `add_args_to_parser`.
 
     Each instance describes a single ``--flag`` and the ``parser.add_argument``
     keyword arguments to forward. Keeps the registry typed instead of a
