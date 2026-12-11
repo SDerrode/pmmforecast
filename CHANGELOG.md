@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   convention as `ParamPMM` (with `d` and `e` swapped the filters differ by
   1.04). `awesomepkf>=2.18` joins the `[dev]` and `[all]` extras ; the test is
   skipped when it is not installed.
+- README section **"Related libraries"** : how pmmforecast relates to awesomePKF,
+  awesomePMC and awesomeTMC, with their software DOIs, and a pointer to
+  awesomePKF for smoothing and EM learning of a PMM.
+
+### Changed
+
+- Docstrings use plain inline code instead of Sphinx roles (`:meth:`, `:class:`,
+  …), which the API site showed raw, and Markdown display math instead of
+  `.. math::`.
 
 ---
 

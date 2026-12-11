@@ -69,6 +69,7 @@ Pairwise Gaussian Markov Models with five free parameters $(a, b, c, d, e)$ :
 - [Logging](#logging)
 - [Tests](#tests)
 - [Limitations](#limitations)
+- [Related libraries](#related-libraries)
 - [Use with an AI agent](#use-with-an-ai-agent)
 - [Citation](#citation)
 - [License](#license)
@@ -372,6 +373,28 @@ everywhere, ``Any`` allowed on external scipy/matplotlib/PyQt6 surfaces).
   This method and `compute_instant_mse_diff_vs` (excess MSE of the HMM) run in
   $O(n)$. Only the paper-faithful pair `compute_gamma` + `compute_instant_mse_diff`
   (equations (18)–(24)) needs $O(n^2)$ memory, about 3.7 GB for $n = 21\,600$.
+
+---
+
+## Related libraries
+
+pmmforecast is one of four libraries on hidden, pairwise and triplet Markov models, all descending from
+W. Pieczynski, *Pairwise Markov chains*, IEEE TPAMI 25(5), 2003,
+[doi:10.1109/TPAMI.2003.1195998](https://doi.org/10.1109/TPAMI.2003.1195998). They install side by side; pick
+the one that matches your data:
+
+| Library | Model | Use it for | Software DOI (all versions) |
+|---|---|---|---|
+| **pmmforecast** (this one) | 1-D stationary Gaussian pairwise Markov model | forecasting a continuous series, closed-form MSE, HMM-vs-PMM test | [10.5281/zenodo.24728232](https://doi.org/10.5281/zenodo.24728232) |
+| [awesomePKF](https://github.com/SDerrode/awesomepkf) | multivariate Gaussian pairwise models, linear and nonlinear (EPKF, UPKF, PPF) | several states or observations, nonlinear dynamics, smoothing (six linear smoothers), EM learning | [10.5281/zenodo.23081320](https://doi.org/10.5281/zenodo.23081320) |
+| [awesomePMC](https://github.com/SDerrode/awesomePMC) | copula-based pairwise and hidden Markov chains with discrete states | unsupervised classification of non-Gaussian series and images, imputation | [10.5281/zenodo.23082922](https://doi.org/10.5281/zenodo.23082922) |
+| [awesomeTMC](https://github.com/SDerrode/awesomeTMC) | triplet Markov chains, Gaussian Markov switching systems | regime changes of a continuous state: exact fast filtering, IMM / GPB2 references | [10.5281/zenodo.23081190](https://doi.org/10.5281/zenodo.23081190) |
+
+The 1-D PMM is the `dim_x = dim_y = 1` case of awesomePKF's linear pairwise Kalman filter: both libraries give
+the same filtered values, and awesomePKF's `(sxx, syy, a, b, c, d, e)` parametrisation reads the PMM tuple with
+the same convention (checked by
+[`pmmforecast/tests/test_cross_awesomepkf.py`](https://github.com/SDerrode/pmmforecast/blob/main/pmmforecast/tests/test_cross_awesomepkf.py)).
+To smooth a PMM or to learn it by EM, use awesomePKF.
 
 ---
 
